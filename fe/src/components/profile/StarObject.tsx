@@ -35,6 +35,12 @@ export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_
     cloned.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh || !mesh.material) return;
+
+      // 안경 관련 mesh는 색 변경 제외
+      if (mesh.name === 'Plane006' || mesh.name === 'Plane006_1') {
+        mesh.material = (mesh.material as THREE.Material).clone(); // 원본 머티리얼 복사
+        return;
+      }
       const mat = mesh.material as THREE.MeshStandardMaterial;
       mat.color?.set(hovered ? '#ffe566' : '#ffd700');
       mat.emissive?.set(hovered ? '#ffaa00' : '#ff8800');

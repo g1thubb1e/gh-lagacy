@@ -66,16 +66,31 @@ export default function ProfilePage() {
 
           <group>
             <Airboard />
-            <ContributionGrid dataMatrix={data} offsetX={2.5} />
 
-            <Character initialPosition={[-0.5, 0.15, 0]} positionRef={characterRef} />
+            {/* 중앙: 캐릭터 */}
+            <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
-            <TechFlag position={[-3.5, 0.15, -3]} label="React" color="#61dafb" />
-            <TechFlag position={[-3.0, 0.15, -1]} label="TypeScript" color="#3178c6" />
-            <TechFlag position={[-2.5, 0.15, 1]} label="Node.js" color="#68a063" />
+            {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
+            <group position={[0, 0, -3]}>
+              <ContributionGrid dataMatrix={data} offsetX={0} />
+            </group>
 
-            <ProjectBox position={[-3.0, 0.15, 3]} count={5} />
-            <StarObject position={[-3.0, 1.2, 3]} />
+            {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}
+            <mesh position={[2, 0.5, -1.5]} castShadow>
+              <cylinderGeometry args={[0.2, 0.4, 1, 16]} />
+              <meshStandardMaterial color="#888" metalness={0.8} roughness={0.3} />
+            </mesh>
+
+            {/* 좌측 (-x): 기술 스택 깃발 3개 */}
+            <TechFlag position={[-4, 0.15, -1.5]} label="React" color="#61dafb" />
+            <TechFlag position={[-4, 0.15, 0]} label="TypeScript" color="#3178c6" />
+            <TechFlag position={[-4, 0.15, 1.5]} label="Node.js" color="#68a063" />
+
+            {/* 우측 (+x): 프로젝트 박스 */}
+            <ProjectBox position={[3.5, 0.15, 0]} count={5} />
+
+            {/* 하단 좌측 (-x, +z): 별 */}
+            <StarObject position={[-2, 1.0, 2.5]} />
           </group>
 
           <DomeStars count={30000} radius={150} sizeMultiplier={4} />
