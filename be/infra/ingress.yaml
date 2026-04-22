@@ -3,6 +3,10 @@ kind: Ingress
 metadata:
   name: ingress
   namespace: githubble
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt"
+    # cluster-issuer.yaml의 metadata의 이름을 가져옴
+    # cluster-issuer.yaml에서 정의한 방식으로 인증서를 발급받으라는 의미
 spec:
   # 인증서 설정하여 https 접속을 가능하게 함
   tls:
