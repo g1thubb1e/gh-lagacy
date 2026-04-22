@@ -1,1 +1,276 @@
 @import 'tailwindcss';
+
+/* ────────────────────────────────────────────────────────────
+   Tailwind v4 테마 확장
+   - 커스텀 색상과 폰트를 여기 등록하면 `bg-cyan-neon`,
+     `text-cyan-neon`, `font-mono-jb` 같은 유틸리티로 쓸 수 있음
+   ──────────────────────────────────────────────────────────── */
+@theme {
+  --color-cyan-neon: #00d4ff;
+  --color-magenta-neon: #ff00aa;
+  --color-orange-neon: #ff6a00;
+  --color-green-neon: #00ff9d;
+  --color-space-bg: #060810;
+  --color-space-text: #c8d8ff;
+  --color-space-muted: #5a7aaa;
+
+  --font-mono-jb: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono-sm: 'Space Mono', ui-monospace, monospace;
+  --font-display: 'Orbitron', sans-serif;
+
+  /* 커스텀 애니메이션 — login 페이지용 */
+  --animate-login-blink: login-blink 2.4s ease-in-out infinite;
+  --animate-login-blink-fast: login-blink 2s ease-in-out infinite;
+  --animate-login-orbit: login-orbit 7s linear infinite;
+  --animate-login-scan-h: login-scan-h 3.2s ease-in-out infinite;
+  --animate-login-cur: login-cur 1.1s step-end infinite;
+
+  @keyframes login-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.2;
+    }
+  }
+  @keyframes login-orbit {
+    0% {
+      transform: rotate(0deg) translateX(2px) rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg) translateX(2px) rotate(-360deg);
+    }
+  }
+  @keyframes login-scan-h {
+    0%,
+    100% {
+      transform: translateX(-30%);
+      opacity: 0.1;
+    }
+    50% {
+      transform: translateX(30%);
+      opacity: 0.6;
+    }
+  }
+  @keyframes login-cur {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+  @keyframes login-sweep {
+    0% {
+      transform: translateY(-100%);
+    }
+    100% {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes login-flash {
+    0% {
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    20% {
+      opacity: 0.3;
+    }
+    30% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
+/* ────────────────────────────────────────────────────────────
+   최소한의 커스텀 CSS — Tailwind 유틸리티로 표현이 지저분한 것만
+   ──────────────────────────────────────────────────────────── */
+
+/* 1) 카드의 HUD 바 하단을 가로로 쓸고 지나가는 시안 라이트 라인 */
+.login-hud-underline::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-cyan-neon), transparent);
+  opacity: 0.55;
+  animation: var(--animate-login-scan-h);
+}
+
+/* 2) 카드 본문의 서브틀 그리드 오버레이 (중앙에서 가장자리로 페이드) */
+.login-grid-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse 80% 90% at 50% 50%, black 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 90% at 50% 50%, black 40%, transparent 100%);
+}
+
+/* 3) 카드 본문 좌측 세로 계측 틱 마크 */
+.login-tick-marks::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20px;
+  bottom: 20px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, rgba(0, 212, 255, 0.3) 0 6px, transparent 6px 14px);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* 4) 스캔 스윕 (버튼 클릭 시 "지이잉") */
+.login-sweep {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(0, 212, 255, 0) 40%,
+    rgba(0, 212, 255, 0.5) 50%,
+    rgba(0, 212, 255, 0) 60%,
+    transparent 100%
+  );
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.login-sweep.is-active {
+  opacity: 1;
+  animation: login-sweep 1.1s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
+}
+
+/* 5) 글리치 플래시 */
+.login-glitch {
+  background: rgba(0, 212, 255, 0.08);
+  opacity: 0;
+}
+.login-glitch.is-active {
+  animation: login-flash 0.9s ease-out 1;
+}
+
+/* 6) 디바이더 양끝의 시안 포인트 도트 */
+.login-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 212, 255, 0.18) 30%,
+    rgba(0, 212, 255, 0.18) 70%,
+    transparent
+  );
+}
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 5px;
+  height: 5px;
+  background: var(--color-cyan-neon);
+  border-radius: 50%;
+  box-shadow: 0 0 6px var(--color-cyan-neon);
+}
+.login-divider::before {
+  left: 14%;
+}
+.login-divider::after {
+  right: 14%;
+}
+
+/* 7) 스캔라인 오버레이 (전체 화면) */
+.login-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.07) 3px,
+    rgba(0, 0, 0, 0.07) 4px
+  );
+}
+
+/* 8) 배경 그라디언트 */
+.login-bg-radial {
+  background: radial-gradient(ellipse 70% 80% at 50% 40%, #0f1630 0%, #060810 60%, #020308 100%);
+}
+
+/* 9) 네뷸라 */
+.login-nebula-purple {
+  background: radial-gradient(circle, rgba(106, 27, 154, 0.18) 0%, transparent 70%);
+}
+.login-nebula-cyan {
+  background: radial-gradient(circle, rgba(0, 212, 255, 0.11) 0%, transparent 70%);
+}
+
+/* ────────────────────────────────────────────────────────────
+   터미널 라인 스타일 — 동적으로 생성되는 DOM이라 이 클래스들은
+   Tailwind @apply 로 만들거나 직접 CSS로 놔두는 게 편함
+   ──────────────────────────────────────────────────────────── */
+.login-line {
+  font-family: var(--font-mono-jb);
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: var(--color-space-muted);
+  white-space: pre-wrap;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.login-line.is-vis {
+  opacity: 1;
+}
+.login-line.is-prompt::before {
+  content: '❯ ';
+  color: var(--color-cyan-neon);
+}
+.login-line.is-prompt-m::before {
+  content: '❯ ';
+  color: var(--color-magenta-neon);
+}
+.login-line.is-out {
+  padding-left: 14px;
+}
+.login-line.is-ok {
+  color: var(--color-green-neon);
+  padding-left: 14px;
+}
+.login-line.is-dim {
+  color: rgba(90, 122, 170, 0.55);
+  padding-left: 14px;
+  font-size: 11.5px;
+}
+.login-line.is-blank {
+  height: 8px;
+  opacity: 1;
+}
+
+.login-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  background: var(--color-cyan-neon);
+  vertical-align: middle;
+  margin-left: 2px;
+  animation: var(--animate-login-cur);
+  box-shadow: 0 0 6px var(--color-cyan-neon);
+}
+
+.login-acc-g {
+  color: var(--color-green-neon);
+}
+.login-acc-c {
+  color: var(--color-cyan-neon);
+}
+.login-acc-m {
+  color: var(--color-magenta-neon);
+}
