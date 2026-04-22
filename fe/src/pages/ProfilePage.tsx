@@ -14,7 +14,7 @@ import CameraFollow from '../components/profile/CameraFollow';
 import TechFlag from '../components/profile/TechFlag';
 import ProjectBox from '../components/profile/ProjectBox';
 import StarObject from '../components/profile/StarObject';
-import useContributionData from '../hooks/useContributionData';
+import useContributionData from '../components/profile/hooks/useContributionData';
 
 export default function ProfilePage() {
   const [introFinished, setIntroFinished] = useState(false);
