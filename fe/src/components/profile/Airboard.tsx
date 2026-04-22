@@ -56,39 +56,10 @@ export default function Airboard() {
   return (
     <group position={[0, 0, 0]}>
       {/* ===== 상판: 회색 돌 바닥 ===== */}
-      <mesh receiveShadow castShadow>
+      <mesh receiveShadow>
         <boxGeometry args={[DECK_W, DECK_H, DECK_D]} />
         <meshStandardMaterial {...stoneMaterial} />
       </mesh>
-
-      {/* ===== 섬 하단: 뾰족한 역피라미드 ===== */}
-      {/* ConeGeometry를 뒤집어서 역피라미드 형태로 */}
-      <mesh position={[0, -2.5, 0]} rotation={[Math.PI, 0, 0]} castShadow>
-        <coneGeometry args={[Math.min(DECK_W, DECK_D) / 2.2, 4.5, 6]} />
-        <meshStandardMaterial {...bedrockMaterial} />
-      </mesh>
-
-      {/* ===== 섬 하단 측면 바위 (요철 표현) ===== */}
-      <mesh position={[DECK_W / 2 - 0.5, -0.4, DECK_D / 2 - 1]} castShadow>
-        <boxGeometry args={[0.8, 0.6, 0.8]} />
-        <meshStandardMaterial {...bedrockMaterial} />
-      </mesh>
-      <mesh position={[-DECK_W / 2 + 1, -0.3, -DECK_D / 2 + 0.8]} castShadow>
-        <boxGeometry args={[1.0, 0.5, 0.7]} />
-        <meshStandardMaterial {...bedrockMaterial} />
-      </mesh>
-      <mesh position={[DECK_W / 2 - 2, -0.35, -DECK_D / 2 + 0.5]} castShadow>
-        <boxGeometry args={[0.7, 0.55, 0.6]} />
-        <meshStandardMaterial {...bedrockMaterial} />
-      </mesh>
-
-      {/* ===== 부유하는 작은 바위 파편들 ===== */}
-      {debrisPositions.map((pos, i) => (
-        <mesh key={i} position={pos} castShadow>
-          <boxGeometry args={[0.3 + Math.random() * 0.3, 0.3, 0.3 + Math.random() * 0.3]} />
-          <meshStandardMaterial {...bedrockMaterial} />
-        </mesh>
-      ))}
 
       {/* ===== 네온 튜브 엣지 (원형 단면) ===== */}
       {/* 앞쪽 (x축 방향으로 누운 실린더) */}

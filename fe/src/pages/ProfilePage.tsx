@@ -2,7 +2,7 @@
 import { useState, Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, OrbitControls, Stats } from '@react-three/drei';
+import { OrthographicCamera, OrbitControls, Stats, ContactShadows } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
 import Character from '../components/profile/Character';
@@ -66,40 +66,34 @@ export default function ProfilePage() {
 
           <group>
             <Airboard />
-
             {/* 중앙: 캐릭터 */}
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
-
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
             <group position={[0, 0, -3]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
-
             {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}
             <mesh position={[2, 0.5, -1.5]} castShadow>
               <cylinderGeometry args={[0.2, 0.4, 1, 16]} />
               <meshStandardMaterial color="#888" metalness={0.8} roughness={0.3} />
             </mesh>
-
             {/* 좌측 (-x): 기술 스택 깃발 3개 */}
             <TechFlag position={[-4, 0.15, -1.5]} label="React" color="#61dafb" />
             <TechFlag position={[-4, 0.15, 0]} label="TypeScript" color="#3178c6" />
             <TechFlag position={[-4, 0.15, 1.5]} label="Node.js" color="#68a063" />
-
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
-
             {/* 하단 좌측 (-x, +z): 별 */}
             <StarObject position={[-2, 1.0, 2.5]} />
           </group>
 
-          <DomeStars count={30000} radius={150} sizeMultiplier={4} />
+          <DomeStars count={5000} radius={45} sizeMultiplier={4} />
         </Suspense>
 
         <EffectComposer>
           <Bloom intensity={1.0} luminanceThreshold={0.8} luminanceSmoothing={0.9} />
         </EffectComposer>
-        <Stats />
+        {/* <Stats /> */}
       </Canvas>
     </div>
   );
