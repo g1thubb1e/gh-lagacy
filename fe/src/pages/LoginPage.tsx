@@ -38,15 +38,19 @@ export default function LoginPage() {
     scanSweepRef,
     glitchFlashRef,
     viewPromptRef,
-    viewLoadingRef,
-    intervalsRef,
     cancelledRef,
-    bootCancelledRef
+    bootCancelledRef,
   );
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-space-bg text-space-text font-sans">
-      <LoginBackground canvasRef={canvasRef} nebulasRef={nebulasRef} />
+      {/* 1. Background에 스캔 관련 ref 전달 */}
+      <LoginBackground
+        canvasRef={canvasRef}
+        nebulasRef={nebulasRef}
+        scanSweepRef={scanSweepRef}
+        glitchFlashRef={glitchFlashRef}
+      />
       <LoginStatus />
 
       <div className="relative z-[9] w-full h-full flex flex-col items-center justify-center">
@@ -67,8 +71,6 @@ export default function LoginPage() {
           heroRef={heroRef}
           viewPromptRef={viewPromptRef}
           viewLoadingRef={viewLoadingRef}
-          scanSweepRef={scanSweepRef}
-          glitchFlashRef={glitchFlashRef}
           btnRef={btnRef}
           onAuth={handleAuth}
         />

@@ -1,14 +1,18 @@
+// src/components/login/LoginBackground.tsx
 import type { RefObject } from 'react';
 
 interface LoginBackgroundProps {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   nebulasRef: RefObject<HTMLDivElement | null>;
+  // 스캔 및 글리치 ref 추가
+  scanSweepRef: RefObject<HTMLDivElement | null>;
+  glitchFlashRef: RefObject<HTMLDivElement | null>;
 }
 
-export default function LoginBackground({ canvasRef, nebulasRef }: LoginBackgroundProps) {
+export default function LoginBackground({ canvasRef, nebulasRef, scanSweepRef, glitchFlashRef }: LoginBackgroundProps) {
   return (
     <>
-      {/* ── 배경 레이어들 ── */}
+      {/* 배경 레이어들 */}
       <div className="fixed inset-0 pointer-events-none z-0 login-bg-radial" />
       <canvas ref={canvasRef} className="fixed inset-0 pointer-events-none z-0" />
 
@@ -25,7 +29,11 @@ export default function LoginBackground({ canvasRef, nebulasRef }: LoginBackgrou
 
       <div className="fixed inset-0 pointer-events-none z-[5] login-scanlines" />
 
-      {/* ── 전역 코너 마크 ── */}
+      {/* ── 전체 화면 스캔 오버레이 (추가) ── */}
+      <div ref={scanSweepRef} className="login-sweep fixed inset-0 pointer-events-none z-[20]" />
+      <div ref={glitchFlashRef} className="login-glitch fixed inset-0 pointer-events-none z-[20]" />
+
+      {/* 전역 코너 마크 */}
       <div className="fixed top-3 left-3 w-7 h-7 opacity-25 z-[2] border-t border-l border-cyan-neon" />
       <div className="fixed top-3 right-3 w-7 h-7 opacity-25 z-[2] border-t border-r border-cyan-neon" />
       <div className="fixed bottom-3 left-3 w-7 h-7 opacity-25 z-[2] border-b border-l border-cyan-neon" />

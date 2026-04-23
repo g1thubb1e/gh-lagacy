@@ -1,8 +1,9 @@
 // src/pages/ProfilePage.tsx
 import { useState, Suspense, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, OrbitControls, Stats, ContactShadows, Preload } from '@react-three/drei';
+import { OrthographicCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
 import Character from '../components/profile/Character';
@@ -15,15 +16,19 @@ import TechFlag from '../components/profile/TechFlag';
 import ProjectBox from '../components/profile/ProjectBox';
 import StarObject from '../components/profile/StarObject';
 import useContributionData from '../components/profile/hooks/useContributionData';
+import ProfileLoadingOverlay from '../components/profile/ProfileLoadingOverlay';
 
 export default function ProfilePage() {
+  const location = useLocation();
+  const [showLoading, setShowLoading] = useState(location.state?.showLoading || false);
   const [introFinished, setIntroFinished] = useState(false);
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
 
   return (
-    <div className="w-screen h-screen">
+    <div className="w-screen h-screen relative">
+      {showLoading && <ProfileLoadingOverlay onFinished={() => setShowLoading(false)} />}
       <div className="absolute top-5 left-5 z-10 px-4 py-3 bg-white/90 rounded-lg text-sm font-sans leading-relaxed">
         <div className="font-bold mb-1">조작법</div>
         <div>W A S D 또는 방향키로 이동</div>
@@ -62,7 +67,7 @@ export default function ProfilePage() {
         <hemisphereLight args={['#4477ff', '#1a1a2e', 0.4]} />
 
         <Suspense fallback={null}>
-          {!introFinished && <IntroZoom onFinished={() => setIntroFinished(true)} />}
+          {!introFinished && !showLoading && <IntroZoom onFinished={() => setIntroFinished(true)} />}
 
           <group>
             <Airboard />
