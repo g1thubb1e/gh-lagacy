@@ -2,7 +2,7 @@
 import { useState, Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, OrbitControls, Stats, ContactShadows } from '@react-three/drei';
+import { OrthographicCamera, OrbitControls, Stats, ContactShadows, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
 import Character from '../components/profile/Character';
@@ -88,12 +88,13 @@ export default function ProfilePage() {
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
+          <Preload all />
         </Suspense>
 
         <EffectComposer>
           <Bloom intensity={1.0} luminanceThreshold={0.8} luminanceSmoothing={0.9} />
         </EffectComposer>
-        {/* <Stats /> */}
+        <Stats />
       </Canvas>
     </div>
   );
