@@ -3,12 +3,10 @@ package com.ssafy.githubble.auth.domain;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.UUID;
 
 @Entity
@@ -22,14 +20,20 @@ public class User {
     @Id
     String id;
 
+    @Column(name = "github_id", nullable = false, unique = true)
+    Long githubId;
+
     @Column
     String username;
 
     @Column
     String email;
 
-    @Column
+    @Column(name = "access_token")
     String accessToken;
+
+    @Column(name = "avatar_url")
+    String avatarUrl;
 
     @CreatedDate
     @Column(updatable = false)
@@ -42,5 +46,11 @@ public class User {
     @PrePersist
     public void generateId() {
         this.id = UUID.randomUUID().toString();
+    }
+
+    public void updateGithubProfile(String username, String email, String avatarUrl) {
+        this.username = username;
+        this.email = email;
+        this.avatarUrl = avatarUrl;
     }
 }
