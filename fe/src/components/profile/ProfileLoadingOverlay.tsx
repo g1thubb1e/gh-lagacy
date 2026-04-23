@@ -3,10 +3,11 @@ import { sleep, STEPS, SPIN_CHARS } from '../login/utils';
 import TerminalFrame from '../common/TerminalFrame';
 
 interface ProfileLoadingOverlayProps {
+  onFadeStart: () => void;
   onFinished: () => void;
 }
 
-export default function ProfileLoadingOverlay({ onFinished }: ProfileLoadingOverlayProps) {
+export default function ProfileLoadingOverlay({ onFadeStart, onFinished }: ProfileLoadingOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const intervalsRef = useRef<number[]>([]);
   const [isFadingOut, setIsFadingOut] = useState(false);
@@ -77,6 +78,7 @@ export default function ProfileLoadingOverlay({ onFinished }: ProfileLoadingOver
       // 캔버스 렌더링 시간을 벌어주기 위해 대기 후 오버레이 페이드 아웃
       await sleep(1000);
       if (isCancelled) return;
+      onFadeStart();
       setIsFadingOut(true);
 
       await sleep(700);
@@ -125,4 +127,3 @@ export default function ProfileLoadingOverlay({ onFinished }: ProfileLoadingOver
     </div>
   );
 }
-

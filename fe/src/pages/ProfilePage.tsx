@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.tsx
-import { useState, Suspense, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState, Suspense, useRef, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrthographicCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
@@ -20,15 +20,34 @@ import ProfileLoadingOverlay from '../components/profile/ProfileLoadingOverlay';
 
 export default function ProfilePage() {
   const location = useLocation();
-  const [showLoading, setShowLoading] = useState(location.state?.showLoading || false);
+  const navigate = useNavigate(); // navigate 함수 가져오기
+  const START_ZOOM_VAL = 5;
+  // 1. 초기값은 한 번만 읽습니다.
+  const [showLoading, setShowLoading] = useState(!!location.state?.showLoading);
+  const [zoomStarted, setZoomStarted] = useState(!location.state?.showLoading);
   const [introFinished, setIntroFinished] = useState(false);
+
+  // 2. 컴포넌트가 마운트되자마자 히스토리의 state를 즉시 제거합니다.
+  useEffect(() => {
+    if (location.state?.showLoading) {
+      // 현재 URL은 유지하되, 히스토리 entry에서 showLoading 데이터만 삭제합니다.
+      // replace: true를 통해 현재 기록을 덮어씌웁니다.
+      navigate(location.pathname, {
+        replace: true,
+        state: { ...location.state, showLoading: false },
+      });
+    }
+  }, []); // 마운트 시점에 딱 한 번만 실행
+
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
 
   return (
-    <div className="w-screen h-screen relative">
-      {showLoading && <ProfileLoadingOverlay onFinished={() => setShowLoading(false)} />}
+    <div className="w-screen h-screen relative bg-[#0a0e1f]">
+      {showLoading && (
+        <ProfileLoadingOverlay onFadeStart={() => setZoomStarted(true)} onFinished={() => setShowLoading(false)} />
+      )}
       <div className="absolute top-5 left-5 z-10 px-4 py-3 bg-white/90 rounded-lg text-sm font-sans leading-relaxed">
         <div className="font-bold mb-1">조작법</div>
         <div>W A S D 또는 방향키로 이동</div>
@@ -47,7 +66,7 @@ export default function ProfilePage() {
         <color attach="background" args={['#0a0e1f']} />
         <fog attach="fog" args={['#0a0e1f', 30, 80]} />
 
-        <OrthographicCamera makeDefault position={[15, 15, 15]} near={0.1} far={1000} />
+        <OrthographicCamera makeDefault position={[15, 15, 15]} near={0.1} zoom={START_ZOOM_VAL} far={1000} />
         <OrbitControls ref={orbitRef} enableRotate={false} enableZoom={true} enablePan={false} />
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} />
 
@@ -67,7 +86,8 @@ export default function ProfilePage() {
         <hemisphereLight args={['#4477ff', '#1a1a2e', 0.4]} />
 
         <Suspense fallback={null}>
-          {!introFinished && !showLoading && <IntroZoom onFinished={() => setIntroFinished(true)} />}
+          {/* zoomStarted와 상관없이 항상 마운트하여 배경을 미리 렌더링(GPU 예열)합니다. */}
+          {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />}
 
           <group>
             <Airboard />
