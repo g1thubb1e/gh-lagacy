@@ -1,7 +1,7 @@
 // src/components/profile/StarObject.tsx
 import { useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { useGLTF, Html } from '@react-three/drei';
+import { useGLTF, Html, Shadow, Center } from '@react-three/drei';
 
 interface Repo {
   name: string;
@@ -57,11 +57,15 @@ export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_
 
   return (
     <group position={position}>
-      <primitive object={cloned} scale={1.8} />
-
+      {/* 별 아래 바닥 원형 그림자 */}
+      <Shadow position={[0, -0.89, 0]} scale={0.6} opacity={0.25} color="#fff099" />
+      <Center>
+        <primitive object={cloned} scale={1.8} />
+      </Center>
       <mesh
         onPointerOver={(e) => {
           e.stopPropagation();
+          ``;
           setHovered(true);
           document.body.style.cursor = 'pointer';
         }}

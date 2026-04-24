@@ -110,7 +110,7 @@ export default function ProfilePage() {
           position={[5, 10, 3]}
           intensity={2.5}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[512, 512]}
           shadow-camera-left={-6}
           shadow-camera-right={6}
           shadow-camera-top={6}
@@ -125,8 +125,10 @@ export default function ProfilePage() {
 
           <group>
             <Airboard />
+
             {/* 중앙: 캐릭터 */}
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
+
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
             <group position={[0, 0, -3]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
