@@ -6,17 +6,17 @@ import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
-import Character from '../components/profile/Character';
-import ContributionGrid from '../components/profile/ContributionGrid';
-import DomeStars from '../components/common/DomeStars';
-import IntroZoom from '../components/profile/IntroZoom';
-import Airboard from '../components/profile/Airboard';
-import CameraFollow from '../components/profile/CameraFollow';
-import TechFlag from '../components/profile/TechFlag';
-import ProjectBox from '../components/profile/ProjectBox';
-import StarObject from '../components/profile/StarObject';
-import useContributionData from '../components/profile/hooks/useContributionData';
-import ProfileLoadingOverlay from '../components/profile/ProfileLoadingOverlay';
+import Character from '../features/profile/Character';
+import ContributionGrid from '../features/profile/ContributionGrid';
+import DomeStars from '../components/DomeStars';
+import IntroZoom from '../features/profile/IntroZoom';
+import Airboard from '../features/profile/Airboard';
+import CameraFollow from '../features/profile/CameraFollow';
+import TechFlag from '../features/profile/TechFlag';
+import ProjectBox from '../features/profile/ProjectBox';
+import StarObject from '../features/profile/StarObject';
+import useContributionData from '../features/profile/useContributionData';
+import ProfileLoadingOverlay from '../features/profile/ProfileLoadingOverlay';
 
 export default function ProfilePage() {
   const location = useLocation();

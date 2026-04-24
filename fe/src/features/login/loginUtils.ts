@@ -1,4 +1,4 @@
-import type { Step } from './types';
+import type { Step } from './loginTypes';
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import TerminalFrame from '../common/TerminalFrame';
+import TerminalFrame from '../../components/TerminalFrame';
 
 interface LoginPanelProps {
   heroRef: RefObject<HTMLDivElement | null>;

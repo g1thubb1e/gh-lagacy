@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
-import useKeyboard from './hooks/useKeyboard';
+import useKeyboard from './useKeyboard';
 import { SPEED, ROTATION_SPEED } from '../../constants';
 
 interface CharacterProps {

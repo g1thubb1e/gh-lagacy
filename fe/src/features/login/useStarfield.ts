@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react';
-import type { Star } from '../types';
-import { STAR_COUNT } from '../utils';
+import type { Star } from './loginTypes';
+import { STAR_COUNT } from './loginUtils';
 
 export function useStarfield(
   canvasRef: RefObject<HTMLCanvasElement | null>,

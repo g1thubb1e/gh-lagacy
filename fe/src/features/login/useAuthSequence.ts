@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sleep } from '../utils';
+import { sleep } from './loginUtils';
 
 export function useAuthSequence(
   btnRef: RefObject<HTMLButtonElement | null>,

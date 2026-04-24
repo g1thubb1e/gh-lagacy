@@ -1,12 +1,12 @@
 import { useRef, useEffect } from 'react';
 
-import { useStarfield } from '../components/login/hooks/useStarfield';
-import { useBootAnimation } from '../components/login/hooks/useBootAnimation';
-import { useAuthSequence } from '../components/login/hooks/useAuthSequence';
+import { useStarfield } from '../features/login/useStarfield';
+import { useBootAnimation } from '../features/login/useBootAnimation';
+import { useAuthSequence } from '../features/login/useAuthSequence';
 
-import LoginBackground from '../components/login/LoginBackground';
-import LoginStatus from '../components/login/LoginStatus';
-import LoginPanel from '../components/login/LoginPanel';
+import LoginBackground from '../features/login/LoginBackground';
+import LoginStatus from '../features/login/LoginStatus';
+import LoginPanel from '../features/login/LoginPanel';
 
 export default function LoginPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);

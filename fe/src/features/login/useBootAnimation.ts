@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import { sleep, GLITCH_CHARS } from '../utils';
+import { sleep, GLITCH_CHARS } from './loginUtils';
 
 export function useBootAnimation(
   heroRef: RefObject<HTMLDivElement | null>,
