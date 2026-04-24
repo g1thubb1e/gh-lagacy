@@ -3,7 +3,7 @@ import { useState, Suspense, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
+import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
 import Character from '../components/profile/Character';
@@ -26,6 +26,7 @@ export default function ProfilePage() {
   const [showLoading, setShowLoading] = useState(!!location.state?.showLoading);
   const [zoomStarted, setZoomStarted] = useState(!location.state?.showLoading);
   const [introFinished, setIntroFinished] = useState(false);
+  const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead'); // 뷰 모드 상태 추가
 
   // 2. 컴포넌트가 마운트되자마자 히스토리의 state를 즉시 제거합니다.
   useEffect(() => {
@@ -52,7 +53,14 @@ export default function ProfilePage() {
         <div className="font-bold mb-1">조작법</div>
         <div>W A S D 또는 방향키로 이동</div>
       </div>
-
+      <div className="absolute top-5 right-5 z-10 px-4 py-3 bg-white/90 rounded-lg text-sm font-sans">
+        <button
+          onClick={() => setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'))}
+          className="font-bold cursor-pointer"
+        >
+          시점 전환: {viewMode === 'overhead' ? '전체 보기' : '캐릭터 보기'}
+        </button>
+      </div>
       <Canvas
         shadows
         dpr={[1, 1.5]}
@@ -66,9 +74,9 @@ export default function ProfilePage() {
         <color attach="background" args={['#0a0e1f']} />
         <fog attach="fog" args={['#0a0e1f', 30, 80]} />
 
-        <OrthographicCamera makeDefault position={[15, 15, 15]} near={0.1} zoom={START_ZOOM_VAL} far={1000} />
-        <OrbitControls ref={orbitRef} enableRotate={false} enableZoom={true} enablePan={false} />
-        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} />
+        <PerspectiveCamera makeDefault position={[15, 15, 15]} near={0.1} far={1000} />
+        <OrbitControls ref={orbitRef} enableRotate={true} enableZoom={true} enablePan={true} />
+        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} />
 
         <ambientLight intensity={0.6} />
         <directionalLight
@@ -84,10 +92,9 @@ export default function ProfilePage() {
         />
         <directionalLight position={[-5, 8, -5]} intensity={0.5} color="#a0c4ff" />
         <hemisphereLight args={['#4477ff', '#1a1a2e', 0.4]} />
-
         <Suspense fallback={null}>
           {/* zoomStarted와 상관없이 항상 마운트하여 배경을 미리 렌더링(GPU 예열)합니다. */}
-          {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />}
+          {/* {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />} */}
 
           <group>
             <Airboard />
@@ -102,10 +109,7 @@ export default function ProfilePage() {
               <cylinderGeometry args={[0.2, 0.4, 1, 16]} />
               <meshStandardMaterial color="#888" metalness={0.8} roughness={0.3} />
             </mesh>
-            {/* 좌측 (-x): 기술 스택 깃발 3개 */}
-            <TechFlag position={[-4, 0.15, -1.5]} label="React" color="#61dafb" />
-            <TechFlag position={[-4, 0.15, 0]} label="TypeScript" color="#3178c6" />
-            <TechFlag position={[-4, 0.15, 1.5]} label="Node.js" color="#68a063" />
+
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
@@ -115,7 +119,6 @@ export default function ProfilePage() {
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
           <Preload all />
         </Suspense>
-
         <EffectComposer>
           <Bloom intensity={1.0} luminanceThreshold={0.8} luminanceSmoothing={0.9} />
         </EffectComposer>
