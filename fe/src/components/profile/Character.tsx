@@ -54,7 +54,8 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 
   useEffect(() => {
     if (!actions.idle) return;
-    actions.idle.reset().fadeIn(0.2).play();
+    // 첫 로딩 시 T-포즈(Bind Pose)가 노출되는 것을 방지하기 위해 fadeIn 없이 즉시 재생합니다.
+    actions.idle.reset().play();
     return () => {
       actions.idle?.fadeOut(0.2);
     };

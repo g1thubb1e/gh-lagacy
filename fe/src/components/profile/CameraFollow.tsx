@@ -8,24 +8,35 @@ interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
   viewMode: 'overhead' | 'shoulder';
+  isIntroActive?: boolean; // 로딩 화면이 덮여있는지(인트로 대기 상태인지) 확인하는 Prop
 }
 
 const OVERHEAD_OFFSET = new THREE.Vector3(15, 15, 15);
-const OVERHEAD_FOV = 25;
+const OVERHEAD_FOV = 20;
 
 const SHOULDER_OFFSET = new THREE.Vector3(0, 3, 8);
 const SHOULDER_FOV = 55;
 
-export default function CameraFollow({ targetRef, orbitRef, viewMode }: CameraFollowProps) {
+// [인트로 연출 설정] 우주 위쪽 멀리서 줌인되는 느낌
+const INTRO_OFFSET = new THREE.Vector3(0, 120, 60);
+const INTRO_FOV = 50;
+
+const tempCurrentTargetPos = new THREE.Vector3();
+const tempFinalTargetPos = new THREE.Vector3();
+const tempDeltaPos = new THREE.Vector3();
+const tempTargetCamPos = new THREE.Vector3();
+const headOffset = new THREE.Vector3(0, 1.5, 0);
+const footOffset = new THREE.Vector3(0, 0, 0);
+
+export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroActive = false }: CameraFollowProps) {
   const { camera } = useThree();
 
-  // 상태 관리 Refs
-  const prevTargetPos = useRef(new THREE.Vector3()); // 이전 프레임의 캐릭터 위치
-  const isTransitioning = useRef(true); // 뷰 모드 전환 중인지 여부 (처음 시작 시 true)
+  const prevTargetPos = useRef(new THREE.Vector3());
+  const isTransitioning = useRef(true);
+  const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
 
-  // 뷰 모드가 변경되면 전환(Transition) 모드 활성화
   useEffect(() => {
     if (prevViewMode.current !== viewMode) {
       isTransitioning.current = true;
@@ -36,55 +47,77 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode }: CameraFo
   useFrame((_, delta) => {
     if (!targetRef.current || !orbitRef.current) return;
 
-    // 1. 현재 캐릭터의 실제 월드 좌표 구하기
-    const currentTargetPos = new THREE.Vector3();
-    targetRef.current.getWorldPosition(currentTargetPos);
+    targetRef.current.getWorldPosition(tempCurrentTargetPos);
 
-    // 2. 숄더뷰일 때 캐릭터 발밑이 아닌 머리 쪽을 바라보도록 보정
-    const lookAtOffset = viewMode === 'shoulder' ? new THREE.Vector3(0, 1.5, 0) : new THREE.Vector3(0, 0, 0);
-    const finalTargetPos = currentTargetPos.clone().add(lookAtOffset);
+    const currentLookAtOffset = viewMode === 'shoulder' ? headOffset : footOffset;
+    tempFinalTargetPos.copy(tempCurrentTargetPos).add(currentLookAtOffset);
 
-    // 첫 프레임 초기화 방어 로직 (순간이동 튀는 현상 방지)
     if (isFirstFrame.current) {
-      prevTargetPos.current.copy(finalTargetPos);
+      prevTargetPos.current.copy(tempFinalTargetPos);
       isFirstFrame.current = false;
     }
 
-    if (isTransitioning.current) {
-      // --------------------------------------------------------
-      // [상태 1] 자동 전환 모드 : 지정된 오프셋으로 카메라 강제 이동
-      // --------------------------------------------------------
+    // 1. 인트로 대기 모드 (로딩 화면 중일 때 까마득히 높은 곳에서 스탠바이)
+    if (isIntroActive) {
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.fov = INTRO_FOV;
+        camera.updateProjectionMatrix();
+      }
+      tempTargetCamPos.copy(tempFinalTargetPos).add(INTRO_OFFSET);
+      camera.position.copy(tempTargetCamPos);
+      orbitRef.current.target.copy(tempFinalTargetPos);
+      orbitRef.current.update();
+      return; // 로딩 중에는 카메라를 강제 고정하고 렌더링 중단
+    }
+
+    // 2. 인트로 "슈우우욱" 떨어지는 줌인 연출
+    if (isIntroTransition.current) {
       const targetOffset = viewMode === 'overhead' ? OVERHEAD_OFFSET : SHOULDER_OFFSET;
       const targetFov = viewMode === 'overhead' ? OVERHEAD_FOV : SHOULDER_FOV;
 
       if (camera instanceof THREE.PerspectiveCamera) {
+        // 인트로 낙하는 묵직하고 시네마틱하게 (2.5 * delta)
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 2.5 * delta);
+        camera.updateProjectionMatrix();
+      }
+
+      tempTargetCamPos.copy(tempFinalTargetPos).add(targetOffset);
+      camera.position.lerp(tempTargetCamPos, 2.5 * delta);
+      orbitRef.current.target.lerp(tempFinalTargetPos, 2.5 * delta);
+
+      // 목표 위치에 도달하면 인트로 및 전환 상태 모두 종료
+      if (camera.position.distanceTo(tempTargetCamPos) < 0.5) {
+        isIntroTransition.current = false;
+        isTransitioning.current = false;
+      }
+    }
+    // 3. 뷰 모드 간 전환 (버튼 클릭 시)
+    else if (isTransitioning.current) {
+      const targetOffset = viewMode === 'overhead' ? OVERHEAD_OFFSET : SHOULDER_OFFSET;
+      const targetFov = viewMode === 'overhead' ? OVERHEAD_FOV : SHOULDER_FOV;
+
+      if (camera instanceof THREE.PerspectiveCamera) {
+        // 버튼을 통한 일반 전환은 조금 더 빠르고 경쾌하게 (4 * delta)
         camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 4 * delta);
         camera.updateProjectionMatrix();
       }
 
-      const targetCamPos = finalTargetPos.clone().add(targetOffset);
-      camera.position.lerp(targetCamPos, 4 * delta);
-      orbitRef.current.target.lerp(finalTargetPos, 4 * delta);
+      tempTargetCamPos.copy(tempFinalTargetPos).add(targetOffset);
+      camera.position.lerp(tempTargetCamPos, 4 * delta);
+      orbitRef.current.target.lerp(tempFinalTargetPos, 4 * delta);
 
-      // 목표 위치에 충분히 가까워지면 자유 조작 모드로 전환
-      if (camera.position.distanceTo(targetCamPos) < 0.5) {
+      if (camera.position.distanceTo(tempTargetCamPos) < 0.5) {
         isTransitioning.current = false;
       }
-    } else {
-      // --------------------------------------------------------
-      // [상태 2] 자유 조작 모드 : 마우스 조작 허용 & 캐릭터 따라가기
-      // --------------------------------------------------------
-      // 이전 프레임 대비 캐릭터가 얼만큼 이동했는지(Delta) 계산
-      const deltaPos = new THREE.Vector3().subVectors(finalTargetPos, prevTargetPos.current);
-
-      // 캐릭터가 이동한 만큼만 카메라와 타겟의 위치를 똑같이 더해줌
-      // -> OrbitControls의 각도와 줌 거리를 훼손하지 않음!
-      camera.position.add(deltaPos);
-      orbitRef.current.target.copy(finalTargetPos);
+    }
+    // 4. 자유 조작 모드
+    else {
+      tempDeltaPos.subVectors(tempFinalTargetPos, prevTargetPos.current);
+      camera.position.add(tempDeltaPos);
+      orbitRef.current.target.copy(tempFinalTargetPos);
     }
 
-    // 다음 프레임을 위해 현재 위치 저장 및 컨트롤 업데이트
-    prevTargetPos.current.copy(finalTargetPos);
+    prevTargetPos.current.copy(tempFinalTargetPos);
     orbitRef.current.update();
   });
 

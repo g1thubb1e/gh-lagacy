@@ -21,24 +21,20 @@ import ProfileLoadingOverlay from '../components/profile/ProfileLoadingOverlay';
 export default function ProfilePage() {
   const location = useLocation();
   const navigate = useNavigate(); // navigate 함수 가져오기
-  const START_ZOOM_VAL = 5;
   // 1. 초기값은 한 번만 읽습니다.
   const [showLoading, setShowLoading] = useState(!!location.state?.showLoading);
   const [zoomStarted, setZoomStarted] = useState(!location.state?.showLoading);
-  const [introFinished, setIntroFinished] = useState(false);
   const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead'); // 뷰 모드 상태 추가
 
-  // 2. 컴포넌트가 마운트되자마자 히스토리의 state를 즉시 제거합니다.
   useEffect(() => {
+    // 마운트 시점에 딱 한 번만 실행하여 history state 정리
     if (location.state?.showLoading) {
-      // 현재 URL은 유지하되, 히스토리 entry에서 showLoading 데이터만 삭제합니다.
-      // replace: true를 통해 현재 기록을 덮어씌웁니다.
       navigate(location.pathname, {
         replace: true,
         state: { ...location.state, showLoading: false },
       });
     }
-  }, []); // 마운트 시점에 딱 한 번만 실행
+  }, []);
 
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
@@ -63,7 +59,7 @@ export default function ProfilePage() {
       </div>
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={[1, 1.2]}
         performance={{ min: 0.5 }}
         gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -72,12 +68,9 @@ export default function ProfilePage() {
         }}
       >
         <color attach="background" args={['#0a0e1f']} />
-        <fog attach="fog" args={['#0a0e1f', 30, 80]} />
-
-        <PerspectiveCamera makeDefault position={[15, 15, 15]} near={0.1} far={1000} />
+        <fog attach="fog" args={['#0a0e1f', 40, 90]} />
+        <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <OrbitControls ref={orbitRef} enableRotate={true} enableZoom={true} enablePan={true} />
-        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} />
-
         <ambientLight intensity={0.6} />
         <directionalLight
           position={[5, 10, 3]}
@@ -119,6 +112,9 @@ export default function ProfilePage() {
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
           <Preload all />
         </Suspense>
+
+        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
+
         <EffectComposer>
           <Bloom intensity={1.0} luminanceThreshold={0.8} luminanceSmoothing={0.9} />
         </EffectComposer>
