@@ -149,8 +149,15 @@ export default function ProfilePage() {
 
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
 
-        <EffectComposer>
-          <Bloom intensity={1.0} luminanceThreshold={0.8} luminanceSmoothing={0.9} />
+        <EffectComposer multisampling={0}>
+          <Bloom
+            intensity={1.0}
+            luminanceThreshold={0.8}
+            luminanceSmoothing={0.9}
+            mipmapBlur={true}
+            resolutionX={256}
+            resolutionY={256}
+          />
         </EffectComposer>
         <Stats />
       </Canvas>

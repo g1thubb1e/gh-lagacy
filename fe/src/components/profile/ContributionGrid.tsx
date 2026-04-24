@@ -55,10 +55,31 @@ function GrassInstances({
   );
 }
 
+function CellInstances({ positions, level }: { positions: [number, number, number][]; level: number }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+
+  useEffect(() => {
+    if (!meshRef.current) return;
+    const matrix = new THREE.Matrix4();
+    const scale = new THREE.Vector3(1, 1, 1);
+
+    positions.forEach(([x, y, z], i) => {
+      // 인스턴스마다 위치 정보 설정
+      matrix.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), scale);
+      meshRef.current!.setMatrixAt(i, matrix);
+    });
+
+    meshRef.current.instanceMatrix.needsUpdate = true;
+  }, [positions]);
+
+  if (positions.length === 0) return null;
+
+  return <instancedMesh ref={meshRef} args={[sharedCellGeo, sharedMaterials[level], positions.length]} receiveShadow />;
+}
+
 export default function ContributionGrid({ dataMatrix, offsetX = 0 }: ContributionGridProps) {
   const { scene } = useGLTF('/grass_plant.glb');
 
-  // GLB에서 첫 번째 메시의 지오메트리를 추출
   const grassGeo = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null;
     scene.traverse((obj) => {
@@ -66,7 +87,7 @@ export default function ContributionGrid({ dataMatrix, offsetX = 0 }: Contributi
         geo = (obj as THREE.Mesh).geometry;
       }
     });
-    return geo ?? new THREE.BoxGeometry(0.05, 0.2, 0.05); // fallback
+    return geo ?? new THREE.BoxGeometry(0.05, 0.2, 0.05);
   }, [scene]);
 
   const rows = dataMatrix.length;
@@ -74,43 +95,43 @@ export default function ContributionGrid({ dataMatrix, offsetX = 0 }: Contributi
   const startX = -(cols * CELL_SIZE) / 2 + offsetX;
   const startZ = -(rows * CELL_SIZE) / 2;
 
-  // 레벨별로 잔디 위치를 그룹핑 (1~4)
+  // 기존: 잔디(Grass) 레벨별 위치 그룹핑
   const grassByLevel = useMemo(() => {
     const groups: Record<number, [number, number, number][]> = { 1: [], 2: [], 3: [], 4: [] };
-
     dataMatrix.forEach((row, zIndex) => {
       row.forEach((level, xIndex) => {
         if (level > 0) {
           const x = startX + xIndex * CELL_SIZE;
           const z = startZ + zIndex * CELL_SIZE;
-          const y = 0.22 + CELL_HEIGHT; // ContributionGrid group position 반영
+          const y = 0.22 + CELL_HEIGHT;
           groups[level]?.push([x, y, z]);
         }
       });
     });
-
     return groups;
   }, [dataMatrix, startX, startZ]);
 
+  // ▼ [추가] 바닥 격자(Cell) 레벨별 위치 그룹핑 (레벨 0 포함) ▼
+  const cellsByLevel = useMemo(() => {
+    const groups: Record<number, [number, number, number][]> = { 0: [], 1: [], 2: [], 3: [], 4: [] };
+    dataMatrix.forEach((row, zIndex) => {
+      row.forEach((level, xIndex) => {
+        const x = xIndex * CELL_SIZE;
+        const z = zIndex * CELL_SIZE;
+        const y = CELL_HEIGHT / 2;
+        groups[level || 0]?.push([x, y, z]);
+      });
+    });
+    return groups;
+  }, [dataMatrix]);
+
   return (
     <group position={[0, 0, 0]}>
-      {/* 셀 격자 */}
+      {/* 셀 격자 - 기존의 맵핑을 제거하고 CellInstances 적용 */}
       <group position={[startX, 0.22, startZ]}>
-        {dataMatrix.map((row, zIndex) =>
-          row.map((level, xIndex) => {
-            const x = xIndex * CELL_SIZE;
-            const z = zIndex * CELL_SIZE;
-            return (
-              <mesh
-                key={`${xIndex}-${zIndex}`}
-                geometry={sharedCellGeo}
-                material={sharedMaterials[level || 0]}
-                position={[x, CELL_HEIGHT / 2, z]}
-                receiveShadow
-              />
-            );
-          }),
-        )}
+        {([0, 1, 2, 3, 4] as const).map((level) => (
+          <CellInstances key={`cell-${level}`} positions={cellsByLevel[level]} level={level} />
+        ))}
       </group>
 
       {/* 잔디: 레벨별 InstancedMesh 4개 */}
@@ -120,5 +141,3 @@ export default function ContributionGrid({ dataMatrix, offsetX = 0 }: Contributi
     </group>
   );
 }
-
-useGLTF.preload('/grass_plant.glb');
