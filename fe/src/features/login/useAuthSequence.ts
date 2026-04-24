@@ -36,7 +36,7 @@ export function useAuthSequence(
     prompt.classList.remove('opacity-100');
     prompt.classList.add('opacity-0', 'pointer-events-none');
 
-    await sleep(180);
+    await sleep(700);
     if (cancelledRef.current) return;
 
     // 프로필 페이지로 바로 이동하되, 로딩 화면 오버레이를 띄우도록 state 전달

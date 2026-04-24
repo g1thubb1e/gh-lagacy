@@ -64,10 +64,10 @@
   }
   @keyframes login-sweep {
     0% {
-      transform: translateY(-100%);
+      transform: translateY(0);
     }
     100% {
-      transform: translateY(100%);
+      transform: translateY(100vh);
     }
   }
   @keyframes login-flash {
@@ -136,16 +136,22 @@
 
 /* 4) 스캔 스윕 (버튼 클릭 시 "지이잉") */
 .login-sweep {
+  height: 200vh;
+  top: -100vh;
   background: linear-gradient(
     180deg,
-    transparent 0%,
-    rgba(0, 212, 255, 0) 40%,
-    rgba(0, 212, 255, 0.5) 50%,
-    rgba(0, 212, 255, 0) 60%,
-    transparent 100%
+    rgba(6, 8, 16, 1) 0%,
+    /* 스캔 라인이 지나간 위쪽 영역은 어둡게 덮음 */ rgba(6, 8, 16, 0.95) 49%,
+    rgba(0, 212, 255, 0.8) 50%,
+    /* 중앙 빛나는 스캔 라인 */ transparent 51%,
+    transparent 100% /* 스캔 라인 아래쪽은 기존 화면 유지 */
   );
-  transform: translateY(-100%);
+  transform: translateY(0);
   opacity: 0;
+}
+.login-sweep.is-active {
+  opacity: 1;
+  animation: login-sweep 1.1s cubic-bezier(0.45, 0.05, 0.3, 1) forwards;
 }
 .login-sweep.is-active {
   opacity: 1;
