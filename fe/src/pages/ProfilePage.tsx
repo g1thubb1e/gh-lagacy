@@ -49,12 +49,46 @@ export default function ProfilePage() {
         <div className="font-bold mb-1">조작법</div>
         <div>W A S D 또는 방향키로 이동</div>
       </div>
-      <div className="absolute top-5 right-5 z-10 px-4 py-3 bg-white/90 rounded-lg text-sm font-sans">
-        <button
-          onClick={() => setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'))}
-          className="font-bold cursor-pointer"
+      <div className="fixed top-5 right-5 z-10 flex flex-col items-end gap-2.5">
+        {/* 1. 현재 시점 상태 표시기 (HUD 스타일) */}
+        <div
+          className="px-3.5 py-1.5 bg-black/40 backdrop-blur-md border border-cyan-neon/20 rounded-[2px] flex items-center gap-3 font-mono-jb tracking-wider"
+          style={{ boxShadow: 'inset 0 0 10px rgba(0,212,255,0.05)' }}
         >
-          시점 전환: {viewMode === 'overhead' ? '전체 보기' : '캐릭터 보기'}
+          <div className="flex flex-col items-end">
+            <span className="text-[9px] text-cyan-neon/40 leading-none mb-0.5 font-mono-jb">CAMERA_SYSTEM</span>
+            <span className="text-[12px] text-cyan-neon font-bold leading-none">
+              {viewMode === 'overhead' ? '전체 시점 모드' : '캐릭터 추적 모드'}
+            </span>
+          </div>
+          {/* 시각적 인디케이터: 시점에 따라 형태 변화 */}
+          <div className="w-8 h-8 border border-cyan-neon/30 flex items-center justify-center relative overflow-hidden">
+            <div
+              className={`w-4 h-4 border-2 border-cyan-neon transition-all duration-500 ${
+                viewMode === 'overhead' ? 'scale-100 rotate-0' : 'scale-50 rotate-45 rounded-full'
+              }`}
+            />
+            <div className="absolute inset-0 bg-cyan-neon/5 animate-pulse" />
+          </div>
+        </div>
+
+        {/* 2. 시점 전환 액션 버튼 */}
+        <button
+          onClick={(e) => {
+            setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'));
+            e.currentTarget.blur();
+          }}
+          className="group relative px-6 py-2.5 bg-[#111520] hover:bg-[#161c2e] border border-cyan-neon/40 text-cyan-neon text-[11px] font-bold tracking-widest overflow-hidden transition-all duration-200 active:scale-95 focus:outline-none"
+          style={{ boxShadow: '0 0 15px rgba(0,212,255,0.1)' }}
+        >
+          {/* 호버 효과 */}
+          <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-cyan-neon/10 to-transparent -translate-x-full group-hover:animate-[login-scan-h_1.5s_infinite]" />
+
+          <span className="relative z-10 flex items-center gap-2">
+            <span className="opacity-70 font-mono-jb">〉</span>
+            시점 모드 변경
+            <span className="text-[14px] leading-none mb-0.5">🔄</span>
+          </span>
         </button>
       </div>
       <Canvas
