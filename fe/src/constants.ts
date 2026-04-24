@@ -1,3 +1,5 @@
+// src/constants.ts
+
 // 잔디 색상 (레벨 1~4)
 export const GRASS_COLORS: string[] = ['#1a6b3f', '#22a350', '#39d353', '#5eff7e'];
 

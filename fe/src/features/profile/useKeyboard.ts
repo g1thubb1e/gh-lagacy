@@ -1,4 +1,4 @@
-// src/hooks/useKeyboard.ts
+// src/features/useKeyboard.ts
 
 import { useRef, useEffect } from 'react';
 

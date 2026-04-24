@@ -1,3 +1,4 @@
+// src/features/login/LoginStatus.tsx
 export default function LoginStatus() {
   return (
     <div className="fixed top-[22px] right-7 z-10 font-mono-jb text-[11px] text-space-muted tracking-[0.08em] flex items-center gap-1.5">

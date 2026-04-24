@@ -1,4 +1,5 @@
 // src/pages/ProfilePage.tsx
+
 import { useState, Suspense, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
@@ -9,10 +10,8 @@ import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import Character from '../features/profile/Character';
 import ContributionGrid from '../features/profile/ContributionGrid';
 import DomeStars from '../components/DomeStars';
-import IntroZoom from '../features/profile/IntroZoom';
 import Airboard from '../features/profile/Airboard';
 import CameraFollow from '../features/profile/CameraFollow';
-import TechFlag from '../features/profile/TechFlag';
 import ProjectBox from '../features/profile/ProjectBox';
 import StarObject from '../features/profile/StarObject';
 import useContributionData from '../features/profile/useContributionData';

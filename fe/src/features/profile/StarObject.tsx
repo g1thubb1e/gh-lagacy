@@ -1,4 +1,4 @@
-// src/components/profile/StarObject.tsx
+// src/features/profile/StarObject.tsx
 import { useState, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Html, Shadow, Center } from '@react-three/drei';

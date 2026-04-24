@@ -1,4 +1,4 @@
-// src/components/profile/CameraFollow.tsx
+// src/features/profile/CameraFollow.tsx
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useEffect, useRef } from 'react';

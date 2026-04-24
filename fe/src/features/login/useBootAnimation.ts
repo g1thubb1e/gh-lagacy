@@ -1,3 +1,4 @@
+// src/features/login/useBootAnimation.ts
 import { useEffect, type RefObject } from 'react';
 import { sleep, GLITCH_CHARS } from './loginUtils';
 
@@ -6,7 +7,7 @@ export function useBootAnimation(
   viewPromptRef: RefObject<HTMLDivElement | null>,
   viewLoadingRef: RefObject<HTMLDivElement | null>,
   intervalsRef: RefObject<number[]>,
-  bootCancelledRef: RefObject<boolean>
+  bootCancelledRef: RefObject<boolean>,
 ) {
   useEffect(() => {
     let isCancelled = false;

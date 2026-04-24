@@ -1,4 +1,4 @@
-// src/components/login/LoginBackground.tsx
+// src/features/login/LoginBackground.tsx
 import type { RefObject } from 'react';
 
 interface LoginBackgroundProps {

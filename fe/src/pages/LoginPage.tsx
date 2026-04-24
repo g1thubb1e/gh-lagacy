@@ -1,3 +1,5 @@
+// src/pages/LoginPage.tsx
+
 import { useRef, useEffect } from 'react';
 
 import { useStarfield } from '../features/login/useStarfield';

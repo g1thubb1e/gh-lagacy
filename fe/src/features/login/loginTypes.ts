@@ -1,3 +1,4 @@
+// src/features/login/loginTypes.ts
 export interface Star {
   x: number;
   y: number;

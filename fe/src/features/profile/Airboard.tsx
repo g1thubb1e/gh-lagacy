@@ -1,7 +1,6 @@
-// src/components/profile/Airboard.tsx
+// src/features/profile/Airboard.tsx
 
 import { useMemo } from 'react';
-import * as THREE from 'three';
 import { BOARD_W, BOARD_D, BOARD_H } from '../../constants';
 
 const DECK_W = BOARD_W;

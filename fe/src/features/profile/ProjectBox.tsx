@@ -1,4 +1,4 @@
-// src/components/profile/ProjectBox.tsx
+// src/features/profile/ProjectBox.tsx
 
 import { Text } from '@react-three/drei';
 

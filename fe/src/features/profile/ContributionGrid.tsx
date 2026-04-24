@@ -1,4 +1,4 @@
-// src/components/profile/ContributionGrid.tsx
+// src/features/profile/ContributionGrid.tsx
 import { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';

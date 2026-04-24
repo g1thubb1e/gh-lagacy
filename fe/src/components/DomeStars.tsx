@@ -1,4 +1,4 @@
-// src/components/common/DomeStars.tsx
+// src/components/DomeStars.tsx
 
 import { useMemo } from 'react';
 import * as THREE from 'three';

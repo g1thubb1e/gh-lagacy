@@ -1,3 +1,4 @@
+// src/features/login/useStarfield.ts
 import { useEffect, type RefObject } from 'react';
 import type { Star } from './loginTypes';
 import { STAR_COUNT } from './loginUtils';

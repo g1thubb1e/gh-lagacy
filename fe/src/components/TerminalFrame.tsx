@@ -1,3 +1,4 @@
+// src/components/TerminalFrame.tsx
 import type { ReactNode } from 'react';
 
 interface TerminalFrameProps {
@@ -7,16 +8,11 @@ interface TerminalFrameProps {
   className?: string;
 }
 
-export default function TerminalFrame({ 
-  children, 
-  headerLeft, 
-  headerRight,
-  className = "" 
-}: TerminalFrameProps) {
+export default function TerminalFrame({ children, headerLeft, headerRight, className = '' }: TerminalFrameProps) {
   return (
     <div className={`relative w-[min(560px,92vw)] cyber-panel-clip login-side-deco ${className}`}>
       {/* 배경 및 글로우 레이어 */}
-      <div 
+      <div
         className="absolute inset-0 z-0"
         style={{
           background: 'linear-gradient(180deg, rgba(8,18,40,0.95) 0%, rgba(4,8,18,0.98) 100%)',
@@ -39,9 +35,7 @@ export default function TerminalFrame({
         )}
 
         {/* 메인 콘텐츠 영역 */}
-        <div className="relative px-[38px] pt-[34px] pb-8 flex flex-col login-grid-overlay">
-          {children}
-        </div>
+        <div className="relative px-[38px] pt-[34px] pb-8 flex flex-col login-grid-overlay">{children}</div>
       </div>
 
       {/* 모서리 브래킷 장식 */}

@@ -1,3 +1,4 @@
+// src/features/login/useAuthSequence.ts
 import type { RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sleep } from './loginUtils';
@@ -8,17 +9,17 @@ export function useAuthSequence(
   glitchFlashRef: RefObject<HTMLDivElement | null>,
   viewPromptRef: RefObject<HTMLDivElement | null>,
   cancelledRef: RefObject<boolean>,
-  bootCancelledRef: RefObject<boolean>
+  bootCancelledRef: RefObject<boolean>,
 ) {
   const navigate = useNavigate();
 
   const handleAuth = async () => {
-    bootCancelledRef.current = true; 
+    bootCancelledRef.current = true;
     const btn = btnRef.current;
     const scan = scanSweepRef.current;
     const glitch = glitchFlashRef.current;
     const prompt = viewPromptRef.current;
-    
+
     if (!btn || !scan || !glitch || !prompt) return;
 
     btn.disabled = true;
@@ -34,7 +35,7 @@ export function useAuthSequence(
     if (cancelledRef.current) return;
     prompt.classList.remove('opacity-100');
     prompt.classList.add('opacity-0', 'pointer-events-none');
-    
+
     await sleep(180);
     if (cancelledRef.current) return;
 
@@ -44,4 +45,3 @@ export function useAuthSequence(
 
   return handleAuth;
 }
-
