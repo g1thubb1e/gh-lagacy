@@ -16,6 +16,11 @@ import ProjectBox from '../features/profile/ProjectBox';
 import StarObject from '../features/profile/StarObject';
 import useContributionData from '../features/profile/useContributionData';
 import ProfileLoadingOverlay from '../features/profile/ProfileLoadingOverlay';
+import PlayerCard from '../features/profile/PlayerCard';
+import ProfileReadme from '../features/profile/ProfileReadme';
+import CameraCard from '../features/profile/CameraCard';
+import useIsMoving from '../features/profile/useIsMoving';
+import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/profileMockData';
 
 export default function ProfilePage() {
   const location = useLocation();
@@ -23,7 +28,11 @@ export default function ProfilePage() {
   // 1. 초기값은 한 번만 읽습니다.
   const [showLoading, setShowLoading] = useState(!!location.state?.showLoading);
   const [zoomStarted, setZoomStarted] = useState(!location.state?.showLoading);
-  const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead'); // 뷰 모드 상태 추가
+  const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead');
+
+  const handleViewToggle = () => {
+    setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'));
+  };
 
   useEffect(() => {
     // 마운트 시점에 딱 한 번만 실행하여 history state 정리
@@ -35,64 +44,55 @@ export default function ProfilePage() {
     }
   }, []);
 
+  const isMoving = useIsMoving();
+
+  const [showReadme, setShowReadme] = useState(false);
+  const [isFirstOpen, setIsFirstOpen] = useState(true);
+  const idleTimerRef = useRef<number | null>(null);
+  const shownBeforeRef = useRef(false);
+
+  useEffect(() => {
+    if (isMoving) {
+      setShowReadme(false);
+      if (idleTimerRef.current) {
+        clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+    } else {
+      idleTimerRef.current = window.setTimeout(() => {
+        setIsFirstOpen(!shownBeforeRef.current);
+        shownBeforeRef.current = true;
+        setShowReadme(true);
+      }, 500);
+    }
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    };
+  }, [isMoving]);
+
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
 
   return (
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
+      {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
+      <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
+        <PlayerCard user={MOCK_USER_PROFILE} isMoving={isMoving} />
+        {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />}
+      </div>
+
+      {/* 우상단 — CameraCard (KeyHints 포함) */}
+      <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
+        <CameraCard viewMode={viewMode} onToggle={handleViewToggle} />
+      </div>
+
       {showLoading && (
         <ProfileLoadingOverlay onFadeStart={() => setZoomStarted(true)} onFinished={() => setShowLoading(false)} />
       )}
-      <div className="absolute top-5 left-5 z-10 px-4 py-3 bg-white/90 rounded-lg text-sm font-sans leading-relaxed">
-        <div className="font-bold mb-1">조작법</div>
-        <div>W A S D 또는 방향키로 이동</div>
-      </div>
-      <div className="fixed top-5 right-5 z-10 flex flex-col items-end gap-2.5">
-        {/* 1. 현재 시점 상태 표시기 (HUD 스타일) */}
-        <div
-          className="px-3.5 py-1.5 bg-black/40 backdrop-blur-md border border-cyan-neon/20 rounded-[2px] flex items-center gap-3 font-mono-jb tracking-wider"
-          style={{ boxShadow: 'inset 0 0 10px rgba(0,212,255,0.05)' }}
-        >
-          <div className="flex flex-col items-end">
-            <span className="text-[9px] text-cyan-neon/40 leading-none mb-0.5 font-mono-jb">CAMERA_SYSTEM</span>
-            <span className="text-[12px] text-cyan-neon font-bold leading-none">
-              {viewMode === 'overhead' ? '전체 시점 모드' : '캐릭터 추적 모드'}
-            </span>
-          </div>
-          {/* 시각적 인디케이터: 시점에 따라 형태 변화 */}
-          <div className="w-8 h-8 border border-cyan-neon/30 flex items-center justify-center relative overflow-hidden">
-            <div
-              className={`w-4 h-4 border-2 border-cyan-neon transition-all duration-500 ${
-                viewMode === 'overhead' ? 'scale-100 rotate-0' : 'scale-50 rotate-45 rounded-full'
-              }`}
-            />
-            <div className="absolute inset-0 bg-cyan-neon/5 animate-pulse" />
-          </div>
-        </div>
-
-        {/* 2. 시점 전환 액션 버튼 */}
-        <button
-          onClick={(e) => {
-            setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'));
-            e.currentTarget.blur();
-          }}
-          className="group relative px-6 py-2.5 bg-[#111520] hover:bg-[#161c2e] border border-cyan-neon/40 text-cyan-neon text-[11px] font-bold tracking-widest overflow-hidden transition-all duration-200 active:scale-95 focus:outline-none"
-          style={{ boxShadow: '0 0 15px rgba(0,212,255,0.1)' }}
-        >
-          {/* 호버 효과 */}
-          <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-cyan-neon/10 to-transparent -translate-x-full group-hover:animate-[login-scan-h_1.5s_infinite]" />
-
-          <span className="relative z-10 flex items-center gap-2">
-            <span className="opacity-70 font-mono-jb">〉</span>
-            시점 모드 변경
-            <span className="text-[14px] leading-none mb-0.5">🔄</span>
-          </span>
-        </button>
-      </div>
       <Canvas
         shadows
-        dpr={[1, 1.2]}
+        dpr={[1, 1.5]}
         performance={{ min: 0.5 }}
         gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
