@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,19 +50,19 @@ public class IngestionService {
         String archId = buildArchId(req.getUsername(), req.getRepo());
         lockRegistry.acquire(archId);
         try {
+            // JPA TX: 신규 임베딩 적재
+            List<Embedding> embeddings = persistEmbeddings(archId, req);
+
             // JPA TX: 기존 임베딩 삭제
             embeddingStore.removeAll(MetadataFilterBuilder.metadataKey("archId").isEqualTo(archId));
 
             // Neo4j TX: 그래프 순수 적재
             transactionTemplate.execute(status -> {
                 purgeGraphOnly(archId);
-                persistGraph(archId, req);
+                persistGraph(archId, req, embeddings);
                 precomputeDegrees(archId);
                 return null;
             });
-
-            // JPA TX: 신규 임베딩 적재
-            persistEmbeddings(archId, req);
 
             long groupCount = countLabel(archId, "CONTAINS_GROUP");
             long nodeCount = countLabel(archId, "CONTAINS_NODE");
@@ -125,7 +126,35 @@ public class IngestionService {
         }
     }
 
-    private void persistGraph(String archId, IngestRequest req) {
+    private void persistGraph(String archId, IngestRequest req, List<Embedding> embeddings) {
+        List<GraphPayload.GroupDto> groups = req.getGraph().getGroups();
+        List<GraphPayload.NodeDto> nodes = req.getGraph().getNodes();
+        List<GraphPayload.EdgeDto> edges = req.getGraph().getEdges();
+        boolean hasEmbeddings = !embeddings.isEmpty()
+                && embeddings.size() == groups.size() + nodes.size() + edges.size();
+
+        String groupQuery = "MATCH (a:Architecture {id:$archId})\n"
+                + "MERGE (g:Group {compositeId:$compositeId})\n"
+                + "SET g.archId=$archId, g.groupId=$groupId, g.label=$label, g.description=$desc"
+                + (hasEmbeddings ? ", g.embedding=$embedding" : "")
+                + "\nMERGE (a)-[:CONTAINS_GROUP]->(g)";
+
+        String nodeQuery = "MATCH (a:Architecture {id:$archId})\n"
+                + "MERGE (n:Node {compositeId:$compositeId})\n"
+                + "SET n.archId=$archId, n.nodeId=$nodeId, n.label=$label, n.type=$type,\n"
+                + "    n.description=$desc, n.path=$path, n.shape=$shape,\n"
+                + "    n.missingRef=false, n.degree=0"
+                + (hasEmbeddings ? ", n.embedding=$embedding" : "")
+                + "\nMERGE (a)-[:CONTAINS_NODE]->(n)";
+
+        String edgeTextQuery = "MATCH (from:Node {compositeId:$fromId})\n"
+                + "MATCH (to:Node {compositeId:$toId})\n"
+                + "MERGE (et:EdgeText {compositeId:$etId})\n"
+                + "SET et.archId=$archId, et.fromNodeId=$fromNodeId, et.toNodeId=$toNodeId,\n"
+                + "    et.label=$label, et.description=$desc, et.style=$style"
+                + (hasEmbeddings ? ", et.embedding=$embedding" : "")
+                + "\nMERGE (et)-[:DESCRIBES_EDGE]->(from)\nMERGE (et)-[:DESCRIBES_EDGE]->(to)";
+
         try (Session session = driver.session()) {
             // Architecture MERGE
             session.run("""
@@ -142,33 +171,25 @@ public class IngestionService {
             ));
 
             // Groups MERGE
-            for (GraphPayload.GroupDto g : req.getGraph().getGroups()) {
+            for (int i = 0; i < groups.size(); i++) {
+                GraphPayload.GroupDto g = groups.get(i);
                 String compositeId = archId + ":" + g.getId();
-                session.run("""
-                    MATCH (a:Architecture {id:$archId})
-                    MERGE (g:Group {compositeId:$compositeId})
-                    SET g.groupId=$groupId, g.label=$label, g.description=$desc
-                    MERGE (a)-[:CONTAINS_GROUP]->(g)
-                    """, Map.of(
+                Map<String, Object> params = new HashMap<>(Map.of(
                         "archId", archId,
                         "compositeId", compositeId,
                         "groupId", g.getId() != null ? g.getId() : "",
                         "label", g.getLabel() != null ? g.getLabel() : "",
                         "desc", g.getDescription() != null ? g.getDescription() : ""
                 ));
+                if (hasEmbeddings) params.put("embedding", toFloatList(embeddings.get(i).vector()));
+                session.run(groupQuery, params);
             }
 
             // Nodes MERGE
-            for (GraphPayload.NodeDto n : req.getGraph().getNodes()) {
+            for (int i = 0; i < nodes.size(); i++) {
+                GraphPayload.NodeDto n = nodes.get(i);
                 String compositeId = archId + ":" + n.getId();
-                session.run("""
-                    MATCH (a:Architecture {id:$archId})
-                    MERGE (n:Node {compositeId:$compositeId})
-                    SET n.nodeId=$nodeId, n.label=$label, n.type=$type,
-                        n.description=$desc, n.path=$path, n.shape=$shape,
-                        n.missingRef=false, n.degree=0
-                    MERGE (a)-[:CONTAINS_NODE]->(n)
-                    """, Map.of(
+                Map<String, Object> params = new HashMap<>(Map.of(
                         "archId", archId,
                         "compositeId", compositeId,
                         "nodeId", n.getId() != null ? n.getId() : "",
@@ -178,6 +199,8 @@ public class IngestionService {
                         "path", n.getPath() != null ? n.getPath() : "",
                         "shape", n.getShape() != null ? n.getShape() : ""
                 ));
+                if (hasEmbeddings) params.put("embedding", toFloatList(embeddings.get(groups.size() + i).vector()));
+                session.run(nodeQuery, params);
 
                 if (n.getGroupId() != null && !n.getGroupId().isBlank()) {
                     String groupCompositeId = archId + ":" + n.getGroupId().trim();
@@ -195,7 +218,8 @@ public class IngestionService {
             }
 
             // Edges MERGE
-            for (GraphPayload.EdgeDto e : req.getGraph().getEdges()) {
+            for (int i = 0; i < edges.size(); i++) {
+                GraphPayload.EdgeDto e = edges.get(i);
                 String edgeId = sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
                 String fromCompositeId = archId + ":" + e.getFrom();
                 String toCompositeId = archId + ":" + e.getTo();
@@ -215,15 +239,8 @@ public class IngestionService {
                         "style", e.getStyle() != null ? e.getStyle() : ""
                 ));
 
-                session.run("""
-                    MATCH (from:Node {compositeId:$fromId})
-                    MATCH (to:Node {compositeId:$toId})
-                    MERGE (et:EdgeText {compositeId:$etId})
-                    SET et.fromNodeId=$fromNodeId, et.toNodeId=$toNodeId,
-                        et.label=$label, et.description=$desc, et.style=$style
-                    MERGE (et)-[:DESCRIBES_EDGE]->(from)
-                    MERGE (et)-[:DESCRIBES_EDGE]->(to)
-                    """, Map.of(
+                Map<String, Object> etParams = new HashMap<>(Map.of(
+                        "archId", archId,
                         "fromId", fromCompositeId,
                         "toId", toCompositeId,
                         "etId", edgeCompositeId,
@@ -233,8 +250,16 @@ public class IngestionService {
                         "desc", e.getDescription() != null ? e.getDescription() : "",
                         "style", e.getStyle() != null ? e.getStyle() : ""
                 ));
+                if (hasEmbeddings) etParams.put("embedding", toFloatList(embeddings.get(groups.size() + nodes.size() + i).vector()));
+                session.run(edgeTextQuery, etParams);
             }
         }
+    }
+
+    private List<Float> toFloatList(float[] arr) {
+        List<Float> list = new ArrayList<>(arr.length);
+        for (float f : arr) list.add(f);
+        return list;
     }
 
     private void precomputeDegrees(String archId) {
@@ -248,7 +273,7 @@ public class IngestionService {
         }
     }
 
-    private void persistEmbeddings(String archId, IngestRequest req) {
+    private List<Embedding> persistEmbeddings(String archId, IngestRequest req) {
         List<TextSegment> segments = new ArrayList<>();
 
         for (GraphPayload.GroupDto g : req.getGraph().getGroups()) {
@@ -288,7 +313,10 @@ public class IngestionService {
             List<Embedding> embeddings = embeddingModel.embedAll(segments).content();
             embeddingStore.addAll(embeddings, segments);
             log.info("Embedding 적재 완료: archId={}, count={}", archId, segments.size());
+            return embeddings;
         }
+
+        return List.of();
     }
 
     private String resolveNodeLabel(IngestRequest req, String nodeId) {

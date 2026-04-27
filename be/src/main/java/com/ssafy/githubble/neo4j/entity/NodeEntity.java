@@ -17,6 +17,7 @@ public class NodeEntity {
     @Id
     private String compositeId; // archId:nodeId
 
+    private String archId;
     private String nodeId;
     private String label;
     private String type;

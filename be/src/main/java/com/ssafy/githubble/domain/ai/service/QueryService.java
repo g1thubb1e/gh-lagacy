@@ -79,6 +79,22 @@ public class QueryService {
                 .build();
     }
 
+    public QueryResponse retrieve(String question, String archId) {
+        String resolvedArchId = resolveArchId(archId);
+        QueryIntent intent = classifier.classify(question);
+        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+
+        return QueryResponse.builder()
+                .answer(ctx.rawContext())
+                .intent(intent)
+                .sources(ctx.sources())
+                .truncated(false)
+                .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
+                .build();
+    }
+
     public Flux<ServerSentEvent<String>> answerFlux(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = classifier.classify(question);
@@ -184,32 +200,25 @@ public class QueryService {
                 yield new ContextResult(ctx, sourcesFromGraph(ctx, "group"));
             }
             case NODE_DESCRIBE -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.retrieve(archId, question);
+                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(archId, question);
                 yield buildFromHits(hits);
             }
+
+            case EDGE_DESCRIBE -> {
+                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
+                yield buildFromHits(hits);
+            }
+
             case NODE_PAIR_RELATION -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.retrieve(archId, question);
+                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
                 yield buildFromHits(hits);
             }
-            case STRUCTURE_TOPIC, IMPLEMENTATION_TOPIC -> {
-                String snapshot = graphRetriever.fullArchitectureSnapshot(archId);
-                boolean fits = estimateTokens(snapshot) <= maxTokensLarge;
-                if (fits) {
-                    yield new ContextResult(snapshot, List.of());
-                }
-                // 폴백: VectorRetriever
-                log.warn("fullArchitectureSnapshot 토큰 초과 → VectorRetriever 폴백");
-                List<VectorRetriever.ScoredResult> hits = vectorRetriever.findSimilarNodes(archId, question);
+
+            case STRUCTURE_TOPIC -> {
+                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(archId, question);
                 yield buildFromHits(hits);
             }
-            case EDGE_BEHAVIOR_NODES, EDGE_BEHAVIOR_EXPLAIN -> {
-                List<VectorRetriever.ScoredResult> edgeHits = vectorRetriever.findSimilarEdges(archId, question);
-                List<VectorRetriever.ScoredResult> nodeHits = vectorRetriever.findSimilarNodes(archId, question);
-                List<VectorRetriever.ScoredResult> combined = new ArrayList<>();
-                combined.addAll(edgeHits);
-                combined.addAll(nodeHits);
-                yield buildFromHits(combined);
-            }
+
             case HUB_NODES -> {
                 String ctx = graphRetriever.findHubNodes(archId, topK);
                 yield new ContextResult(ctx, List.of());
@@ -219,7 +228,7 @@ public class QueryService {
                 yield new ContextResult(ctx, List.of());
             }
             case FALLBACK -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.retrieve(archId, question);
+                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
                 yield buildFromHits(hits);
             }
         };
@@ -269,7 +278,6 @@ public class QueryService {
 
     private boolean isLargeIntent(QueryIntent intent) {
         return intent == QueryIntent.STRUCTURE_TOPIC
-                || intent == QueryIntent.IMPLEMENTATION_TOPIC
                 || intent == QueryIntent.HUB_NODES
                 || intent == QueryIntent.FLOW_TRACE;
     }

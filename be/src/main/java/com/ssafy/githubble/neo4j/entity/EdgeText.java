@@ -17,6 +17,7 @@ public class EdgeText {
     @Id
     private String compositeId; // archId:edgeId
 
+    private String archId;
     private String fromNodeId;
     private String toNodeId;
     private String label;

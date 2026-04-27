@@ -26,8 +26,11 @@ public class VectorRetriever {
     private final EmbeddingStore<TextSegment> embeddingStore;
     private final Driver driver;
 
-    @Value("${graphrag.retriever.topK:6}")
+    @Value("${graphrag.retriever.topK:5}")
     private int topK;
+
+    @Value("${graphrag.retriever.minScore:0.6}")
+    private double minScore;
 
     public List<ScoredResult> findSimilarNodes(String archId, String query) {
         return findSimilar(archId, query, "node");
@@ -45,6 +48,7 @@ public class VectorRetriever {
         var request = EmbeddingSearchRequest.builder()
                 .queryEmbedding(queryEmbedding)
                 .maxResults(topK)
+                .minScore(minScore)
                 .filter(filter)
                 .build();
 

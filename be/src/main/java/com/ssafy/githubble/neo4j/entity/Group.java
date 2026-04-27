@@ -13,6 +13,7 @@ public class Group {
     @Id
     private String compositeId; // archId:groupId
 
+    private String archId;
     private String groupId;
     private String label;
     private String description;

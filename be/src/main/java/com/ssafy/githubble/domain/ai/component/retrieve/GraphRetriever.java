@@ -1,13 +1,17 @@
 package com.ssafy.githubble.domain.ai.component.retrieve;
 
+import dev.langchain4j.data.embedding.Embedding;
+import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Record;
 import org.neo4j.driver.Session;
-import org.neo4j.driver.Value;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +22,178 @@ public class GraphRetriever {
 
     private final Driver driver;
     private final LuceneQuerySanitizer sanitizer;
+
+    private final EmbeddingModel embeddingModel;
+
+    @Value("${graphrag.retriever.graphTopK}")
+    private int topK;
+
+    @Value("${graphrag.retriever.minScore}")
+    private double minScore;
+
+    @Value("${graphrag.retriever.graphHops}")
+    private int graphHops;
+
+    @Value("${graphrag.retriever.graphNodeLimit}")
+    private int nodeLimit;
+
+    public List<VectorRetriever.ScoredResult> fulltextRetrieve(String archId, String query) {
+        return fulltextSearch(archId, query);
+    }
+
+    public List<VectorRetriever.ScoredResult> graphRetrieve(String archId, String query) {
+        return graphSearch(archId, query);
+    }
+
+    public List<VectorRetriever.ScoredResult> fulltextSearch(String archId, String query) {
+        String lucene = sanitizer.escape(query);
+        List<VectorRetriever.ScoredResult> results = new ArrayList<>();
+
+        try (Session session = driver.session()) {
+            // 노드 풀텍스트 검색
+            var nodeResult = session.run("""
+                CALL db.index.fulltext.queryNodes('nodeLabelFulltext', $lucene) YIELD node AS n, score
+                WHERE (n)<-[:CONTAINS_NODE]-(:Architecture {id:$archId})
+                RETURN n.nodeId AS id, n.label AS label, n.description AS desc, score
+                LIMIT 10
+                """, Map.of("lucene", lucene, "archId", archId));
+            while (nodeResult.hasNext()) {
+                var r = nodeResult.next();
+                results.add(new VectorRetriever.ScoredResult(
+                        "node",
+                        r.get("id").asString(),
+                        r.get("label").asString(),
+                        r.get("label").asString() + " — " + r.get("desc").asString(),
+                        r.get("score").asDouble()
+                ));
+            }
+
+            // 엣지 풀텍스트 검색
+            var edgeResult = session.run("""
+                CALL db.index.fulltext.queryNodes('edgeLabelFulltext', $lucene) YIELD node AS et, score
+                WHERE EXISTS {
+                  MATCH (et)-[:DESCRIBES_EDGE]->(x:Node)<-[:CONTAINS_NODE]-(:Architecture {id:$archId})
+                }
+                RETURN et.compositeId AS id, et.label AS label, et.description AS desc, score
+                LIMIT 10
+                """, Map.of("lucene", lucene, "archId", archId));
+            while (edgeResult.hasNext()) {
+                var r = edgeResult.next();
+                results.add(new VectorRetriever.ScoredResult(
+                        "edge",
+                        r.get("id").asString(),
+                        r.get("label").asString(),
+                        r.get("label").asString() + " — " + r.get("desc").asString(),
+                        r.get("score").asDouble()
+                ));
+            }
+        }
+        return results;
+    }
+
+    public List<VectorRetriever.ScoredResult> graphSearch(String archId, String query) {
+        Embedding queryEmbedding = embeddingModel.embed(query).content();
+        List<Float> queryVector = toFloatList(queryEmbedding.vector());
+
+        List<VectorRetriever.ScoredResult> results = new ArrayList<>();
+        List<String> topCompositeIds = new ArrayList<>();
+        Map<String, Double> scoreByCompositeId = new HashMap<>();
+
+        int topKExpanded = topK * 10;
+
+        String nodeCypher =
+//                선택 1: 전체 인덱스에서 topK *10개를 ANN으로 먼저 뽑고, 그 다음 archId로 후처리 필터링.
+//                "CALL db.index.vector.queryNodes('node_embedding_idx', $topKExpanded, $queryVector) " +
+//                "YIELD node AS seed, score AS seedScore " +
+//                "WHERE seed.archId = $archId " +
+//                "WITH seed, seedScore ORDER BY seedScore DESC LIMIT $topK " +
+
+                // 선택 2: 해당 archId에 속한 노드만 탐색하고, 모든 노드에 대해 정확한 코사인 유사도 계산.
+                "MATCH (arch:Architecture {id: $archId})-[:CONTAINS_NODE]->(seed:Node) " +
+                "WHERE seed.embedding IS NOT NULL " +
+                "WITH seed, vector.similarity.cosine(seed.embedding, $queryVector) AS seedScore " +
+                "WHERE seedScore >= $minScore " +
+                "ORDER BY seedScore DESC LIMIT $topK " +
+
+                // 동일 한 로직
+                "MATCH p = (seed)-[:CONNECTS_TO*0.." + graphHops + "]-(reachable:Node) " +
+                "WHERE reachable.embedding IS NOT NULL " +
+                "  AND ALL(n IN nodes(p) WHERE n.embedding IS NOT NULL " +
+                "       AND vector.similarity.cosine(n.embedding, $queryVector) >= $minScore) " +
+                "WITH DISTINCT reachable, " +
+                "     vector.similarity.cosine(reachable.embedding, $queryVector) AS score " +
+                "WHERE score >= $minScore " +
+                "RETURN reachable.compositeId AS compositeId, reachable.nodeId AS nodeId, " +
+                "       reachable.label AS label, reachable.description AS desc, score " +
+                "ORDER BY score DESC " +
+                "LIMIT 10";
+
+        String edgeCypher =
+                "MATCH (n:Node)-[r:CONNECTS_TO]->(m:Node) " +
+                        "WHERE n.compositeId IN $ids OR m.compositeId IN $ids " +
+                        "RETURN r.edgeId AS edgeId, " +
+                        "       coalesce(r.label, '') AS label, " +
+                        "       coalesce(r.description, '') AS description, " +
+                        "       n.compositeId AS fromCompositeId, " +
+                        "       m.compositeId AS toCompositeId, " +
+                        "       n.nodeId AS fromId, " +
+                        "       m.nodeId AS toId";
+
+        try (Session session = driver.session()) {
+            var nodeResult = session.run(nodeCypher, Map.of(
+                    "topK", topK,
+                    "topKExpanded", topKExpanded,
+                    "queryVector", queryVector,
+                    "archId", archId,
+                    "minScore", minScore
+            ));
+            while (nodeResult.hasNext()) {
+                var r = nodeResult.next();
+                String compositeId = r.get("compositeId").asString();
+                String id = r.get("nodeId").asString();
+                String label = r.get("label").asString("");
+                String desc = r.get("desc").asString("");
+                double score = r.get("score").asDouble();
+                results.add(new VectorRetriever.ScoredResult(
+                        "node", id, label, label + " — " + desc, score
+                ));
+                topCompositeIds.add(compositeId);
+                scoreByCompositeId.put(compositeId, score);
+            }
+
+            if (!topCompositeIds.isEmpty()) {
+                var edgeResult = session.run(edgeCypher, Map.of("ids", topCompositeIds));
+                while (edgeResult.hasNext()) {
+                    var r = edgeResult.next();
+                    String edgeId = r.get("edgeId").asString();
+                    String label = r.get("label").asString("");
+                    String desc = r.get("description").asString("");
+                    String fromCid = r.get("fromCompositeId").asString();
+                    String toCid = r.get("toCompositeId").asString();
+                    String fromId = r.get("fromId").asString();
+                    String toId = r.get("toId").asString();
+                    String compositeId = archId + ":" + edgeId;
+                    String snippet = fromId + " -- " + label + " --> " + toId
+                            + (desc.isEmpty() ? "" : ": " + desc);
+                    double edgeScore = (scoreByCompositeId.getOrDefault(fromCid, 0.0)
+                            + scoreByCompositeId.getOrDefault(toCid, 0.0)) / 2.0;
+                    results.add(new VectorRetriever.ScoredResult(
+                            "edge", compositeId, label, snippet, edgeScore
+                    ));
+                }
+            }
+        }
+        log.info("GraphSearch: archId={}, nodes={}, total={}",
+                archId, topCompositeIds.size(), results.size());
+        log.debug("GraphSearch query='{}'", query);
+        return results;
+    }
+
+    private List<Float> toFloatList(float[] arr) {
+        List<Float> list = new ArrayList<>(arr.length);
+        for (float f : arr) list.add(f);
+        return list;
+    }
 
     public String groupRole(String archId, String groupLabel) {
         String lucene = sanitizer.escape(groupLabel);
@@ -139,7 +315,7 @@ public class GraphRetriever {
             StringBuilder sb = new StringBuilder("## Hub Nodes\n");
             while (result.hasNext()) {
                 Record r = result.next();
-                Value n = r.get("n");
+                org.neo4j.driver.Value n = r.get("n");
                 String groupLabel = r.get("g").isNull() ? "N/A" : r.get("g").asNode().get("label").asString();
                 sb.append(String.format("[N:%s] %s (degree=%d, group=%s)\n",
                         n.asNode().get("nodeId").asString(),
@@ -268,7 +444,7 @@ public class GraphRetriever {
     }
 
     private String serializeNode(Record r) {
-        Value n = r.get("n");
+        org.neo4j.driver.Value n = r.get("n");
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("[N:%s] %s (%s)\n",
                 n.asNode().get("nodeId").asString(),

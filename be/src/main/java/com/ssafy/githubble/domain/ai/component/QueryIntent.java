@@ -1,15 +1,13 @@
 package com.ssafy.githubble.domain.ai.component;
 
 public enum QueryIntent {
-    HUB_NODES,
-    FLOW_TRACE,
-    GROUP_COUNT,
     GROUP_ROLE,
-    EDGE_BEHAVIOR_EXPLAIN,
-    EDGE_BEHAVIOR_NODES,
-    IMPLEMENTATION_TOPIC,
-    STRUCTURE_TOPIC,
-    NODE_PAIR_RELATION,
+    GROUP_COUNT,
     NODE_DESCRIBE,
+    EDGE_DESCRIBE,
+    STRUCTURE_TOPIC,
+    FLOW_TRACE,
+    NODE_PAIR_RELATION,
+    HUB_NODES,
     FALLBACK
 }

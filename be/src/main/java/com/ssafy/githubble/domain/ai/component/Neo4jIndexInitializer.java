@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Session;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -26,8 +27,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class Neo4jIndexInitializer implements ApplicationRunner {
 
-    // Neo4j 드라이버를 주입받음. 생성자 주입(@RequiredArgsConstructor)으로 초기화됩니다.
     private final Driver driver;
+
+    @Value("${graphrag.embedding.dimension}")
+    private int embeddingDimension;
 
     /**
      * 애플리케이션 시작 시 실행되는 진입점입니다.
@@ -38,10 +41,9 @@ public class Neo4jIndexInitializer implements ApplicationRunner {
         log.info("Initializing Neo4j constraints and fulltext indexes...");
         // try-with-resources를 사용해 Session을 열고 자동으로 자원을 해제합니다.
         try (Session session = driver.session()) {
-            // 제약조건 생성
             createConstraints(session);
-            // 풀텍스트 인덱스 생성
             createFulltextIndexes(session);
+            createVectorIndexes(session);
         }
         log.info("Neo4j initialization complete.");
     }
@@ -67,32 +69,35 @@ public class Neo4jIndexInitializer implements ApplicationRunner {
         session.run("CREATE CONSTRAINT edge_cid IF NOT EXISTS FOR (e:EdgeText) REQUIRE e.compositeId IS UNIQUE");
     }
 
-    /**
-     * 텍스트 기반 검색을 위해 풀텍스트 인덱스를 생성합니다.
-     *
-     * 설명:
-     * - 각 CREATE FULLTEXT INDEX 구문은 IF NOT EXISTS를 포함해 중복 생성을 방지합니다.
-     * - ON EACH 절로 지정한 프로퍼티들을 색인화하여 MATCH 또는 CALL db.index.fulltext.queryNodes 등의
-     *   풀텍스트 검색 호출 시 성능을 향상시킵니다.
-     */
     private void createFulltextIndexes(Session session) {
-        // Node의 label, type, description 프로퍼티를 대상으로 하는 풀텍스트 인덱스
         session.run("""
             CREATE FULLTEXT INDEX nodeLabelFulltext IF NOT EXISTS
             FOR (n:Node) ON EACH [n.label, n.type, n.description]
             """);
 
-        // Group의 label, description 프로퍼티를 대상으로 하는 풀텍스트 인덱스
         session.run("""
             CREATE FULLTEXT INDEX groupLabelFulltext IF NOT EXISTS
             FOR (g:Group) ON EACH [g.label, g.description]
             """);
 
-        // EdgeText의 label, description 프로퍼티를 대상으로 하는 풀텍스트 인덱스
         session.run("""
             CREATE FULLTEXT INDEX edgeLabelFulltext IF NOT EXISTS
             FOR (e:EdgeText) ON EACH [e.label, e.description]
             """);
+    }
+
+    private void createVectorIndexes(Session session) {
+        String options = String.format(
+                "{indexConfig: {`vector.dimensions`: %d, `vector.similarity_function`: 'cosine'}}",
+                embeddingDimension);
+
+        for (String cypher : new String[]{
+                "CREATE VECTOR INDEX node_embedding_idx IF NOT EXISTS FOR (n:Node) ON (n.embedding) OPTIONS " + options,
+                "CREATE VECTOR INDEX group_embedding_idx IF NOT EXISTS FOR (g:Group) ON (g.embedding) OPTIONS " + options,
+                "CREATE VECTOR INDEX edge_embedding_idx IF NOT EXISTS FOR (e:EdgeText) ON (e.embedding) OPTIONS " + options
+        }) {
+            session.run(cypher);
+        }
     }
 
 }
