@@ -15,7 +15,6 @@ export default function ProfileLoadingOverlay({ onFadeStart, onFinished }: Profi
 
   useEffect(() => {
     let isCancelled = false;
-
     const runSequence = async () => {
       const container = containerRef.current;
       if (!container) return;
@@ -93,7 +92,7 @@ export default function ProfileLoadingOverlay({ onFadeStart, onFinished }: Profi
       isCancelled = true;
       intervalsRef.current.forEach(clearInterval);
     };
-  }, [onFinished]);
+  }, []);
 
   return (
     <div

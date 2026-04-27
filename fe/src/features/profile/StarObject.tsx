@@ -1,7 +1,7 @@
 // src/features/profile/StarObject.tsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useGLTF, Html, Shadow, Center } from '@react-three/drei';
+import { useGLTF, Html, Shadow, Center, useAnimations } from '@react-three/drei';
 
 interface Repo {
   name: string;
@@ -25,20 +25,29 @@ const MOCK_TOP_REPO: Repo = {
 useGLTF.preload('/star.glb');
 
 export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_REPO }: StarObjectProps) {
-  const { scene } = useGLTF('/star.glb');
+  const groupRef = useRef<THREE.Group>(null); // 애니메이션을 적용할 group ref
+  const { scene, animations } = useGLTF('/star.glb');
+  const { actions } = useAnimations(animations, groupRef); // actions 가져오기
+
   const [hovered, setHovered] = useState(false);
   const [clicked, setClicked] = useState(false);
 
   const cloned = useMemo(() => scene.clone(true), [scene]);
+
+  // starAction 애니메이션 실행
+  useEffect(() => {
+    if (actions.starAction) {
+      actions.starAction.reset().play(); // starAction 실행
+    }
+  }, [actions]);
 
   useEffect(() => {
     cloned.traverse((child) => {
       const mesh = child as THREE.Mesh;
       if (!mesh.isMesh || !mesh.material) return;
 
-      // 안경 관련 mesh는 색 변경 제외
       if (mesh.name === 'Plane006' || mesh.name === 'Plane006_1') {
-        mesh.material = (mesh.material as THREE.Material).clone(); // 원본 머티리얼 복사
+        mesh.material = (mesh.material as THREE.Material).clone();
         return;
       }
       const mat = mesh.material as THREE.MeshStandardMaterial;
@@ -57,15 +66,21 @@ export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_
 
   return (
     <group position={position}>
-      {/* 별 아래 바닥 원형 그림자 */}
       <Shadow position={[0, -0.89, 0]} scale={0.6} opacity={0.25} color="#fff099" />
       <Center>
-        <primitive object={cloned} scale={1.8} />
+        {/* 1. 이 그룹에서 X축을 마이너스 방향으로 회전시켜 위를 보게 합니다. */}
+        <group rotation={[-0.1, 0, 0]}>
+          {/* 2. 실제 애니메이션은 이 내부 그룹에서 실행됩니다. */}
+          <group ref={groupRef}>
+            <primitive object={cloned} scale={1.8} />
+          </group>
+        </group>
       </Center>
+
+      {/* 인터랙션 영역 */}
       <mesh
         onPointerOver={(e) => {
           e.stopPropagation();
-          ``;
           setHovered(true);
           document.body.style.cursor = 'pointer';
         }}

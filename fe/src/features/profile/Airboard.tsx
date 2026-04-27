@@ -1,7 +1,9 @@
-// src/features/profile/Airboard.tsx
+// src/components/profile/Airboard.tsx
 
 import { useMemo } from 'react';
+import * as THREE from 'three';
 import { BOARD_W, BOARD_D, BOARD_H } from '../../constants';
+import { createHoverDeckTexture } from './textureUtils';
 
 const DECK_W = BOARD_W;
 const DECK_D = BOARD_D;
@@ -11,20 +13,6 @@ const DECK_H = BOARD_H;
 const NEON_BLUE = '#00aaff';
 const NEON_DEEP_BLUE = '#0066ff';
 
-// 돌 바닥 재질
-const stoneMaterial = {
-  color: '#6b6f78',
-  roughness: 0.85,
-  metalness: 0.1,
-};
-
-// 섬 하단 (역피라미드) 재질 — 약간 더 어두운 회색
-const bedrockMaterial = {
-  color: '#3d4148',
-  roughness: 0.95,
-  metalness: 0.05,
-};
-
 // 네온 튜브 재질 (발광)
 const neonTubeMaterial = {
   color: NEON_BLUE,
@@ -33,56 +21,77 @@ const neonTubeMaterial = {
   toneMapped: false,
 };
 
+// 시안 인레이 라인 재질 (호버 추진 그릴 느낌, 살짝만 발광)
+const cyanInlayMaterial = {
+  color: NEON_BLUE,
+  emissive: NEON_BLUE,
+  emissiveIntensity: 0.6, // 메인 튜브의 1/5 — 보조 역할이라 절제
+  toneMapped: false,
+};
+
 export default function Airboard() {
-  // 상판 가장자리 튜브 위치 (상판 상단 약간 위)
+  // 데크 텍스쳐 — 컴포넌트당 한 번만 생성
+  const deckTexture = useMemo(() => createHoverDeckTexture(512), []);
+
+  // 상판 가장자리 튜브 위치
   const tubeY = DECK_H / 2 + 0.02;
   const tubeRadius = 0.04;
 
-  // 부유섬 아래쪽에 떠 있는 작은 바위 파편들
-  const debrisPositions = useMemo(() => {
-    const positions: [number, number, number][] = [];
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const distance = 3 + Math.random() * 4;
-      const x = Math.cos(angle) * distance;
-      const z = Math.sin(angle) * distance;
-      const y = -2 - Math.random() * 3;
-      positions.push([x, y, z]);
-    }
-    return positions;
-  }, []);
+  // 시안 인레이 라인: 메인 튜브 안쪽으로 살짝 들어와서 호버 그릴 느낌
+  const inlayInset = 0.4; // 가장자리에서 안쪽으로 들어오는 거리
+  const inlayY = DECK_H / 2 + 0.005; // 보드 표면에 거의 붙음
+  const inlayThickness = 0.02;
+  const inlayHeight = 0.005;
 
   return (
     <group position={[0, 0, 0]}>
-      {/* ===== 상판: 회색 돌 바닥 ===== */}
+      {/* ===== 상판: 메탈 패널 데크 ===== */}
       <mesh receiveShadow>
         <boxGeometry args={[DECK_W, DECK_H, DECK_D]} />
-        <meshStandardMaterial {...stoneMaterial} />
+        <meshStandardMaterial map={deckTexture} color="#5a6478" roughness={0.45} metalness={0.65} />
       </mesh>
 
-      {/* ===== 네온 튜브 엣지 (원형 단면) ===== */}
-      {/* 앞쪽 (x축 방향으로 누운 실린더) */}
+      {/* ===== 시안 인레이 라인 (호버 추진 그릴 느낌) ===== */}
+      {/* 앞쪽 인레이 */}
+      <mesh position={[0, inlayY, DECK_D / 2 - inlayInset]}>
+        <boxGeometry args={[DECK_W - inlayInset * 2, inlayHeight, inlayThickness]} />
+        <meshStandardMaterial {...cyanInlayMaterial} />
+      </mesh>
+      {/* 뒤쪽 인레이 */}
+      <mesh position={[0, inlayY, -(DECK_D / 2 - inlayInset)]}>
+        <boxGeometry args={[DECK_W - inlayInset * 2, inlayHeight, inlayThickness]} />
+        <meshStandardMaterial {...cyanInlayMaterial} />
+      </mesh>
+      {/* 좌측 인레이 */}
+      <mesh position={[-(DECK_W / 2 - inlayInset), inlayY, 0]}>
+        <boxGeometry args={[inlayThickness, inlayHeight, DECK_D - inlayInset * 2]} />
+        <meshStandardMaterial {...cyanInlayMaterial} />
+      </mesh>
+      {/* 우측 인레이 */}
+      <mesh position={[DECK_W / 2 - inlayInset, inlayY, 0]}>
+        <boxGeometry args={[inlayThickness, inlayHeight, DECK_D - inlayInset * 2]} />
+        <meshStandardMaterial {...cyanInlayMaterial} />
+      </mesh>
+
+      {/* ===== 네온 튜브 엣지 (메인) ===== */}
       <mesh position={[0, tubeY, DECK_D / 2]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[tubeRadius, tubeRadius, DECK_W, 16]} />
         <meshStandardMaterial {...neonTubeMaterial} />
       </mesh>
-      {/* 뒤쪽 */}
       <mesh position={[0, tubeY, -DECK_D / 2]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[tubeRadius, tubeRadius, DECK_W, 16]} />
         <meshStandardMaterial {...neonTubeMaterial} />
       </mesh>
-      {/* 좌측 (z축 방향으로 누운 실린더) */}
       <mesh position={[-DECK_W / 2, tubeY, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[tubeRadius, tubeRadius, DECK_D, 16]} />
         <meshStandardMaterial {...neonTubeMaterial} />
       </mesh>
-      {/* 우측 */}
       <mesh position={[DECK_W / 2, tubeY, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[tubeRadius, tubeRadius, DECK_D, 16]} />
         <meshStandardMaterial {...neonTubeMaterial} />
       </mesh>
 
-      {/* ===== 네온 튜브 모서리 구체 (연결부 자연스럽게) ===== */}
+      {/* ===== 네온 튜브 모서리 구체 ===== */}
       {[
         [DECK_W / 2, tubeY, DECK_D / 2],
         [-DECK_W / 2, tubeY, DECK_D / 2],
@@ -95,8 +104,7 @@ export default function Airboard() {
         </mesh>
       ))}
 
-      {/* ===== 빛의 실체 (튜브 주변을 비추는 pointLight) ===== */}
-      {/* 네 모서리에 은은한 파란 빛 */}
+      {/* ===== 분위기 조명 ===== */}
       <pointLight position={[DECK_W / 2, tubeY, DECK_D / 2]} color={NEON_BLUE} intensity={1.5} distance={4} />
       <pointLight position={[-DECK_W / 2, tubeY, DECK_D / 2]} color={NEON_BLUE} intensity={1.5} distance={4} />
       <pointLight position={[DECK_W / 2, tubeY, -DECK_D / 2]} color={NEON_BLUE} intensity={1.5} distance={4} />
