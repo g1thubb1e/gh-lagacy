@@ -1,4 +1,4 @@
-package com.ssafy.githubble.auth.domain;
+package com.ssafy.githubble.domain.auth.domain;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -48,9 +48,10 @@ public class User {
         this.id = UUID.randomUUID().toString();
     }
 
-    public void updateGithubProfile(String username, String email, String avatarUrl) {
+    public void updateGithubProfile(String username, String email, String accessToken, String avatarUrl) {
         this.username = username;
         this.email = email;
+        this.accessToken = accessToken;
         this.avatarUrl = avatarUrl;
     }
 }
