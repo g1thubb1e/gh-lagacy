@@ -1,4 +1,4 @@
-import type { UserProfile } from './profileMockData';
+import type { UserProfile } from '../types/profileMockData';
 
 interface PlayerCardProps {
   user: UserProfile;
@@ -21,8 +21,7 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
         padding: '3px',
         background: '#1a2744',
         position: 'relative',
-        boxShadow:
-          '0 0 0 2px #0a0e1f, 0 0 0 4px #00d4ff, 0 0 0 6px #0a0e1f, 0 0 24px rgba(0, 212, 255, 0.3)',
+        boxShadow: '0 0 0 2px #0a0e1f, 0 0 0 4px #00d4ff, 0 0 0 6px #0a0e1f, 0 0 24px rgba(0, 212, 255, 0.3)',
       }}
     >
       {/* 상단 광택 라인 */}
@@ -219,8 +218,7 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
                   left: 0,
                   right: 0,
                   height: '50%',
-                  background:
-                    'linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%)',
+                  background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%)',
                   pointerEvents: 'none',
                 }}
               />

@@ -7,20 +7,21 @@ import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
-import Character from '../features/profile/Character';
-import ContributionGrid from '../features/profile/ContributionGrid';
+import Character from '../features/profile/components/Character';
+import ContributionGrid from '../features/profile/components/ContributionGrid';
 import DomeStars from '../components/DomeStars';
-import Airboard from '../features/profile/Airboard';
-import CameraFollow from '../features/profile/CameraFollow';
-import ProjectBox from '../features/profile/ProjectBox';
-import StarObject from '../features/profile/StarObject';
-import useContributionData from '../features/profile/useContributionData';
-import ProfileLoadingOverlay from '../features/profile/ProfileLoadingOverlay';
-import PlayerCard from '../features/profile/PlayerCard';
-import ProfileReadme from '../features/profile/ProfileReadme';
-import CameraCard from '../features/profile/CameraCard';
-import useIsMoving from '../features/profile/useIsMoving';
-import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/profileMockData';
+import CameraFollow from '../features/profile/components/CameraFollow';
+import ProjectBox from '../features/profile/components/ProjectBox';
+import StarObject from '../features/profile/components/StarObject';
+import useContributionData from '../features/profile/hooks/useContributionData';
+import ProfileLoadingOverlay from '../features/profile/components/ProfileLoadingOverlay';
+import PlayerCard from '../features/profile/components/PlayerCard';
+import ProfileReadme from '../features/profile/components/ProfileReadme';
+import CameraCard from '../features/profile/components/CameraCard';
+import useIsMoving from '../features/profile/hooks/useIsMoving';
+import Airboard from '../features/profile/components/airboard/Airboard';
+import { GRASS_PATCH_HEIGHT } from '../features/profile/airboard/constants';
+import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 
 export default function ProfilePage() {
   const location = useLocation();
@@ -123,13 +124,13 @@ export default function ProfilePage() {
           {/* {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />} */}
 
           <group>
-            <Airboard />
+            <Airboard neonStyle="cyan-only" />
 
             {/* 중앙: 캐릭터 */}
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
-            <group position={[0, 0, -3]}>
+            <group position={[0, GRASS_PATCH_HEIGHT, -3]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
             {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}

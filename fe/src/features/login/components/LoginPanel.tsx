@@ -1,6 +1,6 @@
 // src/features/login/LoginPanel.tsx
 import type { RefObject } from 'react';
-import TerminalFrame from '../../components/TerminalFrame';
+import TerminalFrame from '../../../components/TerminalFrame';
 
 interface LoginPanelProps {
   heroRef: RefObject<HTMLDivElement | null>;

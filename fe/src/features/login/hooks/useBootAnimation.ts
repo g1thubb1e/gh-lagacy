@@ -1,6 +1,6 @@
 // src/features/login/useBootAnimation.ts
 import { useEffect, type RefObject } from 'react';
-import { sleep, GLITCH_CHARS } from './loginUtils';
+import { sleep, GLITCH_CHARS } from '../utils/loginUtils';
 
 export function useBootAnimation(
   heroRef: RefObject<HTMLDivElement | null>,

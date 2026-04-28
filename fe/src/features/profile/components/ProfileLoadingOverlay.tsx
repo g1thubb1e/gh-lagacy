@@ -1,7 +1,7 @@
 // src/features/profile/ProfileLoadingOverlay.tsx
 import { useEffect, useRef, useState } from 'react';
-import { sleep, STEPS, SPIN_CHARS } from '../login/loginUtils';
-import TerminalFrame from '../../components/TerminalFrame';
+import { sleep, STEPS, SPIN_CHARS } from '../../login/utils/loginUtils';
+import TerminalFrame from '../../../components/TerminalFrame';
 
 interface ProfileLoadingOverlayProps {
   onFadeStart: () => void;

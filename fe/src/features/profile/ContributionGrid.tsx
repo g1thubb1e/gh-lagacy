@@ -2,7 +2,7 @@
 import { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import { CELL_COLORS, CELL_SIZE, CELL_GAP, CELL_HEIGHT, GRASS_COLORS } from '../../constants';
+import { CELL_COLORS, CELL_SIZE, CELL_GAP, CELL_HEIGHT, GRASS_COLORS } from '../../constants/constants';
 
 const sharedCellGeo = new THREE.BoxGeometry(CELL_SIZE - CELL_GAP, CELL_HEIGHT, CELL_SIZE - CELL_GAP);
 const sharedMaterials = CELL_COLORS.map(
@@ -92,8 +92,8 @@ export default function ContributionGrid({ dataMatrix, offsetX = 0 }: Contributi
 
   const rows = dataMatrix.length;
   const cols = dataMatrix[0].length;
-  const startX = -(cols * CELL_SIZE) / 2 + offsetX;
-  const startZ = -(rows * CELL_SIZE) / 2;
+  const startX = -(cols * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
+  const startZ = -(rows * CELL_SIZE) / 2 + CELL_SIZE / 2;
 
   // 기존: 잔디(Grass) 레벨별 위치 그룹핑
   const grassByLevel = useMemo(() => {
