@@ -81,6 +81,9 @@ spec:
             steps {
                 container('kubectl') {
                     sh """
+                    kubectl apply -f be-deployment.yaml -n ${K8S_NAMESPACE}
+                    kubectl apply -f be-service.yaml -n ${K8S_NAMESPACE}
+
                     kubectl set image deployment/${K8S_DEPLOYMENT} ${K8S_CONTAINER}=${FULL_IMAGE} -n ${K8S_NAMESPACE}
                     kubectl rollout status deployment/${K8S_DEPLOYMENT} -n ${K8S_NAMESPACE}
                     """
