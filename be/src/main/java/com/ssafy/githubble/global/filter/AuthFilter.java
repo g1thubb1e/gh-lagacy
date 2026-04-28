@@ -1,6 +1,6 @@
 package com.ssafy.githubble.global.filter;
 
-import com.ssafy.githubble.auth.jwt.JwtTokenProvider;
+import com.ssafy.githubble.domain.auth.jwt.JwtTokenProvider;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
