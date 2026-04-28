@@ -8,8 +8,9 @@ services:
       - "5432:5432"
     environment:
       POSTGRES_PASSWORD: password
+      PGDATA: /var/lib/postgresql/18/docker
     volumes:
-      - ./pg-vol:/var/lib/postgresql/data
+      - ./pg-vol:/var/lib/postgresql
     restart: "no"
 
   neo4j:
