@@ -1,4 +1,4 @@
-package com.ssafy.githubble.filter;
+package com.ssafy.githubble.global.filter;
 
 import com.ssafy.githubble.auth.jwt.JwtTokenProvider;
 import jakarta.servlet.FilterChain;

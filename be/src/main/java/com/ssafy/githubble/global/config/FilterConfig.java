@@ -1,7 +1,7 @@
-package com.ssafy.githubble.config;
+package com.ssafy.githubble.global.config;
 
 import com.ssafy.githubble.auth.jwt.JwtTokenProvider;
-import com.ssafy.githubble.filter.AuthFilter;
+import com.ssafy.githubble.global.filter.AuthFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
