@@ -2,6 +2,7 @@ package com.ssafy.githubble.domain.auth.controller;
 
 import com.ssafy.githubble.domain.auth.dto.TokenCookieResponse;
 import com.ssafy.githubble.domain.auth.service.AuthService;
+import com.ssafy.githubble.properties.GlobalProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +20,7 @@ import java.net.URI;
 @RequestMapping("/auth")
 @RequiredArgsConstructor
 public class AuthController {
+    private final GlobalProperties globalProperties;
     private static final String FRONTEND_CALLBACK_URL = "http://localhost:5173/auth/callback";
 
     private final AuthService authService;
@@ -34,7 +36,9 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.SET_COOKIE, tokenCookieResponse.accessToken())
                 .header(HttpHeaders.SET_COOKIE, tokenCookieResponse.refreshToken())
-                .location(URI.create(FRONTEND_CALLBACK_URL))
+                .location(URI.create(
+                        globalProperties.getFeBaseUrl() + globalProperties.getFeLoginSuccessUri()
+                ))
                 .build();
     }
 }

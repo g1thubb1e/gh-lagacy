@@ -19,12 +19,11 @@ import java.net.URI;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
-    private static final String GITHUB_AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 
     private final UserRepository userRepository;
-    private final GithubOAuthProperties githubOAuthProperties;
     private final GithubOAuthClient githubOAuthClient;
     private final JwtTokenProvider jwtTokenProvider;
+    private final GithubOAuthProperties githubOAuthProperties;
     private final JwtProperties jwtProperties;
 
     public String createCookieString(String cookieName, String token, long maxAge){
@@ -39,7 +38,7 @@ public class AuthService {
     }
 
     public URI createGithubLoginUri() {
-        return UriComponentsBuilder.fromUriString(GITHUB_AUTHORIZE_URL)
+        return UriComponentsBuilder.fromUriString(githubOAuthProperties.getAuthorizeUrl())
                 .queryParam("client_id", githubOAuthProperties.getClientId())
                 .queryParam("redirect_uri", githubOAuthProperties.getRedirectUri())
                 .queryParam("scope", githubOAuthProperties.getScope())

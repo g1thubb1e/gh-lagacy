@@ -14,4 +14,5 @@ public class GithubOAuthProperties {
     private String clientSecret;
     private String redirectUri;
     private String scope = "read:user user:email";
+    private String authorizeUrl;
 }
