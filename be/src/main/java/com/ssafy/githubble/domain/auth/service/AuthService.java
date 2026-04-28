@@ -70,10 +70,10 @@ public class AuthService {
 
         // 토큰 생성
         String accessToken = jwtTokenProvider.createToken(
-                user.getId(),
+                user.getUserId().toString(),
                 jwtProperties.getAccessTokenExpirationMillis());
         String refreshToken = jwtTokenProvider.createToken(
-                user.getId(),
+                user.getUserId().toString(),
                 jwtProperties.getRefreshTokenExpirationMillis());
 
         // 토큰을 쿠키로 가공하여 반환

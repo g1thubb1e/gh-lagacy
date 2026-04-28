@@ -18,7 +18,11 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class User {
     @Id
-    String id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    Integer userId;
+
+    @Column(nullable = false, unique = true)
+    String userUuid;
 
     @Column(name = "github_id", nullable = false, unique = true)
     Long githubId;
@@ -45,7 +49,7 @@ public class User {
 
     @PrePersist
     public void generateId() {
-        this.id = UUID.randomUUID().toString();
+        this.userUuid = UUID.randomUUID().toString();
     }
 
     public void updateGithubProfile(String username, String email, String accessToken, String avatarUrl) {
