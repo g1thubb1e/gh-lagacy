@@ -193,6 +193,16 @@ public class QueryService {
                 yield buildFromHits(hits);
             }
 
+            case FALLBACK -> {
+                // 그래프 검색 → 벡터 검색 → 그래프+벡터 결과 통합
+                List<VectorRetriever.ScoredResult> edgeHits = vectorRetriever.findSimilarEdges(archId, question);
+                List<VectorRetriever.ScoredResult> nodeHits = vectorRetriever.findSimilarNodes(archId, question);
+                List<VectorRetriever.ScoredResult> combined = new ArrayList<>();
+                combined.addAll(edgeHits);
+                combined.addAll(nodeHits);
+                yield buildFromHits(combined);
+            }
+
         };
     }
 

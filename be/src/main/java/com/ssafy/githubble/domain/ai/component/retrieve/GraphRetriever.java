@@ -23,10 +23,6 @@ public class GraphRetriever {
 
     private final EmbeddingModel embeddingModel;
 
-    public List<VectorRetriever.ScoredResult> fulltextRetrieve(String archId, String query) {
-        return fulltextSearch(archId, query);
-    }
-
     public List<VectorRetriever.ScoredResult> graphRetrieve(QueryIntent intent, String archId, String query) {
         return switch (intent) {
             case STRUCTURE_TOPIC -> graphSearch(archId, query, 3, 3, 0.65);
@@ -37,52 +33,6 @@ public class GraphRetriever {
                 yield Collections.emptyList(); // 빈 리스트 반환 (null 방지)
             }
         };
-    }
-
-    public List<VectorRetriever.ScoredResult> fulltextSearch(String archId, String query) {
-        String lucene = sanitizer.escape(query);
-        List<VectorRetriever.ScoredResult> results = new ArrayList<>();
-
-        try (Session session = driver.session()) {
-            // 노드 풀텍스트 검색
-            var nodeResult = session.run("""
-                CALL db.index.fulltext.queryNodes('nodeLabelFulltext', $lucene) YIELD node AS n, score
-                WHERE (n)<-[:CONTAINS_NODE]-(:Architecture {id:$archId})
-                RETURN n.nodeId AS id, n.label AS label, n.description AS desc, score
-                LIMIT 10
-                """, Map.of("lucene", lucene, "archId", archId));
-            while (nodeResult.hasNext()) {
-                var r = nodeResult.next();
-                results.add(new VectorRetriever.ScoredResult(
-                        "node",
-                        r.get("id").asString(),
-                        r.get("label").asString(),
-                        r.get("label").asString() + " — " + r.get("desc").asString(),
-                        r.get("score").asDouble()
-                ));
-            }
-
-            // 엣지 풀텍스트 검색
-            var edgeResult = session.run("""
-                CALL db.index.fulltext.queryNodes('edgeLabelFulltext', $lucene) YIELD node AS et, score
-                WHERE EXISTS {
-                  MATCH (et)-[:DESCRIBES_EDGE]->(x:Node)<-[:CONTAINS_NODE]-(:Architecture {id:$archId})
-                }
-                RETURN et.compositeId AS id, et.label AS label, et.description AS desc, score
-                LIMIT 10
-                """, Map.of("lucene", lucene, "archId", archId));
-            while (edgeResult.hasNext()) {
-                var r = edgeResult.next();
-                results.add(new VectorRetriever.ScoredResult(
-                        "edge",
-                        r.get("id").asString(),
-                        r.get("label").asString(),
-                        r.get("label").asString() + " — " + r.get("desc").asString(),
-                        r.get("score").asDouble()
-                ));
-            }
-        }
-        return results;
     }
 
     public List<VectorRetriever.ScoredResult> graphSearch(String archId, String query, int topK, int graphHops, double minScore) {

@@ -50,11 +50,11 @@ public class IngestionService {
         String archId = buildArchId(req.getUsername(), req.getRepo());
         lockRegistry.acquire(archId);
         try {
-            // JPA TX: 신규 임베딩 적재
-            List<Embedding> embeddings = persistEmbeddings(archId, req);
-
             // JPA TX: 기존 임베딩 삭제
             embeddingStore.removeAll(MetadataFilterBuilder.metadataKey("archId").isEqualTo(archId));
+
+            // JPA TX: 신규 임베딩 적재
+            List<Embedding> embeddings = persistEmbeddings(archId, req);
 
             // Neo4j TX: 그래프 순수 적재
             transactionTemplate.execute(status -> {
@@ -295,7 +295,7 @@ public class IngestionService {
         }
 
         for (GraphPayload.EdgeDto e : req.getGraph().getEdges()) {
-            String refId = archId + ":" + sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
+            String refId = sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
             String fromLabel = resolveNodeLabel(req, e.getFrom());
             String toLabel = resolveNodeLabel(req, e.getTo());
             String text = "[EDGE] " + fromLabel + " -- " + nullSafe(e.getLabel()) + " --> " + toLabel

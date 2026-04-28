@@ -42,7 +42,7 @@ public class Neo4jIndexInitializer implements ApplicationRunner {
         // try-with-resources를 사용해 Session을 열고 자동으로 자원을 해제합니다.
         try (Session session = driver.session()) {
             createConstraints(session);
-            createFulltextIndexes(session);
+            //createFulltextIndexes(session);
             createVectorIndexes(session);
         }
         log.info("Neo4j initialization complete.");

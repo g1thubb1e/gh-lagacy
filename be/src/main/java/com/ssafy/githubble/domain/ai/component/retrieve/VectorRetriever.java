@@ -26,11 +26,9 @@ public class VectorRetriever {
     private final EmbeddingStore<TextSegment> embeddingStore;
     private final Driver driver;
 
-    @Value("${graphrag.retriever.topK:5}")
-    private int topK;
-
-    @Value("${graphrag.retriever.minScore:0.6}")
-    private double minScore;
+    private final int topKNode = 4;
+    private final int topKEdge = 8;
+    private final double minScore = 0.085;
 
     public List<ScoredResult> findSimilarNodes(String archId, String query) {
         return findSimilar(archId, query, "node");
@@ -47,12 +45,15 @@ public class VectorRetriever {
 
         var request = EmbeddingSearchRequest.builder()
                 .queryEmbedding(queryEmbedding)
-                .maxResults(topK)
+                .maxResults("node".equals(kind) ? topKNode : topKEdge)
                 .minScore(minScore)
                 .filter(filter)
                 .build();
 
-        List<EmbeddingMatch<TextSegment>> matches = embeddingStore.search(request).matches();
+        List<EmbeddingMatch<TextSegment>> matches = embeddingStore.search(request).matches()
+                .stream()
+                .filter(m -> m.score() >= minScore)
+                .toList();
         log.info("Vector search: kind={}, archId={}, hits={}", kind, archId, matches.size());
         log.debug("Vector search query='{}'", query);
 
@@ -88,27 +89,37 @@ public class VectorRetriever {
                     var r = result.next();
                     var n = r.get("n").asNode();
                     String refId = n.get("compositeId").asString();
-                    String snippet = n.get("label").asString() + " — " + n.get("description").asString();
+                    double score = scoreMap.getOrDefault(refId, 0.0);
+                    String snippet = n.get("label").asString() + " — " + n.get("description").asString()
+                            + String.format(" [similarity: %.4f]", score);
                     results.add(new ScoredResult(
                             "node", n.get("nodeId").asString(), n.get("label").asString(),
-                            snippet, scoreMap.getOrDefault(refId, 0.0)
+                            snippet, score
                     ));
                 }
             } else if ("edge".equals(kind)) {
                 var result = session.run("""
-                    MATCH (et:EdgeText) WHERE et.compositeId IN $ids
-                    RETURN et
+                    MATCH (from:Node)-[r:CONNECTS_TO]->(to:Node)
+                    WHERE r.edgeId IN $ids
+                    RETURN r.edgeId AS edgeId,
+                           coalesce(r.label, '')       AS label,
+                           coalesce(r.description, '') AS desc,
+                           from.nodeId AS fromId,
+                           to.nodeId   AS toId
                     """, Map.of("ids", refIds));
                 while (result.hasNext()) {
                     var r = result.next();
-                    var et = r.get("et").asNode();
-                    String refId = et.get("compositeId").asString();
-                    String snippet = et.get("fromNodeId").asString() + " -- "
-                            + et.get("label").asString() + " --> " + et.get("toNodeId").asString()
-                            + ": " + et.get("description").asString();
+                    String edgeId = r.get("edgeId").asString();
+                    String label = r.get("label").asString("");
+                    String desc = r.get("desc").asString("");
+                    String fromId = r.get("fromId").asString();
+                    String toId = r.get("toId").asString();
+                    double score = scoreMap.getOrDefault(edgeId, 0.0);
+                    String snippet = "relation:" + fromId + " -- " + label + " --> " + toId
+                            + (desc.isEmpty() ? "" : "\ndescription: " + desc)
+                            + String.format(" [similarity: %.4f]", score);
                     results.add(new ScoredResult(
-                            "edge", et.get("compositeId").asString(), et.get("label").asString(),
-                            snippet, scoreMap.getOrDefault(refId, 0.0)
+                            "edge", edgeId, label, snippet, score
                     ));
                 }
             }

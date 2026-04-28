@@ -5,6 +5,7 @@ public enum QueryIntent {
     NODE_DESCRIBE,
     EDGE_DESCRIBE,
 
+    FALLBACK
 //    GROUP_ROLE,
 //    GROUP_COUNT,
 //    FLOW_TRACE,
