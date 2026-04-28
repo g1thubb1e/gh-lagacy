@@ -42,9 +42,6 @@ public class QueryService {
     private final ArchitectureRepository architectureRepository;
     private final ObjectMapper objectMapper;
 
-    @Value("${graphrag.retriever.topK:6}")
-    private int topK;
-
     @Value("${graphrag.context.maxTokens:6000}")
     private int maxTokens;
 
@@ -191,61 +188,74 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case GROUP_ROLE -> {
-                String ctx = graphRetriever.groupRole(archId, question);
-                yield new ContextResult(ctx, sourcesFromGraph(ctx, "group"));
-            }
-            case GROUP_COUNT -> {
-                String ctx = graphRetriever.countNodesInGroup(archId, question);
-                yield new ContextResult(ctx, sourcesFromGraph(ctx, "group"));
-            }
-            case NODE_DESCRIBE -> {
-                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(archId, question);
+            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC -> {
+                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
                 yield buildFromHits(hits);
             }
 
-            case EDGE_DESCRIBE -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
-                yield buildFromHits(hits);
-            }
-
-            case NODE_PAIR_RELATION -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
-                yield buildFromHits(hits);
-            }
-
-            case STRUCTURE_TOPIC -> {
-                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(archId, question);
-                yield buildFromHits(hits);
-            }
-
-            case HUB_NODES -> {
-                String ctx = graphRetriever.findHubNodes(archId, topK);
-                yield new ContextResult(ctx, List.of());
-            }
-            case FLOW_TRACE -> {
-                String ctx = graphRetriever.traceFlow(archId, question);
-                yield new ContextResult(ctx, List.of());
-            }
-            case FALLBACK -> {
-                List<VectorRetriever.ScoredResult> hits = hybridRetriever.graphAndVectorRetrieve(archId, question);
-                yield buildFromHits(hits);
-            }
         };
     }
 
     // ── 헬퍼 ─────────────────────────────────────────────────────────────────
 
     private ContextResult buildFromHits(List<VectorRetriever.ScoredResult> hits) {
-        StringBuilder sb = new StringBuilder();
+        Map<String, Map<String, Object>> nodeMap = new LinkedHashMap<>();
+        List<Map<String, Object>> edges = new ArrayList<>();
         List<SourceRef> sources = new ArrayList<>();
+
         for (VectorRetriever.ScoredResult hit : hits) {
             String snippet = truncateDescription(hit.snippet());
-            sb.append(String.format("[%s:%s] %s\n  %s\n",
-                    hit.type().toUpperCase().charAt(0), hit.id(), hit.label(), snippet));
+
+            if ("node".equals(hit.type())) {
+                String desc = snippet.startsWith("description: ")
+                        ? snippet.substring("description: ".length()) : snippet;
+                nodeMap.putIfAbsent(hit.id(), new LinkedHashMap<>(Map.of(
+                        "id", hit.id(),
+                        "label", hit.label(),
+                        "description", desc
+                )));
+
+            } else if ("edge".equals(hit.type())) {
+                String[] lines = snippet.split("\n", 2);
+                String relationLine = lines[0].startsWith("relation:")
+                        ? lines[0].substring("relation:".length()) : lines[0];
+                String desc = lines.length > 1 && lines[1].startsWith("description: ")
+                        ? lines[1].substring("description: ".length()) : "";
+
+                String source = "", target = "", relation = hit.label();
+                int dashIdx = relationLine.indexOf(" -- ");
+                if (dashIdx >= 0) {
+                    source = relationLine.substring(0, dashIdx);
+                    String rest = relationLine.substring(dashIdx + 4);
+                    int arrowIdx = rest.indexOf(" --> ");
+                    if (arrowIdx >= 0) {
+                        relation = rest.substring(0, arrowIdx);
+                        target = rest.substring(arrowIdx + 5);
+                    }
+                }
+                Map<String, Object> edge = new LinkedHashMap<>();
+                edge.put("id", hit.id());
+                edge.put("source", source);
+                edge.put("target", target);
+                edge.put("relation", relation);
+                edge.put("description", desc);
+                edges.add(edge);
+            }
             sources.add(new SourceRef(hit.type(), hit.id(), hit.label(), snippet));
         }
-        return new ContextResult(sb.toString(), sources);
+
+        Map<String, Object> graph = new LinkedHashMap<>();
+        graph.put("nodes", new ArrayList<>(nodeMap.values()));
+        graph.put("edges", edges);
+
+        String rawContext;
+        try {
+            rawContext = objectMapper.writeValueAsString(Map.of("graph", graph));
+        } catch (JsonProcessingException e) {
+            log.warn("JSON 직렬화 실패", e);
+            rawContext = "";
+        }
+        return new ContextResult(rawContext, sources);
     }
 
     private List<SourceRef> sourcesFromGraph(String ctx, String type) {
@@ -277,9 +287,9 @@ public class QueryService {
     }
 
     private boolean isLargeIntent(QueryIntent intent) {
-        return intent == QueryIntent.STRUCTURE_TOPIC
-                || intent == QueryIntent.HUB_NODES
-                || intent == QueryIntent.FLOW_TRACE;
+//        return intent == QueryIntent.HUB_NODES
+//                || intent == QueryIntent.FLOW_TRACE;
+        return false;
     }
 
     private record ContextResult(String rawContext, List<SourceRef> sources) {}

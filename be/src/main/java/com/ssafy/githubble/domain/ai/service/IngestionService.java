@@ -66,7 +66,7 @@ public class IngestionService {
 
             long groupCount = countLabel(archId, "CONTAINS_GROUP");
             long nodeCount = countLabel(archId, "CONTAINS_NODE");
-            long edgeCount = countEdges(archId);
+            long edgeCount = countLabel(archId, "CONTAINS_EDGE");
             log.info("Ingestion complete: archId={}, groups={}, nodes={}, edges={}",
                     archId, groupCount, nodeCount, edgeCount);
             return Map.of(
@@ -112,8 +112,7 @@ public class IngestionService {
         try (Session session = driver.session()) {
             // Step i: EdgeText 정리
             session.run("""
-                MATCH (a:Architecture {id:$archId})-[:CONTAINS_NODE]->(n)
-                      <-[:DESCRIBES_EDGE]-(et:EdgeText)
+                MATCH (a:Architecture {id:$archId})-[:CONTAINS_EDGE]->(et:EdgeText)
                 DETACH DELETE et
                 """, Map.of("archId", archId));
 
@@ -147,13 +146,15 @@ public class IngestionService {
                 + (hasEmbeddings ? ", n.embedding=$embedding" : "")
                 + "\nMERGE (a)-[:CONTAINS_NODE]->(n)";
 
-        String edgeTextQuery = "MATCH (from:Node {compositeId:$fromId})\n"
+        String edgeTextQuery = "MATCH (a:Architecture {id:$archId})\n"
+                + "MATCH (from:Node {compositeId:$fromId})\n"
                 + "MATCH (to:Node {compositeId:$toId})\n"
                 + "MERGE (et:EdgeText {compositeId:$etId})\n"
                 + "SET et.archId=$archId, et.fromNodeId=$fromNodeId, et.toNodeId=$toNodeId,\n"
                 + "    et.label=$label, et.description=$desc, et.style=$style"
                 + (hasEmbeddings ? ", et.embedding=$embedding" : "")
-                + "\nMERGE (et)-[:DESCRIBES_EDGE]->(from)\nMERGE (et)-[:DESCRIBES_EDGE]->(to)";
+                + "\nMERGE (et)-[:DESCRIBES_EDGE]->(from)\nMERGE (et)-[:DESCRIBES_EDGE]->(to)"
+                + "\nMERGE (a)-[:CONTAINS_EDGE]->(et)";
 
         try (Session session = driver.session()) {
             // Architecture MERGE
@@ -334,15 +335,6 @@ public class IngestionService {
                     "MATCH (a:Architecture {id:$archId})-[:" + relType + "]->(x) RETURN count(x)",
                     Map.of("archId", archId)
             ).single().get(0).asLong();
-        }
-    }
-
-    private long countEdges(String archId) {
-        try (Session session = driver.session()) {
-            return session.run("""
-                MATCH (a:Architecture {id:$archId})-[:CONTAINS_NODE]->(n)-[r:CONNECTS_TO]->()
-                RETURN count(r)
-                """, Map.of("archId", archId)).single().get(0).asLong();
         }
     }
 

@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.component.retrieve;
 
+import com.ssafy.githubble.domain.ai.component.QueryIntent;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.RequiredArgsConstructor;
@@ -29,7 +30,7 @@ public class HybridRetriever {
     private double vectorWeight;
 
     public List<VectorRetriever.ScoredResult> graphAndVectorRetrieve(String archId, String query) {
-        List<VectorRetriever.ScoredResult> graphResults = graphRetriever.graphSearch(archId, query);
+        List<VectorRetriever.ScoredResult> graphResults = graphRetriever.graphSearch(archId, query, 5, 4, 0.65);
         List<VectorRetriever.ScoredResult> vectorNodeResults = vectorRetriever.findSimilarNodes(archId, query);
         List<VectorRetriever.ScoredResult> vectorEdgeResults = vectorRetriever.findSimilarEdges(archId, query);
 
