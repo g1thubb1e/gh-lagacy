@@ -10,6 +10,7 @@ services:
       POSTGRES_PASSWORD: password
       PGDATA: /var/lib/postgresql/18/docker
     volumes:
+      - ./docs/init.sql:/docker-entrypoint-initdb.d/init.sql
       - ./pg-vol:/var/lib/postgresql
     restart: "no"
 
