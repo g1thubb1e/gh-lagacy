@@ -1,87 +1,76 @@
-// src/components/profile/textureUtils.ts
+// src/features/profile/utils/textureUtils.tsx
 import * as THREE from 'three';
 
 /**
- * 우주선 호버보드 데크 텍스쳐
- * - 다크 메탈 베이스
- * - 얇은 패널 분할 라인 (어두운, 발광 X)
- * - 미세 노이즈로 PBR 자연스러움 부여
+ * 에어보드 데크 전체를 꽉 채우는 거대 회로 문양을 생성합니다.
+ * 선 굵기와 텍스트 크기를 대폭 키워 12m 보드 전체에 디자인이 퍼지게 합니다.
  */
-export function createHoverDeckTexture(size = 512) {
+export function createHoverDeckTexture(size = 1024) {
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  // 1. 베이스: 푸른빛이 도는 다크 메탈
-  ctx.fillStyle = '#3d4759';
+  // 1. 베이스 바탕 (은색 재질과 합성될 흰색 배경)
+  ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, size, size);
 
-  // 2. 패널 분할 라인 (어두운 라인 — Bloom에 영향 없음)
-  // 큰 패널 4분할 + 안쪽에 작은 패널들
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 2;
+  // 2. 전체를 가로지르는 굵은 구조선 (메인 프레임 느낌)
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+  ctx.lineWidth = 80; // 아주 굵게 설정하여 면 분할 효과 부여
 
-  const bigCell = size / 2; // 큰 패널 분할
-  for (let i = 0; i <= size; i += bigCell) {
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, size);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(size, i);
-    ctx.stroke();
-  }
+  // 십자형 대형 구조선
+  ctx.beginPath();
+  ctx.moveTo(0, size * 0.5);
+  ctx.lineTo(size, size * 0.5);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(size * 0.5, 0);
+  ctx.lineTo(size * 0.5, size);
+  ctx.stroke();
 
-  // 작은 패널 분할 (서브 라인 — 더 얇고 흐림)
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.lineWidth = 1;
-  const smallCell = size / 8;
-  for (let i = 0; i <= size; i += smallCell) {
-    if (i % bigCell === 0) continue; // 큰 라인과 겹치지 않게
-    ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, size);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, i);
-    ctx.lineTo(size, i);
-    ctx.stroke();
-  }
+  // 3. 네 모서리 끝까지 뻗어나가는 회로 (Spreading detail)
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.15)';
+  ctx.lineWidth = 15;
 
-  // 3. 미세 노이즈 (휘도 변화로 평평한 느낌 제거)
-  for (let i = 0; i < 4000; i++) {
-    const alpha = Math.random() * 0.06;
-    const isDark = Math.random() > 0.5;
-    ctx.fillStyle = isDark ? `rgba(0, 0, 0, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
-    ctx.fillRect(Math.random() * size, Math.random() * size, 1, 1);
-  }
+  const drawMajorLine = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    // 끝점에 노드 포인트
+    ctx.beginPath();
+    ctx.arc(x2, y2, 25, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+    ctx.fill();
+  };
 
-  // 4. 패널 모서리 리벳 (각 큰 패널 모서리에 작은 점)
+  // 캔버스 끝(0, size)을 터치하여 전체에 퍼지게 함
+  drawMajorLine(0, 0, 350, 350);
+  drawMajorLine(size, 0, size - 350, 350);
+  drawMajorLine(0, size, 350, size - 350);
+  drawMajorLine(size, size, size - 350, size - 350);
+
+  // 4. 거대한 식별 텍스트 (Visible Scale)
   ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-  const rivetOffset = 12;
-  const rivetSize = 3;
-  for (let y = 0; y <= size; y += bigCell) {
-    for (let x = 0; x <= size; x += bigCell) {
-      // 모서리 안쪽으로 약간 들어온 위치에 리벳
-      const positions = [
-        [x + rivetOffset, y + rivetOffset],
-        [x - rivetOffset, y + rivetOffset],
-        [x + rivetOffset, y - rivetOffset],
-        [x - rivetOffset, y - rivetOffset],
-      ];
-      positions.forEach(([rx, ry]) => {
-        if (rx > 0 && rx < size && ry > 0 && ry < size) {
-          ctx.fillRect(rx - rivetSize / 2, ry - rivetSize / 2, rivetSize, rivetSize);
-        }
-      });
-    }
+  ctx.font = 'bold 110px Arial'; // 기존보다 3배 가까이 키움
+  ctx.textAlign = 'center';
+  ctx.fillText('GH-SYSTEM-A4', size / 2, size * 0.4);
+
+  ctx.font = 'bold 60px Arial';
+  ctx.fillText('CORE NEURAL INTERFACE', size / 2, size * 0.6);
+
+  // 5. 하단 바코드 및 데이터 시퀀스 (밀도감 부여)
+  for (let i = 0; i < 24; i++) {
+    ctx.fillRect(100 + i * 35, size - 150, 15, 100);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2, 2); // 12x12 보드에 2x2 타일링
-  texture.anisotropy = 4; // 비스듬한 시점에서 또렷하게
+
+  // 텍스트가 뭉개지지 않도록 설정
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.repeat.set(1, 1);
+  texture.anisotropy = 16; // 비스듬한 각도에서도 선명하게 유지
+
   return texture;
 }

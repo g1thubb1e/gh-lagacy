@@ -56,22 +56,34 @@ export const AUX_THRUSTER_Y = HULL_BOTTOM_Y + HULL_HEIGHT * 0.3; // 헐 측면 �
 // 실제 그리드 크기는 26 * 0.18 = 4.68 가로, 7 * 0.18 = 1.26 세로
 export const GRASS_PATCH_W = 5.0;
 export const GRASS_PATCH_D = 1.6;
-export const GRASS_PATCH_HEIGHT = 0.18;            // 데크 위로 솟은 높이
-export const GRASS_PATCH_BASE_Y = DECK_TOP_Y;       // 데크 표면 = 화단 바닥 시작점
+export const GRASS_PATCH_HEIGHT = 0.18; // 데크 위로 솟은 높이
+export const GRASS_PATCH_BASE_Y = DECK_TOP_Y; // 데크 표면 = 화단 바닥 시작점
 export const GRASS_PATCH_POSITION: [number, number, number] = [0, DECK_TOP_Y, -3];
 
 // 메탈 프레임 (화단 측면을 둘러싸는 벽)
 export const FRAME_THICKNESS = 0.08;
-export const FRAME_HEIGHT = GRASS_PATCH_HEIGHT;    // 프레임 높이 = 화단 높이
+export const FRAME_HEIGHT = GRASS_PATCH_HEIGHT; // 프레임 높이 = 화단 높이
 
 /* ============================================================
    머티리얼 색상
    ============================================================ */
-export const DECK_COLOR = '#3a4a6a'; // 메탈 블루-그레이 (이미지 3 톤)
-export const HULL_COLOR = '#8a9bb5'; // 밝은 메탈
+// === 은색(Silver) 테마 색상 ===
+// 데크: 적당히 어둡고 세련된 중간톤 은색
+export const DECK_COLOR = '#e2e8f0';
+
+// 선체(하단): 데크보다 한 톤 더 어두운 묵직한 메탈
+export const HULL_COLOR = '#64748b';
+
+// 엔진 하우징: 가장 어두운 쇳덩이 질감
+export const ENGINE_HOUSING_COLOR = '#475569';
+
+// 잔디 화단 프레임: 데크보다 살짝 밝은 은색으로 엣지 포인트
+export const FRAME_COLOR = '#cbd5e1';
+
+// 흙 색상: 전체적인 톤에 맞추어 차분하고 깊이 있는 브라운
+export const SOIL_COLOR = '#785a46';
+
 export const HULL_PANEL_COLOR = '#5a6f8e'; // 패널 라인용
-export const SOIL_COLOR = '#3d2817'; // 흙 색
-export const FRAME_COLOR = '#9aafd0'; // 메탈 프레임
 
 /* ============================================================
    추진기 도넛 엔진 (Step 5 재작성에 맞춰 갱신)
@@ -81,7 +93,6 @@ export const FRAME_COLOR = '#9aafd0'; // 메탈 프레임
 export const ENGINE_HOUSING_RADIUS = 0.55;
 export const ENGINE_HOUSING_HEIGHT = 0.15;
 export const ENGINE_HOUSING_SEGMENTS = 24;
-export const ENGINE_HOUSING_COLOR = '#2a3548'; // 헐보다 어두운 메탈
 
 // === 메인 추진기 도넛 (2단) ===
 export const MAIN_DONUT_RADIUS = 0.45; // 토러스 큰 반지름
@@ -101,10 +112,8 @@ export const AUX_HOUSING_SEGMENTS = 16;
 
 // === 헐 측면 표면 좌표 보간 (AUX 매립 위치) ===
 export const AUX_INTERP_RATIO = 0.3;
-export const AUX_HULL_HALF_W =
-  HULL_BOTTOM_W / 2 + (HULL_TOP_W / 2 - HULL_BOTTOM_W / 2) * AUX_INTERP_RATIO;
-export const AUX_HULL_HALF_D =
-  HULL_BOTTOM_D / 2 + (HULL_TOP_D / 2 - HULL_BOTTOM_D / 2) * AUX_INTERP_RATIO;
+export const AUX_HULL_HALF_W = HULL_BOTTOM_W / 2 + (HULL_TOP_W / 2 - HULL_BOTTOM_W / 2) * AUX_INTERP_RATIO;
+export const AUX_HULL_HALF_D = HULL_BOTTOM_D / 2 + (HULL_TOP_D / 2 - HULL_BOTTOM_D / 2) * AUX_INTERP_RATIO;
 export const AUX_INSET_DEPTH = AUX_HOUSING_HEIGHT * 0.4;
 
 export const AUX_DONUT_RADIUS = 0.18;
