@@ -13,32 +13,67 @@
 - 모든 API의 응답 바디는 `ApiResult<T>` 형태로 통일한다.
 - Controller와 ExceptionHandler의 최종 리턴 타입은 `ResponseEntity<ApiResult<T>>`를 기본으로 한다.
 - HTTP 상태 코드는 비즈니스 결과와 맞게 사용한다.
-- 에러 응답은 프론트 분기와 모니터링을 위해 `errorCode`를 포함한다.
+- 응답 바디의 `status`는 성공/실패 여부 문자열이 아니라, 프론트 분기와 모니터링을 위한 **결과 코드**로 사용한다.
+- 별도의 `errorCode` 필드는 두지 않는다. 실패 응답의 세부 코드는 `status`에 `ErrorCode.name()`을 담아 표현한다.
+- 성공/실패 여부는 HTTP 상태 코드의 2xx 여부로 판단하고, `status`는 세부 결과 코드로 사용한다.
+
+## Exceptions
+
+아래 응답은 `ApiResult<T>` envelope 적용 대상에서 제외할 수 있다.
+
+- SSE 스트리밍 응답
+- 파일 다운로드 응답
+- 정적 리소스 응답
+- 헬스체크처럼 외부 시스템이 특정 바디 형식을 요구하는 응답
 
 ## Standard Shape
 
 ```java
 public record ApiResult<T>(
-    String status,      // "SUCCESS" or "ERROR"
+    String status,      // SuccessCode.name() or ErrorCode.name()
     String message,
-    String errorCode,   // success면 null
     T data
 ) {
-    public static <T> ApiResult<T> success(T data) {
-        return new ApiResult<>("SUCCESS", "요청이 성공", null, data);
+    public static <T> ResponseEntity<ApiResult<T>> success(T data) {
+        return ResponseEntity.ok(new ApiResult<>("SUCCESS", "요청이 성공", data));
     }
 
-    public static <T> ApiResult<T> error(String errorCode, String message) {
-        return new ApiResult<>("ERROR", message, errorCode, null);
+    public static <T> ResponseEntity<ApiResult<T>> error(ErrorCode code) {
+        return ResponseEntity.status(code.getStatus())
+            .body(new ApiResult<>(code.name(), code.getMessage(), null));
     }
 }
 ```
 
 ```java
 @GetMapping("/{id}")
-public ResponseEntity<ApiResult<FestivalResponse>> getFestival(@PathVariable Long id) {
-    FestivalResponse data = festivalService.get(id);
-    return ResponseEntity.ok(ApiResult.success(data));
+public ResponseEntity<ApiResult<DiagramDetail>> getDiagram(@PathVariable String archId) {
+    DiagramDetail data = diagramService.getDetail(archId);
+    return ApiResult.success(data);
+}
+```
+
+### Response Body Examples
+
+성공 응답:
+
+```json
+{
+  "status": "SUCCESS",
+  "message": "요청이 성공",
+  "data": {
+    "archId": "owner__repo"
+  }
+}
+```
+
+실패 응답:
+
+```json
+{
+  "status": "NOT_FOUND",
+  "message": "대상을 찾을 수 없습니다.",
+  "data": null
 }
 ```
 
@@ -68,4 +103,5 @@ public ResponseEntity<ApiResult<FestivalResponse>> getFestival(@PathVariable Lon
 
 ## Notes
 
-비즈니스 예외는 `ErrorCode`의 상태 코드와 메시지를 사용해 `ApiResult.error(...)`로 변환한다.
+비즈니스 예외는 `ErrorCode`의 HTTP 상태 코드와 메시지를 사용해 `ApiResult.error(...)`로 변환한다.
+`status`에는 `ErrorCode.name()`을 담는다.

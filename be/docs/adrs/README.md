@@ -6,8 +6,8 @@
 
 | 문서 | 내용 |
 |---|---|
-| `ADR-api-response-envelope.md` | API 응답 형식 통일 규약. `ApiResult<T>`, `ResponseEntity` 사용 원칙을 다룬다. |
-| `ADR-business-exception.md` | 비즈니스 예외 처리 규약. `BusinessException`, `ErrorCode`, 글로벌 예외 처리 방식을 다룬다. |
+| `ADR-api-response-envelope.md` | API 응답 형식 통일 규약. `ApiResult<T>`, `ResponseEntity`, `status` 결과 코드 사용 원칙을 다룬다. |
+| `ADR-business-exception.md` | 비즈니스 예외 처리 규약. `BusinessException`, `ErrorCode.name()` 기반 응답 코드, 글로벌 예외 처리 방식을 다룬다. |
 | `ADR-http-only-cookie-auth.md` | 인증/인가 규약. Access Token, Refresh Token을 HttpOnly Cookie로 관리하는 방식을 다룬다. |
 
 ## 추가 기준
