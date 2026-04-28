@@ -32,8 +32,8 @@ public class AuthService {
                 .httpOnly(true)
                 .secure(jwtProperties.isCookieSecure())
                 .sameSite(jwtProperties.getCookieSameSite())
+                .path("/")
                 .maxAge(maxAge)
-                .sameSite(jwtProperties.getCookieSameSite()) // or Strict / None
                 .build();
         return cookie.toString();
     }
