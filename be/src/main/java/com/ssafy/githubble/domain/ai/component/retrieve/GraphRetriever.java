@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.neo4j.driver.Driver;
 import org.neo4j.driver.Record;
 import org.neo4j.driver.Session;
-import org.springframework.beans.factory.annotation.Value;
+import org.neo4j.driver.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -28,6 +28,7 @@ public class GraphRetriever {
             case STRUCTURE_TOPIC -> graphSearch(archId, query, 3, 3, 0.65);
             case NODE_DESCRIBE -> graphSearch(archId, query, 3, 1, 0.65);
             case EDGE_DESCRIBE -> edgeSearch(archId, query, 3, 1, 0.65);
+            case HUB_NODES -> findHubNodes(archId, 3);
             default -> {
                 log.warn("Unknown intent: {}", intent);
                 yield Collections.emptyList(); // 빈 리스트 반환 (null 방지)
@@ -206,6 +207,139 @@ public class GraphRetriever {
         }
         log.info("EdgeSearch: archId={}, edges={}, total={}", archId, topCompositeIds.size(), results.size());
         log.debug("EdgeSearch query='{}'", query);
+        return results;
+    }
+
+    public List<VectorRetriever.ScoredResult> findHubNodes(String archId, int topK) {
+        int aroundK = 3;
+
+        // 허브 1개당 topK개 이웃 → 최대 노드 수 = topK + topK*topK
+        final int maxEdges = (topK * aroundK) * 2;
+        log.debug("findHubNodes: archId={}, topK={}", archId, topK);
+
+        Map<String, String>  labelById     = new LinkedHashMap<>();
+        Map<String, String>  descById      = new HashMap<>();
+        Map<String, Double>  degreeById    = new HashMap<>();
+        Map<String, String>  groupByNodeId = new HashMap<>();
+        Map<String, Boolean> isHubById     = new HashMap<>();
+        Set<String> groupIds  = new LinkedHashSet<>();
+        Set<String> seenEdges = new LinkedHashSet<>();
+
+        // 1) degree 상위 topK hub 수집 → 각 hub마다 CONNECTS_TO 1-hop 이웃을 degree 순 topK개 채집
+        //    hub 자신 + per-hub topK 이웃을 합쳐 중복 제거
+        String nodeCypher =
+            "MATCH (arch:Architecture {id: $archId})-[:CONTAINS_NODE]->(h:Node) " +
+            "WITH h ORDER BY coalesce(h.degree, 0) DESC LIMIT $topK " +
+            "WITH collect(h.nodeId) AS hubIds " +
+            "UNWIND hubIds AS hubId " +
+            "MATCH (hub:Node {nodeId: hubId, archId: $archId}) " +
+            "CALL { " +
+            "  WITH hub " +
+            "  MATCH (hub)-[:CONNECTS_TO]-(nbr:Node) " +
+            "  WHERE nbr.archId = hub.archId " +
+            "  WITH nbr ORDER BY coalesce(nbr.degree, 0) DESC LIMIT $aroundK " +
+            "  RETURN collect(nbr) AS topNbrs " +
+            "} " +
+            "WITH hubIds, [hub] + topNbrs AS bunch " +
+            "UNWIND bunch AS n " +
+            "WITH DISTINCT n, hubIds " +
+            "OPTIONAL MATCH (n)-[:BELONGS_TO]->(g:Group) " +
+            "RETURN n.nodeId                    AS nodeId, " +
+            "       coalesce(n.label, '')       AS label, " +
+            "       coalesce(n.description, '') AS description, " +
+            "       coalesce(n.degree, 0)       AS degree, " +
+            "       g.groupId                   AS groupId, " +
+            "       (n.nodeId IN hubIds)        AS isHub";
+
+        List<VectorRetriever.ScoredResult> results = new ArrayList<>();
+
+        try (Session session = driver.session()) {
+            var nodeResult = session.run(nodeCypher,
+                    Map.of("archId", archId, "topK", topK, "aroundK", aroundK));
+            while (nodeResult.hasNext()) {
+                var r = nodeResult.next();
+                String nodeId = r.get("nodeId").asString();
+                if (!labelById.containsKey(nodeId)) {
+                    labelById.put(nodeId, r.get("label").asString(""));
+                    descById.put(nodeId, r.get("description").asString(""));
+                    degreeById.put(nodeId, r.get("degree").asDouble(0));
+                    isHubById.put(nodeId, r.get("isHub").asBoolean(false));
+                }
+                if (!r.get("groupId").isNull()) {
+                    String gid = r.get("groupId").asString();
+                    groupByNodeId.putIfAbsent(nodeId, gid);
+                    groupIds.add(gid);
+                }
+            }
+
+            // 노드 결과 생성
+            // snippet 형식: "{description}\n[hub]:{true|false}\n[groupId]:{gid}"
+            for (Map.Entry<String, String> entry : labelById.entrySet()) {
+                String nodeId = entry.getKey();
+                String label  = entry.getValue();
+                String desc   = descById.get(nodeId);
+                double degree = degreeById.get(nodeId);
+                boolean hub   = Boolean.TRUE.equals(isHubById.get(nodeId));
+                String gid    = groupByNodeId.get(nodeId);
+                String snippet = desc
+                        + "\n[hub]:" + hub
+                        + (gid == null ? "" : "\n[groupId]:" + gid);
+                results.add(new VectorRetriever.ScoredResult("node", nodeId, label, snippet, degree));
+            }
+
+            // 2) 수집된 노드들 사이의 edge 조회 (maxEdges 상한)
+            if (!labelById.isEmpty()) {
+                String edgeCypher =
+                    "MATCH (n:Node {archId: $archId})-[r:CONNECTS_TO]->(m:Node) " +
+                    "WHERE n.nodeId IN $nodeIds AND m.nodeId IN $nodeIds " +
+                    "RETURN r.edgeId                    AS edgeId, " +
+                    "       coalesce(r.label, '')       AS label, " +
+                    "       coalesce(r.description, '') AS description, " +
+                    "       n.nodeId AS fromId, m.nodeId AS toId " +
+                    "LIMIT $maxEdges";
+
+                var edgeResult = session.run(edgeCypher,
+                        Map.of("archId", archId, "nodeIds", new ArrayList<>(labelById.keySet()),
+                               "maxEdges", maxEdges));
+                while (edgeResult.hasNext()) {
+                    var r = edgeResult.next();
+                    String edgeId = r.get("edgeId").asString();
+                    if (seenEdges.add(edgeId)) {
+                        String label  = r.get("label").asString("");
+                        String desc   = r.get("description").asString("");
+                        String fromId = r.get("fromId").asString();
+                        String toId   = r.get("toId").asString();
+                        String snippet = "relation: " + fromId + " -- " + label + " --> " + toId
+                                + (desc.isEmpty() ? "" : "\ndescription: " + desc);
+                        results.add(new VectorRetriever.ScoredResult("edge", edgeId, label, snippet, 0.0));
+                    }
+                }
+
+                // 3) archId로 스코핑된 그룹 조회 (중복 제거)
+                if (!groupIds.isEmpty()) {
+                    String groupCypher =
+                        "MATCH (g:Group) " +
+                        "WHERE g.groupId IN $groupIds AND g.archId = $archId " +
+                        "RETURN g.groupId                    AS groupId, " +
+                        "       coalesce(g.label, '')       AS label, " +
+                        "       coalesce(g.description, '') AS description";
+
+                    var groupResult = session.run(groupCypher,
+                            Map.of("groupIds", new ArrayList<>(groupIds), "archId", archId));
+                    while (groupResult.hasNext()) {
+                        var r = groupResult.next();
+                        String gid   = r.get("groupId").asString();
+                        String label = r.get("label").asString("");
+                        String desc  = r.get("description").asString("");
+                        String snippet = "group: " + desc;
+                        results.add(new VectorRetriever.ScoredResult("group", gid, label, snippet, 0.0));
+                    }
+                }
+            }
+        }
+
+        log.info("findHubNodes: archId={}, nodes={}, edges={}, groups={}, total={}",
+                archId, labelById.size(), seenEdges.size(), groupIds.size(), results.size());
         return results;
     }
 
