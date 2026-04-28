@@ -2,7 +2,7 @@ package com.ssafy.githubble.domain.auth.controller;
 
 import com.ssafy.githubble.domain.auth.dto.TokenCookieResponse;
 import com.ssafy.githubble.domain.auth.service.AuthService;
-import com.ssafy.githubble.properties.GlobalProperties;
+import com.ssafy.githubble.global.properties.GlobalProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;

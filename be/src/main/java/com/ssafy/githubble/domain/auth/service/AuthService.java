@@ -1,8 +1,8 @@
 package com.ssafy.githubble.domain.auth.service;
 
 import com.ssafy.githubble.domain.auth.client.GithubOAuthClient;
-import com.ssafy.githubble.properties.GithubOAuthProperties;
-import com.ssafy.githubble.properties.JwtProperties;
+import com.ssafy.githubble.global.properties.GithubOAuthProperties;
+import com.ssafy.githubble.global.properties.JwtProperties;
 import com.ssafy.githubble.domain.auth.domain.User;
 import com.ssafy.githubble.domain.auth.dto.GithubUserResponse;
 import com.ssafy.githubble.domain.auth.dto.TokenCookieResponse;

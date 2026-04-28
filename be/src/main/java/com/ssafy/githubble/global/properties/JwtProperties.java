@@ -1,4 +1,4 @@
-package com.ssafy.githubble.properties;
+package com.ssafy.githubble.global.properties;
 
 import lombok.Getter;
 import lombok.Setter;

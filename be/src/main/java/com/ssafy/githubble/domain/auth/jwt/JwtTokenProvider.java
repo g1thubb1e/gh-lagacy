@@ -1,6 +1,6 @@
 package com.ssafy.githubble.domain.auth.jwt;
 
-import com.ssafy.githubble.properties.JwtProperties;
+import com.ssafy.githubble.global.properties.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
