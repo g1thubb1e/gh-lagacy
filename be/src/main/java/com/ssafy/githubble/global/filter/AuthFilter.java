@@ -7,9 +7,11 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 @RequiredArgsConstructor
 public class AuthFilter extends OncePerRequestFilter {
@@ -47,6 +49,11 @@ public class AuthFilter extends OncePerRequestFilter {
         String token = this.getAuthentication(request);
         if (token == null || !jwtTokenProvider.validateToken(token)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.getWriter().write("""
+                {"status":"ERROR","message":"인증이 필요합니다.","data":null}
+            """);
             return;
         }
         String userId = jwtTokenProvider.getContent(token);
