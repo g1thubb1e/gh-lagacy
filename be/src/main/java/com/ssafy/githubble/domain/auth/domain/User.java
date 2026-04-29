@@ -12,7 +12,7 @@ import java.util.UUID;
 @Entity
 @Getter
 @Builder
-@Table(name = "users")
+@Table(name = "app_user")
 @AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @EntityListeners(AuditingEntityListener.class)
