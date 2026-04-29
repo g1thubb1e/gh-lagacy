@@ -148,7 +148,7 @@ export default function ProfilePage() {
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
-            <StarObject position={[-2, 1.0, 2.5]} />
+            <StarObject characterRef={characterRef} />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />

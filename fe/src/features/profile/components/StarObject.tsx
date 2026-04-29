@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Html, Shadow, Center, useAnimations } from '@react-three/drei';
+import { useDevControls } from '../../../hooks/useDevControls';
 
 interface Repo {
   name: string;
@@ -11,8 +12,9 @@ interface Repo {
 }
 
 interface StarObjectProps {
-  position?: [number, number, number];
+  position?: [number, number, number]; // 기본값 안 줌
   repo?: Repo;
+  characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
 const MOCK_TOP_REPO: Repo = {
@@ -24,7 +26,20 @@ const MOCK_TOP_REPO: Repo = {
 
 useGLTF.preload('/star.glb');
 
-export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_REPO }: StarObjectProps) {
+export default function StarObject({
+  position, // ← 기본값 제거
+  repo = MOCK_TOP_REPO,
+  characterRef,
+}: StarObjectProps) {
+  // leva 컨트롤 — 위치 튜닝용
+  const dev = useDevControls('StarObject', {
+    posX: { value: -2, min: -10, max: 10, step: 0.1 },
+    posY: { value: 1.0, min: 0, max: 5, step: 0.1 },
+    posZ: { value: 2.5, min: -10, max: 10, step: 0.1 },
+  });
+
+  // 외부에서 position prop을 명시했으면 그걸, 아니면 leva 값을 사용
+  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
   const groupRef = useRef<THREE.Group>(null); // 애니메이션을 적용할 group ref
   const { scene, animations } = useGLTF('/star.glb');
   const { actions } = useAnimations(animations, groupRef); // actions 가져오기
@@ -65,7 +80,7 @@ export default function StarObject({ position = [-3.0, 1.2, 3], repo = MOCK_TOP_
   }, []);
 
   return (
-    <group position={position}>
+    <group position={finalPosition}>
       <Shadow position={[0, -0.89, 0]} scale={0.6} opacity={0.25} color="#fff099" />
       <Center>
         {/* 1. 이 그룹에서 X축을 마이너스 방향으로 회전시켜 위를 보게 합니다. */}
