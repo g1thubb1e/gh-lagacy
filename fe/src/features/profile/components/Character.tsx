@@ -38,13 +38,28 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 
   const isGone = useRef(false);
   const currentAnim = useRef('idle');
-
   useEffect(() => {
     clonedScene.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      if (!mat) return;
+
+      // 거칠기를 낮춰서 빛 반사를 늘림
+      mat.roughness = 0.1;
+
+      // 자체 발광을 살짝 추가 — 텍스처를 emissiveMap으로 재활용
+      if (mat.map) {
+        mat.emissiveMap = mat.map;
+        mat.emissive = new THREE.Color(0xffffff);
+        mat.emissiveIntensity = 0.25; // 0.1~0.3 사이로 조절
       }
+
+      mat.needsUpdate = true;
     });
   }, [clonedScene]);
 
@@ -131,6 +146,8 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 
   return (
     <group ref={outerGroup} position={initialPosition}>
+      <ambientLight intensity={0.3} />
+      <hemisphereLight args={['#ffffff', '#404060', 0.4]} />
       <group ref={innerGroup} scale={0.5} dispose={null}>
         <primitive object={clonedScene} />
       </group>
