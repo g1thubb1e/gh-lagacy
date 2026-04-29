@@ -70,6 +70,7 @@ export const FRAME_HEIGHT = GRASS_PATCH_HEIGHT; // 프레임 높이 = 화단 높
 // === 은색(Silver) 테마 색상 ===
 // 데크: 적당히 어둡고 세련된 중간톤 은색
 export const DECK_COLOR = '#e2e8f0';
+export const DECK_SIDE_COLOR = '#c0c8de';
 
 // 선체(하단): 데크보다 한 톤 더 어두운 묵직한 메탈
 export const HULL_COLOR = '#64748b';

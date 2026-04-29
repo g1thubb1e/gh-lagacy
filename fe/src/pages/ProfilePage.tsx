@@ -3,6 +3,7 @@
 import { useState, Suspense, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
+import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
@@ -71,6 +72,11 @@ export default function ProfilePage() {
     };
   }, [isMoving]);
 
+  const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
+    ambientIntensity: { value: 0.6, min: 0, max: 3, step: 0.1 },
+    directionalIntensity: { value: 2.5, min: 0, max: 5, step: 0.1 },
+  });
+
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
@@ -105,10 +111,10 @@ export default function ProfilePage() {
         <fog attach="fog" args={['#0a0e1f', 40, 90]} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <OrbitControls ref={orbitRef} enableRotate={true} enableZoom={true} enablePan={true} />
-        <ambientLight intensity={0.6} />
+        <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}
-          intensity={2.5}
+          intensity={directionalIntensity}
           castShadow
           shadow-mapSize={[512, 512]}
           shadow-camera-left={-6}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
 import { useMemo } from 'react';
+import { useDevControls } from '../../../../hooks/useDevControls';
 import {
   DECK_TOP_Y,
   DECK_PATTERN_OFFSET_Y,
@@ -13,6 +14,13 @@ const geometry = new THREE.PlaneGeometry(DECK_PATTERN_W, DECK_PATTERN_D);
 
 export default function DeckPattern() {
   const texture = useTexture(DECK_PATTERN_TEXTURE_URL);
+
+  const { patternColor, patternRoughness, patternMetalness, useColorTint } = useDevControls('DeckPattern', {
+    useColorTint: { value: false },
+    patternColor: { value: '#ffffff' },
+    patternRoughness: { value: 0.6, min: 0, max: 1, step: 0.01 },
+    patternMetalness: { value: 0.4, min: 0, max: 1, step: 0.01 },
+  });
 
   useMemo(() => {
     texture.magFilter = THREE.NearestFilter;
@@ -33,9 +41,10 @@ export default function DeckPattern() {
     >
       <meshStandardMaterial
         map={texture}
+        color={useColorTint ? patternColor : '#ffffff'}
         transparent
-        roughness={0.6}
-        metalness={0.4}
+        roughness={patternRoughness}
+        metalness={patternMetalness}
       />
     </mesh>
   );

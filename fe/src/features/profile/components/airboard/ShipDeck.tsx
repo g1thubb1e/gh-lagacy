@@ -1,4 +1,5 @@
 import { RoundedBox } from '@react-three/drei';
+import { useDevControls } from '../../../../hooks/useDevControls';
 import {
   DECK_W,
   DECK_H,
@@ -7,6 +8,7 @@ import {
   DECK_SMOOTHNESS,
   DECK_CENTER_Y,
   DECK_COLOR,
+  DECK_SIDE_COLOR,
 } from '../../constants/constants';
 
 interface ShipDeckProps {
@@ -14,6 +16,13 @@ interface ShipDeckProps {
 }
 
 export default function ShipDeck({ receiveShadow = true }: ShipDeckProps) {
+  const { color, sideColor, roughness, metalness } = useDevControls('ShipDeck', {
+    color: { value: DECK_COLOR },
+    sideColor: { value: DECK_SIDE_COLOR },
+    roughness: { value: 0.6, min: 0, max: 1, step: 0.01 },
+    metalness: { value: 0.4, min: 0, max: 1, step: 0.01 },
+  });
+
   return (
     <RoundedBox
       args={[DECK_W, DECK_H, DECK_D]}
@@ -22,11 +31,18 @@ export default function ShipDeck({ receiveShadow = true }: ShipDeckProps) {
       position={[0, DECK_CENTER_Y, 0]}
       receiveShadow={receiveShadow}
     >
-      <meshStandardMaterial
-        color={DECK_COLOR}
-        roughness={0.6} // 수치를 낮춰 표면을 매끄럽게 (빛 반사율 상승)
-        metalness={0.4} // 장난감 같은 세련된 반사를 위해 약간만 부여
-      />
+      {/* 0: 우측면 */}
+      <meshStandardMaterial attach="material-0" color={sideColor} roughness={roughness} metalness={metalness} />
+      {/* 1: 좌측면 */}
+      <meshStandardMaterial attach="material-1" color={sideColor} roughness={roughness} metalness={metalness} />
+      {/* 2: 상단면 */}
+      <meshStandardMaterial attach="material-2" color={color} roughness={roughness} metalness={metalness} />
+      {/* 3: 하단면 */}
+      <meshStandardMaterial attach="material-3" color={sideColor} roughness={roughness} metalness={metalness} />
+      {/* 4: 정면 */}
+      <meshStandardMaterial attach="material-4" color={sideColor} roughness={roughness} metalness={metalness} />
+      {/* 5: 후면 */}
+      <meshStandardMaterial attach="material-5" color={sideColor} roughness={roughness} metalness={metalness} />
     </RoundedBox>
   );
 }
