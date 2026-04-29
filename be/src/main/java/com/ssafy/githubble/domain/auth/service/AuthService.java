@@ -37,23 +37,8 @@ public class AuthService {
         return cookie.toString();
     }
 
-    public URI createGithubLoginUri() {
-        return UriComponentsBuilder.fromUriString(githubOAuthProperties.getAuthorizeUrl())
-                .queryParam("client_id", githubOAuthProperties.getClientId())
-                .queryParam("redirect_uri", githubOAuthProperties.getRedirectUri())
-                .queryParam("scope", githubOAuthProperties.getScope())
-                .build()
-                .toUri();
-    }
-
     @Transactional
-    public TokenCookieResponse loginWithGithub(String code) {
-        String githubAccessToken = githubOAuthClient.exchangeCodeForAccessToken(code);
-        GithubUserResponse githubUser = githubOAuthClient.fetchUser(githubAccessToken);
-        String email = githubUser.email() == null
-                ? githubOAuthClient.fetchPrimaryVerifiedEmail(githubAccessToken).orElse(null)
-                : githubUser.email();
-
+    protected User saveUser(GithubUserResponse githubUser, String email, String githubAccessToken){
         User user = userRepository.findByGithubId(githubUser.id())
                 .map(existingUser -> {
                     existingUser.updateGithubProfile(githubUser.login(), email, githubAccessToken, githubUser.avatarUrl());
@@ -66,6 +51,26 @@ public class AuthService {
                         .accessToken(githubAccessToken)
                         .avatarUrl(githubUser.avatarUrl())
                         .build()));
+        return user;
+    }
+
+    public URI createGithubLoginUri() {
+        return UriComponentsBuilder.fromUriString(githubOAuthProperties.getAuthorizeUrl())
+                .queryParam("client_id", githubOAuthProperties.getClientId())
+                .queryParam("redirect_uri", githubOAuthProperties.getRedirectUri())
+                .queryParam("scope", githubOAuthProperties.getScope())
+                .build()
+                .toUri();
+    }
+
+    public TokenCookieResponse loginWithGithub(String code) {
+        String githubAccessToken = githubOAuthClient.exchangeCodeForAccessToken(code);
+        GithubUserResponse githubUser = githubOAuthClient.fetchUser(githubAccessToken);
+        String email = githubUser.email() == null
+                ? githubOAuthClient.fetchPrimaryVerifiedEmail(githubAccessToken).orElse(null)
+                : githubUser.email();
+
+        User user = saveUser(githubUser, email, githubAccessToken);
 
         // 토큰 생성
         String accessToken = jwtTokenProvider.createToken(
