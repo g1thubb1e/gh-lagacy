@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.auth.client;
 
+import com.ssafy.githubble.global.code.ErrorCode;
+import com.ssafy.githubble.global.exception.BusinessException;
 import com.ssafy.githubble.global.properties.GithubOAuthProperties;
 import com.ssafy.githubble.domain.auth.dto.GithubAccessTokenResponse;
 import com.ssafy.githubble.domain.auth.dto.GithubEmailResponse;
@@ -39,7 +41,7 @@ public class GithubOAuthClient {
                 .body(GithubAccessTokenResponse.class);
 
         if (response == null || response.accessToken() == null) {
-            throw new IllegalStateException("Failed to issue GitHub access token.");
+            throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR, "github access token 발급에 실패하였습니다.");
         }
         return response.accessToken();
     }
