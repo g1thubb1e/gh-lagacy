@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { RoundedBox } from '@react-three/drei';
 import {
   DECK_W,
@@ -9,7 +8,6 @@ import {
   DECK_CENTER_Y,
   DECK_COLOR,
 } from '../../constants/constants';
-import { createHoverDeckTexture } from '../../utils/textureUtils';
 
 interface ShipDeckProps {
   receiveShadow?: boolean;

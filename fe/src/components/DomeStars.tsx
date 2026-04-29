@@ -55,7 +55,7 @@ export default function DomeStars({ count = 6000, radius = 150, sizeMultiplier =
     <group renderOrder={-1}>
       <points renderOrder={-1}>
         <bufferGeometry>
-          <bufferAttribute attach="attributes-position" count={smallPos.length / 3} array={smallPos} itemSize={3} />
+          <bufferAttribute attach="attributes-position" count={smallPos.length / 3} array={smallPos} itemSize={3} args={[smallPos, 3]} />
         </bufferGeometry>
         <pointsMaterial
           map={circleTexture}
@@ -72,7 +72,7 @@ export default function DomeStars({ count = 6000, radius = 150, sizeMultiplier =
 
       <points renderOrder={-1}>
         <bufferGeometry>
-          <bufferAttribute attach="attributes-position" count={mediumPos.length / 3} array={mediumPos} itemSize={3} />
+          <bufferAttribute attach="attributes-position" count={mediumPos.length / 3} array={mediumPos} itemSize={3} args={[mediumPos, 3]} />
         </bufferGeometry>
         <pointsMaterial
           map={circleTexture}
@@ -89,7 +89,7 @@ export default function DomeStars({ count = 6000, radius = 150, sizeMultiplier =
 
       <points renderOrder={-1}>
         <bufferGeometry>
-          <bufferAttribute attach="attributes-position" count={largePos.length / 3} array={largePos} itemSize={3} />
+          <bufferAttribute attach="attributes-position" count={largePos.length / 3} array={largePos} itemSize={3} args={[largePos, 3]} />
         </bufferGeometry>
         <pointsMaterial
           map={circleTexture}
