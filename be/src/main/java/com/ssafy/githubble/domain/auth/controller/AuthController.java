@@ -51,4 +51,12 @@ public class AuthController {
                 .header(HttpHeaders.SET_COOKIE, accessTokenCookie)
                 .build();
     }
+
+    @DeleteMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, authService.createCookieString("accessToken", "", 0))
+                .header(HttpHeaders.SET_COOKIE, authService.createCookieString("refreshToken", "", 0))
+                .build();
+    }
 }

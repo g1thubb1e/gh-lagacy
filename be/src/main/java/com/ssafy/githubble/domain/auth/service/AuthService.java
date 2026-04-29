@@ -42,6 +42,10 @@ public class AuthService {
         return cookie.toString();
     }
 
+    public String expireCookieString(String cookieName) {
+        return createCookieString(cookieName, "", 0);
+    }
+
     @Transactional
     protected User saveUser(GithubUserResponse githubUser, String email, String githubAccessToken){
         User user = userRepository.findByGithubId(githubUser.id())
