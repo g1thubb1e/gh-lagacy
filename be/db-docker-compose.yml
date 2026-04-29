@@ -15,7 +15,7 @@ services:
     restart: "no"
 
   neo4j:
-    image: neo4j:latest
+    image: neo4j:2026.03.1
     container_name: my-neo4j
     ports:
       - "7474:7474"
