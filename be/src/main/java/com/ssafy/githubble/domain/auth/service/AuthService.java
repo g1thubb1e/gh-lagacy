@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +33,7 @@ public class AuthService {
                 .secure(jwtProperties.isCookieSecure())
                 .sameSite(jwtProperties.getCookieSameSite())
                 .path("/")
-                .maxAge(maxAge)
+                .maxAge(Duration.ofMillis(maxAge))
                 .build();
         return cookie.toString();
     }
