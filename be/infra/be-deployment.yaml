@@ -31,6 +31,12 @@ spec:
                   name: githubble-secret
                   key: GH_CLIENT_SECRET
 
+            - name: GH_REDIRECT_URI
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: GH_REDIRECT_URI
+
             - name: OPENAI_BASE_URL
               valueFrom:
                 secretKeyRef:
@@ -61,6 +67,12 @@ spec:
                   name: githubble-secret
                   key: PGVECTOR_PASSWORD
 
+            - name: NEO4J_URL
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: NEO4J_URL
+
             - name: NEO4J_USER
               valueFrom:
                 secretKeyRef:
@@ -72,4 +84,22 @@ spec:
                 secretKeyRef:
                   name: githubble-secret
                   key: NEO4J_PASSWORD
+
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: JWT_SECRET
+
+            - name: FE_BASEURL
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: FE_BASEURL
+
+            - name: FE_LANDING_PAGE
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: FE_LANDING_PAGE
 
