@@ -1,0 +1,63 @@
+package com.ssafy.githubble.global.filter;
+
+import com.ssafy.githubble.domain.auth.jwt.JwtTokenProvider;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+@RequiredArgsConstructor
+public class AuthFilter extends OncePerRequestFilter {
+
+    private final JwtTokenProvider jwtTokenProvider;
+
+    private String getAuthentication(HttpServletRequest request){
+        Cookie[] cookies = request.getCookies();
+        if(cookies == null) return null;
+        for (Cookie cookie : cookies) {
+            if ("accessToken".equals(cookie.getName())) return cookie.getValue();
+        }
+        return null;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String normalizedUri = uri.startsWith("/api") ? uri.substring(4) : uri;
+
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+
+        return normalizedUri.startsWith("/auth")
+                || normalizedUri.startsWith("/swagger")
+                || normalizedUri.startsWith("/v3/api-docs")
+                || normalizedUri.startsWith("/actuator/prometheus");
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain filterChain) throws ServletException, IOException {
+        String token = this.getAuthentication(request);
+        if (token == null || !jwtTokenProvider.validateToken(token)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.getWriter().write("""
+                {"status":"ERROR","message":"인증이 필요합니다.","data":null}
+            """);
+            return;
+        }
+        String userId = jwtTokenProvider.getContent(token);
+        request.setAttribute("userId", userId);
+        filterChain.doFilter(request, response);
+    }
+}
