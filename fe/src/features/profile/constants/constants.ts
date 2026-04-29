@@ -144,6 +144,15 @@ export const HOVER_GLOW_OPACITY = 0.35; // 약하게
 export const HOVER_GLOW_EMISSIVE_INTENSITY = 0.8;
 
 /* ============================================================
+   데크 패턴 오버레이
+   ============================================================ */
+export const DECK_PATTERN_OFFSET_Y = 0.01;
+export const DECK_PATTERN_INSET = DECK_RADIUS;
+export const DECK_PATTERN_W = DECK_W - DECK_PATTERN_INSET * 2;
+export const DECK_PATTERN_D = DECK_D - DECK_PATTERN_INSET * 2;
+export const DECK_PATTERN_TEXTURE_URL = '/airboard_texture.png';
+
+/* ============================================================
    분사 입자 링 (Step 5.7 신규, 기본 비활성)
    ============================================================ */
 export const EMITTER_RING_RADIUS = 0.4;

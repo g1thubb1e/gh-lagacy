@@ -2,6 +2,28 @@
 import * as THREE from 'three';
 
 /**
+ * 외부 픽셀아트 PNG를 로드하고 선명도 보존 설정을 적용한 텍스처를 반환합니다.
+ *
+ * R3F 컴포넌트 내부라면 `useTexture('/assets/airboard-pattern.png')` 후
+ * 아래와 동일한 필터 설정을 직접 적용하는 편이 Suspense 통합에 더 적합합니다.
+ * 컴포넌트 외부 혹은 명령형 초기화가 필요한 경우 이 함수를 사용하세요.
+ */
+export function loadPixelArtTexture(url: string): THREE.Texture {
+  const loader = new THREE.TextureLoader();
+  // load()는 텍스처 객체를 즉시 반환하고, 이미지 로드 완료 후 onLoad에서 설정을 덮어씀
+  const texture = loader.load(url, (tex) => {
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.anisotropy = 1;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+  });
+  return texture;
+}
+
+/**
  * 에어보드 데크 전체를 꽉 채우는 거대 회로 문양을 생성합니다.
  * 선 굵기와 텍스트 크기를 대폭 키워 12m 보드 전체에 디자인이 퍼지게 합니다.
  */
