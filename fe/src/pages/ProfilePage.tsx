@@ -73,7 +73,7 @@ export default function ProfilePage() {
   }, [isMoving]);
 
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
-    ambientIntensity: { value: 0.6, min: 0, max: 3, step: 0.1 },
+    ambientIntensity: { value: 1.5, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 2.5, min: 0, max: 5, step: 0.1 },
   });
 

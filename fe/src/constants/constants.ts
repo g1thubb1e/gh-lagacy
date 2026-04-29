@@ -1,7 +1,7 @@
 // src/constants.ts
 
 // 잔디 색상 (레벨 1~4)
-export const GRASS_COLORS: string[] = ['#1a6b3f', '#22a350', '#39d353', '#5eff7e'];
+export const GRASS_COLORS: string[] = ['#1a5c35', '#1e8a44', '#2db554', '#3fd968'];
 
 // 기여도 셀 색상 (레벨 0~4, 0 = 비어있음)
 export const CELL_COLORS: string[] = ['#4a4a52', '#0e4429', '#006d32', '#26a641', '#39d353'];

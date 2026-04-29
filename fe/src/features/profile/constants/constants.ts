@@ -165,3 +165,25 @@ export const EMITTER_RING_COLOR = '#00d4ff';
 export const EMITTER_RING_EMISSIVE_INTENSITY = 2.0;
 export const EMITTER_RING_RADIAL_SEG = 8; // 가벼운 세그먼트 (입자성)
 export const EMITTER_RING_TUBULAR_SEG = 20;
+
+/* ============================================================
+   UFO 빔 (Thrusters 내장, 정적 메시)
+   ============================================================ */
+export const BEAM_HEIGHT = 1.2;
+export const BEAM_TOP_RADIUS = ENGINE_HOUSING_RADIUS * 0.85;
+export const BEAM_BOTTOM_RADIUS = ENGINE_HOUSING_RADIUS * 0.85; // ← 상단과 동일하게 → 곧은 원통
+export const BEAM_SEGMENTS = 20;
+export const BEAM_COLOR = '#00d4ff';
+export const BEAM_OPACITY_MIN = 0.06;
+export const BEAM_OPACITY_MAX = 0.22;
+export const BEAM_BREATH_SPEED = 1.6;
+
+// 엔진 출력 링 (빔 내부에서 아래로 이동)
+export const EXHAUST_RING_COUNT = 2; // 링 개수 (많을수록 촘촘, 2~3 추천)
+export const EXHAUST_RING_RADIUS = ENGINE_HOUSING_RADIUS * 0.75; // 빔보다 살짝 작게
+export const EXHAUST_RING_TUBE = 0.03;
+export const EXHAUST_RING_SPEED = 0.9; // 아래로 이동 속도 (클수록 빠름)
+export const EXHAUST_RING_COLOR = '#00d4ff';
+export const EXHAUST_RING_OPACITY = 0.55;
+export const EXHAUST_RING_RADIAL_SEG = 10;
+export const EXHAUST_RING_TUBULAR_SEG = 24;
