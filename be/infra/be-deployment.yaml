@@ -18,3 +18,58 @@ spec:
           image: mydockerhub/myimgname:latest # TODO: 우리 백엔드 이미지로 변경 필요
           ports:
             - containerPort: 8080
+          env:
+            - name: GH_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: GH_CLIENT_ID
+
+            - name: GH_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: GH_CLIENT_SECRET
+
+            - name: OPENAI_BASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: OPENAI_BASE_URL
+
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: OPENAI_API_KEY
+
+            - name: PGVECTOR_URL
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: PGVECTOR_URL
+
+            - name: PGVECTOR_USER
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: PGVECTOR_USER
+
+            - name: PGVECTOR_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: PGVECTOR_PASSWORD
+
+            - name: NEO4J_USER
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: NEO4J_USER
+
+            - name: NEO4J_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: githubble-secret
+                  key: NEO4J_PASSWORD
+
