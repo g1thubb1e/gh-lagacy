@@ -7,6 +7,27 @@ import { SaturnRing } from './SaturnRingProps'
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
 
+const LANGUAGE_COLORS: Record<string, string> = {
+  JavaScript: '#f1e05a',
+  TypeScript: '#3178c6',
+  Python: '#3572A5',
+  Java: '#b07219',
+  'C++': '#f34b7d',
+  C: '#555555',
+  'C#': '#178600',
+  Ruby: '#701516',
+  Go: '#00ADD8',
+  Rust: '#dea584',
+  HTML: '#e34c26',
+  CSS: '#563d7c',
+  Vue: '#41b883',
+  PHP: '#4F5D95',
+  Swift: '#F05138',
+  Kotlin: '#A97BFF',
+  Dart: '#00B4AB',
+};
+
+
 interface RepoPlanetProps {
   repo: RepoData;
   position: [number, number, number];
@@ -148,12 +169,24 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
       clonedPlanetScene.traverse((obj) => {
         if (obj instanceof THREE.Mesh) {
           if (obj.material) {
-            const mat = obj.material.clone()
+            const mat = obj.material.clone() as THREE.MeshStandardMaterial;
+            
             // Only boost emissive slightly if it already has one, don't force it on everything
             if (mat.emissive && mat.emissive.getHex() !== 0) {
-              mat.emissiveIntensity = 1.5
+              mat.emissiveIntensity = 1.5;
             }
-            obj.material = mat
+
+            // Apply language-specific color
+            const langColorHex = repo.language ? LANGUAGE_COLORS[repo.language] : null;
+            if (langColorHex) {
+              const langColor = new THREE.Color(langColorHex);
+              mat.color = langColor;
+              if (mat.emissive && mat.emissive.getHex() !== 0) {
+                mat.emissive = langColor;
+              }
+            }
+
+            obj.material = mat;
             materialsToDispose.push(mat);
           }
         }
@@ -162,7 +195,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
     return () => {
       materialsToDispose.forEach(mat => mat.dispose());
     };
-  }, [clonedPlanetScene]);
+  }, [clonedPlanetScene, repo.language]);
 
   const totalPopularity = repo.stargazers_count + repo.forks_count
   const baseScale = 0.5

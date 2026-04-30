@@ -30,7 +30,7 @@ export function PlanetCard({
   const owner = repo.full_name?.split('/')[0] || "nova";
   const name = repo.name || "renderer";
   const tagline = repo.description || "설명이 없습니다.";
-  
+
   const formatNum = (num: number) => num > 1000 ? (num / 1000).toFixed(1) + 'k' : String(num || 0);
 
   const parts = [
@@ -67,7 +67,7 @@ export function PlanetCard({
         return (
           <div className="mt-4 p-4 bg-[rgba(255,50,50,0.05)] rounded-2xl border border-[rgba(255,50,50,0.2)] animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-[#ff5555] text-sm font-jetbrains mb-2">◐ 붉은 소행성 군락</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">{repo.open_issues_count}개의 미해결 Issue들이 붉은 빛을 내며 궤도를 돌고 있습니다. 행성의 안정성을 위해 처리가 필요합니다.</p>
+            <p className="text-[13px] text-text-dim leading-relaxed mb-2">{repo.open_issues_count}개의 미해결 Issue들이 하얀 빛을 내며 궤도를 돌고 있습니다. 행성의 안정성을 위해 처리가 필요합니다.</p>
           </div>
         );
       default:
@@ -143,15 +143,15 @@ export function PlanetCard({
             {parts.map((p) => {
               const isSelected = selectedPart === p.id;
               return (
-                <div 
+                <div
                   key={p.id}
                   onClick={(e) => {
                     e.stopPropagation();
                     onSelectPart(isSelected ? null : p.id);
                   }}
                   className={`backdrop-blur-md rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col justify-between
-                    ${isSelected 
-                      ? "bg-white/10 shadow-[inset_0_0_0_1px_var(--color-accent)] transform scale-[1.02]" 
+                    ${isSelected
+                      ? "bg-white/10 shadow-[inset_0_0_0_1px_var(--color-accent)] transform scale-[1.02]"
                       : "bg-white/5 shadow-neumorph-mark hover:bg-white/10 hover:-translate-y-0.5"
                     }`}
                 >
@@ -169,7 +169,7 @@ export function PlanetCard({
             {selectedPart ? renderDetail() : (
               <div className="mt-4 p-4 border border-dashed border-white/10 rounded-2xl flex items-center justify-center h-full opacity-50">
                 <span className="text-[12px] font-jetbrains text-text-muted tracking-wide text-center">
-                  위의 항목을 선택하거나<br/>우주 공간의 천체를 클릭하여<br/>자세한 정보를 확인하세요.
+                  위의 항목을 선택하거나<br />우주 공간의 천체를 클릭하여<br />자세한 정보를 확인하세요.
                 </span>
               </div>
             )}
