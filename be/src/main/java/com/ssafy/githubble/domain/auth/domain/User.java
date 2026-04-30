@@ -40,6 +40,9 @@ public class User {
     @Column(name = "avatar_url")
     String avatarUrl;
 
+    @Column(name = "is_deleted", nullable = false)
+    Boolean isDeleted;
+
     @CreatedDate
     @Column(updatable = false)
     LocalDateTime createdAt;
@@ -51,6 +54,9 @@ public class User {
     @PrePersist
     public void generateId() {
         this.userUuid = UUID.randomUUID().toString();
+        if (this.isDeleted == null) {
+            this.isDeleted = false;
+        }
     }
 
     public void updateGithubProfile(String username, String email, String accessToken, String avatarUrl) {
@@ -58,5 +64,9 @@ public class User {
         this.email = email;
         this.accessToken = accessToken;
         this.avatarUrl = avatarUrl;
+    }
+
+    public void softDelete(){
+        this.isDeleted = true;
     }
 }
