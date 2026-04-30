@@ -1,3 +1,4 @@
+import './ProfileReadme.css';
 import type { UserProfile, TechStackItem } from '../../types/profileMockData';
 
 interface ProfileReadmeProps {
@@ -13,145 +14,96 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-const MONO = "'D2Coding', 'D2Coding ligature', ui-monospace, monospace";
-const SANS = "'Pretendard Variable', 'Pretendard', -apple-system, sans-serif";
-
 export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileReadmeProps) {
   const lineClass = (n: number) => (isFirstOpen ? `term-line-${n}` : '');
   const containerClass = isFirstOpen ? 'terminal-slide-in' : 'terminal-crt-flash';
 
   return (
     <div
-      className={containerClass}
+      className={`${containerClass} relative w-[380px] border border-cyan-neon/40 px-3.5 py-3 overflow-hidden`}
       style={{
-        position: 'relative',
-        width: '380px',
         background: 'rgba(5, 8, 20, 0.95)',
-        border: '1px solid rgba(0, 212, 255, 0.4)',
-        padding: '12px 14px',
         boxShadow: '0 4px 16px rgba(0, 212, 255, 0.15)',
-        overflow: 'hidden',
       }}
     >
       {/* 스캔라인 오버레이 */}
       <div
+        className="absolute inset-x-0 top-0 h-full pointer-events-none"
         style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '100%',
           background: 'linear-gradient(180deg, transparent 0%, rgba(0, 212, 255, 0.05) 50%, transparent 100%)',
-          pointerEvents: 'none',
           animation: 'scan-line 3s linear infinite',
         }}
       />
 
       {/* 헤더 */}
       <div
-        className={lineClass(1)}
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '8px',
-          fontFamily: MONO,
-          fontSize: '9px',
-          letterSpacing: '0.14em',
-        }}
+        className={`${lineClass(1)} flex justify-between items-center mb-2 font-mono-code text-[9px] tracking-[0.14em]`}
       >
-        <span style={{ color: 'rgba(0, 212, 255, 0.55)' }}>● README.md</span>
-        <span style={{ color: 'rgba(0, 255, 157, 0.7)' }}>CONNECTED</span>
+        <span className="text-cyan-neon/55">● README.md</span>
+        <span className="text-green-neon/70">CONNECTED</span>
       </div>
 
       {/* 본문 */}
-      <div
-        style={{
-          fontFamily: MONO,
-          fontSize: '11px',
-          lineHeight: 1.85,
-          color: '#c8d8ff',
-        }}
-      >
+      <div className="font-mono-code text-[11px] leading-[1.85] text-space-text">
         {/* 라인 1: 명령어 */}
         <div className={lineClass(1)}>
-          <span style={{ color: '#00ff9d' }}>~/{user.login}</span>
-          <span style={{ color: 'rgba(200, 216, 255, 0.4)' }}> $ </span>
-          <span style={{ color: 'rgba(200, 216, 255, 0.7)' }}>cat README.md</span>
+          <span className="text-green-neon">~/{user.login}</span>
+          <span className="text-space-text/40"> $ </span>
+          <span className="text-space-text/70">cat README.md</span>
         </div>
 
         {/* 라인 2: ## Profile */}
-        <div className={lineClass(2)} style={{ marginTop: '6px' }}>
-          <span style={{ color: '#ff6b9d', fontWeight: 500 }}>## </span>
-          <span style={{ fontFamily: SANS, color: '#ffffff', fontWeight: 700 }}>Profile</span>
+        <div className={`${lineClass(2)} mt-1.5`}>
+          <span className="text-[#ff6b9d] font-medium">## </span>
+          <span className="font-sans text-white font-bold">Profile</span>
         </div>
 
         {/* 라인 3: 프로필 내용 */}
         <div className={lineClass(3)}>
           {user.company && (
             <div>
-              <span style={{ color: '#00d4ff' }}>- </span>
-              <span
-                style={{
-                  display: 'inline-block',
-                  minWidth: '80px',
-                  color: 'rgba(90, 122, 170, 0.85)',
-                }}
-              >
+              <span className="text-cyan-neon">- </span>
+              <span className="inline-block min-w-[80px] text-space-muted/85">
                 Company:
               </span>
-              <span style={{ fontFamily: SANS, color: '#c8d8ff' }}>{user.company}</span>
+              <span className="font-sans text-space-text">{user.company}</span>
             </div>
           )}
           {user.location && (
             <div>
-              <span style={{ color: '#00d4ff' }}>- </span>
-              <span
-                style={{
-                  display: 'inline-block',
-                  minWidth: '80px',
-                  color: 'rgba(90, 122, 170, 0.85)',
-                }}
-              >
+              <span className="text-cyan-neon">- </span>
+              <span className="inline-block min-w-[80px] text-space-muted/85">
                 Location:
               </span>
-              <span style={{ fontFamily: SANS, color: '#c8d8ff' }}>{user.location}</span>
+              <span className="font-sans text-space-text">{user.location}</span>
             </div>
           )}
           {user.blog && (
             <div>
-              <span style={{ color: '#00d4ff' }}>- </span>
-              <span
-                style={{
-                  display: 'inline-block',
-                  minWidth: '80px',
-                  color: 'rgba(90, 122, 170, 0.85)',
-                }}
-              >
+              <span className="text-cyan-neon">- </span>
+              <span className="inline-block min-w-[80px] text-space-muted/85">
                 Blog:
               </span>
-              <span style={{ color: '#00ff9d' }}>{user.blog}</span>
+              <span className="text-green-neon">{user.blog}</span>
             </div>
           )}
         </div>
 
         {/* 라인 4: Tech Stack */}
-        <div className={lineClass(4)} style={{ marginTop: '7px' }}>
+        <div className={`${lineClass(4)} mt-[7px]`}>
           <div>
-            <span style={{ color: '#ff6b9d', fontWeight: 500 }}>## </span>
-            <span style={{ fontFamily: SANS, color: '#ffffff', fontWeight: 700 }}>Tech Stack</span>
+            <span className="text-[#ff6b9d] font-medium">## </span>
+            <span className="font-sans text-white font-bold">Tech Stack</span>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '3px' }}>
+          <div className="flex flex-wrap gap-1 mt-[3px]">
             {techStack.map((item) => (
               <span
                 key={item.name}
+                className="text-[10px] py-px px-[5px] font-pixel-lg"
                 style={{
-                  fontSize: '10px',
-                  padding: '1px 5px',
                   background: hexToRgba(item.color, 0.1),
                   border: `1px solid ${hexToRgba(item.color, 0.4)}`,
                   color: item.color,
-                  fontFamily: "'Galmuri11', monospace",
                 }}
               >
                 {item.name}
@@ -161,56 +113,23 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
         </div>
 
         {/* 라인 5: 편집 영역 */}
-        <div
-          className={lineClass(5)}
-          style={{
-            marginTop: '8px',
-            paddingTop: '6px',
-            borderTop: '1px dashed rgba(0, 212, 255, 0.15)',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '9px',
-              color: 'rgba(255, 0, 170, 0.55)',
-              letterSpacing: '0.08em',
-              marginBottom: '3px',
-              fontFamily: MONO,
-            }}
-          >
+        <div className={`${lineClass(5)} mt-2 pt-1.5 border-t border-dashed border-t-cyan-neon/15`}>
+          <div className="text-[9px] text-magenta-neon/55 tracking-[0.08em] mb-[3px] font-mono-code">
             // 명령어로 편집 가능
           </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              flexWrap: 'wrap',
-              fontFamily: MONO,
-            }}
-          >
-            <span style={{ color: '#00ff9d' }}>~/{user.login}</span>
-            <span style={{ color: 'rgba(200, 216, 255, 0.4)' }}>$</span>
-            <span style={{ color: 'rgba(200, 216, 255, 0.5)', fontStyle: 'italic' }}>tech </span>
+          <div className="flex items-center gap-[5px] flex-wrap font-mono-code">
+            <span className="text-green-neon">~/{user.login}</span>
+            <span className="text-space-text/40">$</span>
+            <span className="text-space-text/50 italic">tech </span>
             <span
-              style={{
-                display: 'inline-block',
-                width: '7px',
-                height: '13px',
-                background: '#00d4ff',
-                verticalAlign: 'middle',
-                animation: 'term-blink 1s step-end infinite',
-              }}
+              className="inline-block w-[7px] h-[13px] bg-cyan-neon align-middle"
+              style={{ animation: 'term-blink 1s step-end infinite' }}
             />
             <span
+              className="ml-1 py-px px-1 text-magenta-neon text-[9px] font-mono-code"
               style={{
-                marginLeft: '4px',
-                padding: '1px 4px',
                 background: 'rgba(255, 0, 170, 0.08)',
                 border: '0.5px dashed rgba(255, 0, 170, 0.4)',
-                color: '#ff00aa',
-                fontSize: '9px',
-                fontFamily: MONO,
               }}
             >
               add|remove|help

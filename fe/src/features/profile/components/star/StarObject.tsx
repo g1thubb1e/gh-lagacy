@@ -117,17 +117,7 @@ export default function StarObject({
         <group position={[0, 1.6, 0]}>
           <Html center style={{ pointerEvents: 'none' }}>
             <div
-              style={{
-                background: 'rgba(5, 8, 20, 0.82)',
-                border: '1px solid #ffd70066',
-                borderRadius: '8px',
-                padding: '6px 12px',
-                color: '#ffd700',
-                fontFamily: "'Space Mono', monospace",
-                fontSize: '11px',
-                whiteSpace: 'nowrap',
-                backdropFilter: 'blur(8px)',
-              }}
+              className="bg-[rgba(5,8,20,0.82)] border border-[#ffd70066] rounded-lg py-1.5 px-3 text-[#ffd700] font-mono-sm text-[11px] whitespace-nowrap backdrop-blur"
             >
               ⭐ {repo.stars.toLocaleString()} &nbsp;·&nbsp; {repo.name}
             </div>
@@ -143,33 +133,10 @@ export default function StarObject({
               onPointerUp={(e) => e.stopPropagation()}
               onClick={(e) => e.stopPropagation()}
               onWheel={(e) => e.stopPropagation()}
-              style={{
-                background: 'rgba(5, 8, 20, 0.92)',
-                border: '1px solid #ffd700aa',
-                borderRadius: '12px',
-                padding: '14px 18px',
-                color: '#e0e8ff',
-                fontFamily: "'Space Mono', monospace",
-                fontSize: '12px',
-                backdropFilter: 'blur(12px)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                width: '220px',
-                boxSizing: 'border-box',
-              }}
+              className="bg-[rgba(5,8,20,0.92)] border border-[#ffd700aa] rounded-xl py-3.5 px-[18px] text-[#e0e8ff] font-mono-sm text-[12px] backdrop-blur-md flex flex-col gap-2 w-[220px] box-border"
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                <span
-                  style={{
-                    color: '#ffd700',
-                    fontWeight: 700,
-                    fontSize: '13px',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-[#ffd700] font-bold text-[13px] whitespace-nowrap overflow-hidden text-ellipsis">
                   {repo.name}
                 </span>
                 <button
@@ -178,22 +145,13 @@ export default function StarObject({
                     e.stopPropagation();
                     setClicked(false);
                   }}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#888',
-                    cursor: 'pointer',
-                    fontSize: '18px',
-                    lineHeight: 1,
-                    padding: 0,
-                    flexShrink: 0,
-                  }}
+                  className="bg-transparent border-0 text-[#888] cursor-pointer text-[18px] leading-none p-0 shrink-0"
                 >
                   ×
                 </button>
               </div>
 
-              <div style={{ color: '#a0b4e0', fontSize: '11px' }}>
+              <div className="text-[#a0b4e0] text-[11px]">
                 ⭐ {repo.stars.toLocaleString()} stars &nbsp;·&nbsp; {repo.language}
               </div>
 
@@ -202,19 +160,7 @@ export default function StarObject({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                style={{
-                  display: 'block',
-                  background: '#ffd700',
-                  color: '#000',
-                  textAlign: 'center',
-                  padding: '8px 12px',
-                  borderRadius: '6px',
-                  fontWeight: 700,
-                  fontSize: '11px',
-                  textDecoration: 'none',
-                  marginTop: '2px',
-                  cursor: 'pointer',
-                }}
+                className="block bg-[#ffd700] text-black text-center py-2 px-3 rounded-md font-bold text-[11px] no-underline mt-0.5 cursor-pointer"
               >
                 GitHub에서 보기 →
               </a>

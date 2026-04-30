@@ -96,10 +96,9 @@ export default function ProfileLoadingOverlay({ onFadeStart, onFinished }: Profi
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-700 ease-in-out ${
+      className={`fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-700 ease-in-out bg-space-bg ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{ background: '#060810' }}
     >
       <TerminalFrame
         headerLeft={

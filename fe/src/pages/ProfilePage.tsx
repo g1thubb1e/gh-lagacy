@@ -82,7 +82,7 @@ export default function ProfilePage() {
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={MOCK_USER_PROFILE} isMoving={isMoving} />
-        {/* {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />} */}
+        {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />}
       </div>
 
       {/* 우상단 — CameraCard (KeyHints 포함) */}
@@ -122,9 +122,6 @@ export default function ProfilePage() {
         <directionalLight position={[-5, 8, -5]} intensity={0.5} color="#a0c4ff" />
         <hemisphereLight args={['#4477ff', '#1a1a2e', 0.4]} />
         <Suspense fallback={null}>
-          {/* zoomStarted와 상관없이 항상 마운트하여 배경을 미리 렌더링(GPU 예열)합니다. */}
-          {/* {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />} */}
-
           <group>
             <Airboard neonStyle="cyan-only" />
 

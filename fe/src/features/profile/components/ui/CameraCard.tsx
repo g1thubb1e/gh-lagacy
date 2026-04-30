@@ -6,9 +6,6 @@ interface CameraCardProps {
   onToggle: () => void;
 }
 
-const PIXEL = "'Galmuri9', monospace";
-const PIXEL_LG = "'Galmuri11', monospace";
-
 export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -20,60 +17,33 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
 
   return (
     <div
+      className="w-[240px] p-[3px] bg-[#1a2744] relative"
       style={{
-        width: '240px',
-        padding: '3px',
-        background: '#1a2744',
-        position: 'relative',
         boxShadow: '0 0 0 2px #0a0e1f, 0 0 0 3px #ffd700, 0 0 0 5px #0a0e1f, 0 0 16px rgba(255, 215, 0, 0.2)',
       }}
     >
       {/* 상단 광택 라인 */}
       <div
+        className="absolute inset-x-0 top-0 h-[3px]"
         style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '3px',
           background: 'linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 100%)',
         }}
       />
 
       {/* 내부 */}
-      <div style={{ padding: '6px 8px' }}>
+      <div className="px-2 py-1.5">
         {/* 헤더 */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '5px',
-          }}
-        >
+        <div className="flex justify-between items-center mb-[5px]">
           <span
-            style={{
-              fontFamily: PIXEL,
-              fontSize: '9px',
-              color: '#ffd700',
-              letterSpacing: '0.12em',
-              textShadow: '1px 1px 0 #0a0e1f',
-            }}
+            className="font-pixel text-[9px] text-[#ffd700] tracking-[0.12em]"
+            style={{ textShadow: '1px 1px 0 #0a0e1f' }}
           >
             ▶ CAMERA
           </span>
         </div>
 
         {/* 세그먼트 토글 */}
-        <div
-          style={{
-            display: 'flex',
-            gap: '3px',
-            padding: '3px',
-            background: '#0a0e1f',
-            border: '1px solid #1a2744',
-          }}
-        >
+        <div className="flex gap-[3px] p-[3px] bg-[#0a0e1f] border border-[#1a2744]">
           {(
             [
               { label: '전체', mode: 'overhead' as const },
@@ -87,19 +57,11 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
                 onClick={() => {
                   if (!active) onToggle();
                 }}
-                style={{
-                  flex: 1,
-                  padding: '4px 0',
-                  textAlign: 'center',
-                  border: '1px solid #0a0e1f',
-                  cursor: active ? 'default' : 'pointer',
-                  fontFamily: PIXEL_LG,
-                  fontWeight: 700,
-                  fontSize: '9px',
-                  background: active ? '#ffd700' : '#2d3a5c',
-                  color: active ? '#0a0e1f' : 'rgba(255, 255, 255, 0.5)',
-                  outline: 'none',
-                }}
+                className={`flex-1 py-1 text-center border border-[#0a0e1f] font-pixel-lg font-bold text-[9px] outline-none ${
+                  active
+                    ? 'bg-[#ffd700] text-[#0a0e1f] cursor-default'
+                    : 'bg-[#2d3a5c] text-white/50 cursor-pointer'
+                }`}
               >
                 {label}
               </button>

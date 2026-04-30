@@ -1,3 +1,4 @@
+import './PlayerCard.css';
 import type { UserProfile } from '../../types/profileMockData';
 
 interface PlayerCardProps {
@@ -7,136 +8,67 @@ interface PlayerCardProps {
 
 const GAUGE_MAX = 3000;
 
-const PIXEL_FONT = "'Galmuri9', monospace";
-
 export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
   const ratio = Math.min(100, (user.thisYearContributions / GAUGE_MAX) * 100);
   const initials = user.login.slice(0, 2).toUpperCase();
 
   return (
     <div
+      className="w-[368px] m-1.5 p-[3px] bg-[#1a2744] relative"
       style={{
-        width: '368px',
-        margin: '6px',
-        padding: '3px',
-        background: '#1a2744',
-        position: 'relative',
         boxShadow: '0 0 0 2px #0a0e1f, 0 0 0 4px #00d4ff, 0 0 0 6px #0a0e1f, 0 0 24px rgba(0, 212, 255, 0.3)',
       }}
     >
       {/* 상단 광택 라인 */}
       <div
+        className="absolute inset-x-0 top-0 h-[3px]"
         style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '3px',
           background: 'linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 100%)',
         }}
       />
 
       {/* 메인 영역 */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'stretch',
-          gap: '8px',
-          padding: '5px',
-        }}
-      >
+      <div className="flex items-stretch gap-2 p-[5px]">
         {/* 아바타 */}
         <div
+          className="size-15 shrink-0 bg-[#2d3a5c] border-2 border-cyan-neon flex items-center justify-center overflow-hidden"
           style={{
-            width: '60px',
-            height: '60px',
-            flexShrink: 0,
-            background: '#2d3a5c',
-            border: '2px solid #00d4ff',
             boxShadow: 'inset 0 0 0 1px #0a0e1f, 0 0 10px rgba(0, 212, 255, 0.4)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
           }}
         >
           {user.avatarUrl ? (
             <img
               src={user.avatarUrl}
               alt={user.login}
-              style={{
-                imageRendering: 'pixelated',
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
+              className="w-full h-full object-cover [image-rendering:pixelated]"
             />
           ) : (
-            <span
-              style={{
-                fontFamily: PIXEL_FONT,
-                fontWeight: 'bold',
-                fontSize: '18px',
-                color: '#00d4ff',
-              }}
-            >
+            <span className="font-pixel font-bold text-[18px] text-cyan-neon">
               {initials}
             </span>
           )}
         </div>
 
         {/* 우측 정보 영역 */}
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: '4px',
-          }}
-        >
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
           {/* 이름 + since + 상태 도트 */}
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+          <div className="flex items-baseline gap-1.5">
             <span
-              style={{
-                fontFamily: PIXEL_FONT,
-                fontWeight: 'bold',
-                fontSize: '16px',
-                color: '#ffffff',
-                textShadow: '1.5px 1.5px 0 #0a0e1f',
-                lineHeight: 1,
-              }}
+              className="font-pixel font-bold text-[16px] text-white leading-none"
+              style={{ textShadow: '1.5px 1.5px 0 #0a0e1f' }}
             >
               {user.login}
             </span>
-            <span
-              style={{
-                fontFamily: PIXEL_FONT,
-                fontSize: '11px',
-                color: 'rgba(0, 212, 255, 0.4)',
-              }}
-            >
+            <span className="font-pixel text-[11px] text-cyan-neon/40">
               ·
             </span>
-            <span
-              style={{
-                fontFamily: PIXEL_FONT,
-                fontWeight: 'bold',
-                fontSize: '12px',
-                color: '#00d4ff',
-                lineHeight: 1,
-              }}
-            >
+            <span className="font-pixel font-bold text-[12px] text-cyan-neon leading-none">
               {user.activeSince}
             </span>
             {/* 상태 도트 */}
             <div
+              className="ml-auto w-[7px] h-[7px] rounded-full"
               style={{
-                marginLeft: 'auto',
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
                 background: isMoving ? '#ffd700' : '#00ff9d',
                 boxShadow: isMoving ? '0 0 5px #ffd700' : '0 0 5px #00ff9d',
                 animation: isMoving ? 'pulse-soft 1s infinite' : 'none',
@@ -145,81 +77,40 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
           </div>
 
           {/* 역할 라벨 */}
-          <div
-            style={{
-              fontFamily: PIXEL_FONT,
-              fontSize: '10px',
-              color: '#ffd700',
-              letterSpacing: '0.06em',
-            }}
-          >
+          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">
             {user.bio}
           </div>
 
           {/* 게이지 영역 */}
           <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                marginBottom: '3px',
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: PIXEL_FONT,
-                  fontWeight: 'bold',
-                  fontSize: '9px',
-                  color: '#ff6b9d',
-                  letterSpacing: '0.06em',
-                }}
-              >
+            <div className="flex justify-between items-baseline mb-[3px]">
+              <span className="font-pixel font-bold text-[9px] text-[#ff6b9d] tracking-[0.06em]">
                 commits
               </span>
-              <span
-                style={{
-                  fontFamily: PIXEL_FONT,
-                  fontWeight: 'bold',
-                  fontSize: '11px',
-                  color: '#ffffff',
-                }}
-              >
+              <span className="font-pixel font-bold text-[11px] text-white">
                 {user.thisYearContributions.toLocaleString()}
               </span>
             </div>
             {/* 게이지 바 */}
             <div
-              style={{
-                height: '9px',
-                background: '#0a0e1f',
-                border: '1.5px solid #1a2744',
-                position: 'relative',
-                overflow: 'hidden',
-                boxShadow: 'inset 0 1px 0 rgba(0, 0, 0, 0.4)',
-              }}
+              className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden"
+              style={{ boxShadow: 'inset 0 1px 0 rgba(0, 0, 0, 0.4)' }}
             >
               {/* 채워진 부분 */}
               <div
+                className="h-full bg-[length:200%_100%]"
                 style={{
                   width: `${ratio}%`,
-                  height: '100%',
                   background: 'linear-gradient(90deg, #ff3366 0%, #ff6b9d 50%, #ff3366 100%)',
-                  backgroundSize: '200% 100%',
                   animation: 'gauge-shimmer 2s linear infinite',
                   boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.3)',
                 }}
               />
               {/* 광택 오버레이 */}
               <div
+                className="absolute inset-x-0 top-0 h-1/2 pointer-events-none"
                 style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: '50%',
                   background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%)',
-                  pointerEvents: 'none',
                 }}
               />
             </div>
