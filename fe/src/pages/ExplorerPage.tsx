@@ -10,6 +10,7 @@ export default function ExplorerPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [hasSearched, setHasSearched] = useState(false)
   const [sceneVisible, setSceneVisible] = useState(false)
+  const [isWarping, setIsWarping] = useState(false)
   const [isReturning, setIsReturning] = useState(false)
   const [selectedPart, setSelectedPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
 
@@ -19,6 +20,7 @@ export default function ExplorerPage() {
     setSearchQuery(query)
     setHasSearched(true)
     setSceneVisible(false)
+    setIsWarping(true)
   }
 
   // It's search mode if the user hasn't searched yet, or if we are currently loading the results
@@ -30,7 +32,10 @@ export default function ExplorerPage() {
         onSearch={handleSearch}
         isSearching={loading}
         searchComplete={searchComplete}
-        onReveal={() => setSceneVisible(true)}
+        onReveal={() => {
+          setSceneVisible(true);
+          setIsWarping(false);
+        }}
         isReturning={isReturning}
         onReturnComplete={() => {
           setSceneVisible(false);
@@ -46,6 +51,7 @@ export default function ExplorerPage() {
         repos={repos} 
         isSearchMode={!sceneVisible} 
         isSceneVisible={sceneVisible}
+        isWarping={isWarping}
         selectedPart={selectedPart}
         onSelectPart={setSelectedPart}
       />

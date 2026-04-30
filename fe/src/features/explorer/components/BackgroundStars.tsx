@@ -5,9 +5,99 @@ import * as THREE from 'three'
 
 interface BackgroundStarsProps {
   count: number
+  isWarping?: boolean
 }
 
-export function BackgroundStars({ count }: BackgroundStarsProps) {
+// Sub-component for the Warp effect
+function WarpStars({ active }: { active: boolean }) {
+  const count = 400;
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const intensity = useRef(0);
+  
+  const { geometry, material, initialPositions } = useMemo(() => {
+    // Extremely thin cylinder
+    const geo = new THREE.CylinderGeometry(0.004, 0.004, 1, 4);
+    geo.rotateX(Math.PI / 2); // align with Z axis
+    
+    // Very subtle, soft blueish material
+    const mat = new THREE.MeshBasicMaterial({ 
+      color: new THREE.Color(0.5, 0.6, 0.8),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      fog: false
+    });
+    
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      // spread widely around the camera
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 2 + Math.random() * 40; 
+      
+      // Local space relative to camera: camera is at (0,0,0) looking down -Z
+      positions[i * 3] = Math.cos(angle) * radius; // x
+      positions[i * 3 + 1] = Math.sin(angle) * radius; // y
+      positions[i * 3 + 2] = -(Math.random() * 150 + 20); // z (from -20 to -170)
+    }
+    
+    return { geometry: geo, material: mat, initialPositions: positions };
+  }, []);
+  
+  useFrame(({ camera }, delta) => {
+    const target = active ? 1 : 0;
+    intensity.current = THREE.MathUtils.lerp(intensity.current, target, delta * 2);
+    
+    if (material) {
+      material.opacity = intensity.current * 0.3; 
+    }
+    
+    if (meshRef.current) {
+      // Lock the entire instanced mesh to the camera's position and rotation
+      meshRef.current.position.copy(camera.position);
+      meshRef.current.quaternion.copy(camera.quaternion);
+
+      if (intensity.current > 0.01) {
+        const dummy = new THREE.Object3D();
+        const speed = 90 * intensity.current; 
+        
+        for (let i = 0; i < count; i++) {
+          const x = initialPositions[i * 3];
+          const y = initialPositions[i * 3 + 1];
+          let z = initialPositions[i * 3 + 2];
+          
+          // Move towards camera (+Z direction in local space)
+          z += speed * delta;
+          
+          // Reset when it passes behind the camera (z > 5)
+          if (z > 5) {
+            z = -(100 + Math.random() * 50);
+          }
+          
+          initialPositions[i * 3 + 2] = z;
+          
+          dummy.position.set(x, y, z);
+          
+          const stretch = 1 + intensity.current * 15; 
+          dummy.scale.set(1, 1, stretch);
+          
+          dummy.updateMatrix();
+          meshRef.current.setMatrixAt(i, dummy.matrix);
+        }
+        meshRef.current.instanceMatrix.needsUpdate = true;
+      }
+    }
+  });
+
+  return (
+    <instancedMesh 
+      ref={meshRef} 
+      args={[geometry, material, count]} 
+      frustumCulled={false}
+    />
+  );
+}
+
+export function BackgroundStars({ count, isWarping = false }: BackgroundStarsProps) {
   const pointsRef = useRef<THREE.Points>(null)
   
   const [positions, colors] = useMemo(() => {
@@ -46,25 +136,28 @@ export function BackgroundStars({ count }: BackgroundStarsProps) {
   })
 
   return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
+    <>
+      <points ref={pointsRef}>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[positions, 3]}
+          />
+          <bufferAttribute
+            attach="attributes-color"
+            args={[colors, 3]}
+          />
+        </bufferGeometry>
+        <pointsMaterial 
+          size={0.15} 
+          vertexColors 
+          transparent 
+          opacity={0.9} 
+          sizeAttenuation={true} 
+          fog={false}
         />
-        <bufferAttribute
-          attach="attributes-color"
-          args={[colors, 3]}
-        />
-      </bufferGeometry>
-      <pointsMaterial 
-        size={0.15} 
-        vertexColors 
-        transparent 
-        opacity={0.9} 
-        sizeAttenuation={true} 
-        fog={false}
-      />
-    </points>
+      </points>
+      <WarpStars active={isWarping} />
+    </>
   )
 }

@@ -83,6 +83,7 @@ export interface GithubSpaceSceneProps {
   repos: RepoData[];
   isSearchMode?: boolean;
   isSceneVisible?: boolean;
+  isWarping?: boolean;
   selectedPart?: SelectedPart;
   onSelectPart?: (part: SelectedPart) => void;
 }
@@ -104,12 +105,12 @@ const DistantSun = forwardRef<THREE.Mesh, any>((_, ref) => {
     <mesh ref={ref} position={[-100, 40, 100]}>
       <sphereGeometry args={[1, 10, 10]} />
       {/* emissive 속성을 가진 StandardMaterial로 변경하여 Bloom 효과를 잘 받도록 함 */}
-      <meshStandardMaterial emissive="#ff8855" emissiveIntensity={30} color="black" toneMapped={false} />
+      <meshStandardMaterial emissive="#ff8855" emissiveIntensity={50} color="black" toneMapped={false} />
     </mesh>
   )
 })
 
-export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible = false, selectedPart = null, onSelectPart }: GithubSpaceSceneProps) {
+export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart }: GithubSpaceSceneProps) {
   const [zoomTarget, setZoomTarget] = useState<THREE.Vector3 | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -161,7 +162,7 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
           <SceneFog isSearchMode={isSearchMode} />
           <SceneControls target={zoomTarget} selectedPart={selectedPart} />
 
-          <BackgroundStars count={starCount} />
+          <BackgroundStars count={starCount} isWarping={isWarping} />
           <DistantSun />
 
           {repos.map((repo, idx) => (
