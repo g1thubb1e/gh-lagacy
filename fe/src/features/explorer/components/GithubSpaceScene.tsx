@@ -138,28 +138,17 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
   }
 
   return (
-<<<<<<< HEAD
     <div ref={containerRef} className="w-full h-full relative bg-[#16171b] overflow-hidden">
-=======
-    <div ref={containerRef} className="w-full h-full relative" style={{ backgroundColor: '#0a0b14' }}>
->>>>>>> dba17fc (refactor: 리팩터링)
 
       {/* 2D UI Layer */}
       <div className="absolute inset-0 z-[1] pointer-events-none">
       </div>
 
-<<<<<<< HEAD
       <Canvas
         className="absolute inset-0 z-[2] pointer-events-auto"
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}
-=======
-      <Canvas 
-        camera={{ position: CAMERA_INITIAL_POS, fov: 45 }}
-        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-        dpr={[1, 2]} // limit pixel ratio for performance
->>>>>>> dba17fc (refactor: 리팩터링)
       >
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />

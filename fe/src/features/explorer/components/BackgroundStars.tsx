@@ -23,6 +23,7 @@ interface BackgroundStarsProps {
 function WarpStars({ active }: { active: boolean }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const intensity = useRef(0);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
   
   const { geometry, material, initialPositions } = useMemo(() => {
     // Extremely thin cylinder
@@ -67,7 +68,6 @@ function WarpStars({ active }: { active: boolean }) {
       meshRef.current.quaternion.copy(camera.quaternion);
 
       if (intensity.current > 0.01) {
-        const dummy = new THREE.Object3D();
         const speed = WARP_SPEED_MULTIPLIER * intensity.current; 
         
         for (let i = 0; i < WARP_STAR_COUNT; i++) {

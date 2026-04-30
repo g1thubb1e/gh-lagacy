@@ -8,17 +8,17 @@ import { SaturnRing } from './SaturnRingProps'
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
 
 import { LANGUAGE_COLORS } from '../constants/colors';
-import { 
-  PLANET_BASE_SCALE, 
-  PLANET_POPULARITY_DIVIDER, 
-  PR_BELT_RADIUS, 
-  PR_ASTEROIDS_MIN, 
-  PR_ASTEROIDS_MAX, 
-  PR_DIVIDER, 
-  ISSUE_BELT_RADIUS, 
-  ISSUE_ASTEROIDS_MIN, 
-  ISSUE_ASTEROIDS_MAX, 
-  ISSUE_DIVIDER 
+import {
+  PLANET_BASE_SCALE,
+  PLANET_POPULARITY_DIVIDER,
+  PR_BELT_RADIUS,
+  PR_ASTEROIDS_MIN,
+  PR_ASTEROIDS_MAX,
+  PR_DIVIDER,
+  ISSUE_BELT_RADIUS,
+  ISSUE_ASTEROIDS_MIN,
+  ISSUE_ASTEROIDS_MAX,
+  ISSUE_DIVIDER
 } from '../constants/scene';
 
 
@@ -31,11 +31,16 @@ interface RepoPlanetProps {
 
 function RingSystem({ isVisible, children }: { isVisible: boolean, children: React.ReactNode }) {
   const groupRef = useRef<THREE.Group>(null)
+  const targetVec = useMemo(() => new THREE.Vector3(), [])
 
   useFrame((_, delta) => {
     if (groupRef.current) {
       const targetScale = isVisible ? 1 : 0.001
-      groupRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), delta * 5)
+      // Early out: stop updating matrix when scale is already at target
+      if (Math.abs(groupRef.current.scale.x - targetScale) > 0.005) {
+        targetVec.set(targetScale, targetScale, targetScale)
+        groupRef.current.scale.lerp(targetVec, delta * 5)
+      }
     }
   })
 
@@ -107,6 +112,18 @@ function IssueAsteroids({ count, radius }: { count: number; radius: number }) {
   }, [scene])
 
   useEffect(() => {
+    return () => {
+      if (material) {
+        if (Array.isArray(material)) {
+          material.forEach(m => m.dispose())
+        } else {
+          material.dispose()
+        }
+      }
+    }
+  }, [material])
+
+  useEffect(() => {
     if (!meshRef.current || !geometry) return
 
     const dummy = new THREE.Object3D()
@@ -154,42 +171,49 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
   }
 
   const { scene: planetScene } = useGLTF('/models/purple_planet.glb')
-  const clonedPlanetScene = useMemo(() => planetScene.clone(), [planetScene]);
 
-  // Set emissive settings for HDR Bloom and handle memory cleanup
-  useEffect(() => {
-    const materialsToDispose: THREE.Material[] = [];
-    if (clonedPlanetScene) {
-      clonedPlanetScene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          if (obj.material) {
-            const mat = obj.material.clone() as THREE.MeshStandardMaterial;
-            
-            // Only boost emissive slightly if it already has one, don't force it on everything
-            if (mat.emissive && mat.emissive.getHex() !== 0) {
-              mat.emissiveIntensity = 1.5;
-            }
+  const clonedPlanetScene = useMemo(() => {
+    const clone = planetScene.clone();
+    clone.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.material) {
+        const mat = obj.material.clone() as THREE.MeshStandardMaterial;
 
-            // Apply language-specific color
-            const langColorHex = repo.language ? LANGUAGE_COLORS[repo.language] : null;
-            if (langColorHex) {
-              const langColor = new THREE.Color(langColorHex);
-              mat.color = langColor;
-              if (mat.emissive && mat.emissive.getHex() !== 0) {
-                mat.emissive = langColor;
-              }
-            }
+        // Only boost emissive slightly if it already has one
+        if (mat.emissive && mat.emissive.getHex() !== 0) {
+          mat.emissiveIntensity = 1.5;
+        }
 
-            obj.material = mat;
-            materialsToDispose.push(mat);
+        // Apply language-specific color
+        const langColorHex = repo.language ? LANGUAGE_COLORS[repo.language] : null;
+        if (langColorHex) {
+          const langColor = new THREE.Color(langColorHex);
+          mat.color = langColor.clone(); // base color takes full brightness
+
+          if (mat.emissive && mat.emissive.getHex() !== 0) {
+            // IMPORTANT: If we set the emissive to a very bright color (like Yellow), 
+            // the emissive intensity (1.5) will cause it to exceed the Bloom threshold (1.2)
+            // across the ENTIRE planet surface. This causes the Bloom pass to blur 
+            // the entire screen, completely freezing the GPU.
+            // Fix: We multiply the emissive color by 0.2 to keep the hue but reduce the luminance.
+            mat.emissive = langColor.clone().multiplyScalar(0.5);
           }
         }
-      });
-    }
+        obj.material = mat;
+      }
+    });
+    return clone;
+  }, [planetScene, repo.language]);
+
+  // Clean up cloned materials on unmount
+  useEffect(() => {
     return () => {
-      materialsToDispose.forEach(mat => mat.dispose());
+      clonedPlanetScene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material) {
+          obj.material.dispose();
+        }
+      });
     };
-  }, [clonedPlanetScene, repo.language]);
+  }, [clonedPlanetScene]);
 
   const totalPopularity = repo.stargazers_count + repo.forks_count
   const planetScale = PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER)
@@ -226,7 +250,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
           <group onClick={(e) => { e.stopPropagation(); handlePartClick('prs'); }}>
             <PlanetAsteroidBelt count={asteroidCount} radius={beltRadius} />
           </group>
-          
+
           <group onClick={(e) => { e.stopPropagation(); handlePartClick('commits'); }}>
             <SaturnRing planetScale={planetScale} commitsCount={repo.commits_count} />
           </group>
