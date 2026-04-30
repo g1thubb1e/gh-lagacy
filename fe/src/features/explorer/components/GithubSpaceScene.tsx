@@ -14,7 +14,7 @@ function Loader() {
   useProgress()
   return (
     <Html center>
-      <div className="loader-container" style={{ background: 'transparent', color: 'white' }}>
+      <div className="loader-container bg-transparent text-white">
 
       </div>
     </Html>
@@ -136,14 +136,14 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
   }
 
   return (
-    <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative', backgroundColor: '#16171b', overflow: 'hidden' }}>
+    <div ref={containerRef} className="w-full h-full relative bg-[#16171b] overflow-hidden">
 
       {/* 2D UI Layer */}
-      <div style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none' }}>
+      <div className="absolute inset-0 z-[1] pointer-events-none">
       </div>
 
       <Canvas
-        style={{ position: 'absolute', inset: 0, zIndex: 2, pointerEvents: 'auto' }}
+        className="absolute inset-0 z-[2] pointer-events-auto"
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}

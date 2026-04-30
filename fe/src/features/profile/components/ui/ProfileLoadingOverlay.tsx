@@ -104,10 +104,9 @@ export default function ProfileLoadingOverlay({ onFadeStart, onFinished }: Profi
         headerLeft={
           <>
             <span
-              className="w-[5px] h-[5px] rounded-full bg-cyan-neon"
+              className="w-[5px] h-[5px] rounded-full bg-cyan-neon animate-login-blink-fast"
               style={{
                 boxShadow: '0 0 8px var(--color-cyan-neon)',
-                animation: 'var(--animate-login-blink-fast)',
               }}
             />
             <span>INITIALIZING_SESSION</span>

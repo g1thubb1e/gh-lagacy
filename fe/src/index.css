@@ -68,31 +68,7 @@
       opacity: 0;
     }
   }
-  @keyframes login-sweep {
-    0% {
-      transform: translateY(0);
-    }
-    100% {
-      transform: translateY(100vh);
-    }
-  }
-  @keyframes login-flash {
-    0% {
-      opacity: 0;
-    }
-    10% {
-      opacity: 1;
-    }
-    20% {
-      opacity: 0.3;
-    }
-    30% {
-      opacity: 0.9;
-    }
-    100% {
-      opacity: 0;
-    }
-  }
+
 }
 
 /* ==========================================================================

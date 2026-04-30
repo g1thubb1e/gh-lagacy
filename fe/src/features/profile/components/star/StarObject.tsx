@@ -115,7 +115,7 @@ export default function StarObject({
 
       {hovered && !clicked && (
         <group position={[0, 1.6, 0]}>
-          <Html center style={{ pointerEvents: 'none' }}>
+          <Html center className="pointer-events-none">
             <div
               className="bg-[rgba(5,8,20,0.82)] border border-[#ffd70066] rounded-lg py-1.5 px-3 text-[#ffd700] font-mono-sm text-[11px] whitespace-nowrap backdrop-blur"
             >
@@ -127,7 +127,7 @@ export default function StarObject({
 
       {clicked && (
         <group position={[0, 2.0, 0]}>
-          <Html center style={{ pointerEvents: 'auto' }}>
+          <Html center className="pointer-events-auto">
             <div
               onPointerDown={(e) => e.stopPropagation()}
               onPointerUp={(e) => e.stopPropagation()}

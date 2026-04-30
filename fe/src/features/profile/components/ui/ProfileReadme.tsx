@@ -20,11 +20,7 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
 
   return (
     <div
-      className={`${containerClass} relative w-[380px] border border-cyan-neon/40 px-3.5 py-3 overflow-hidden`}
-      style={{
-        background: 'rgba(5, 8, 20, 0.95)',
-        boxShadow: '0 4px 16px rgba(0, 212, 255, 0.15)',
-      }}
+      className={`${containerClass} relative w-[380px] border border-cyan-neon/40 px-3.5 py-3 overflow-hidden bg-[rgba(5,8,20,0.95)] shadow-[0_4px_16px_rgba(0,212,255,0.15)]`}
     >
       {/* 스캔라인 오버레이 */}
       <div
@@ -122,15 +118,10 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
             <span className="text-space-text/40">$</span>
             <span className="text-space-text/50 italic">tech </span>
             <span
-              className="inline-block w-[7px] h-[13px] bg-cyan-neon align-middle"
-              style={{ animation: 'term-blink 1s step-end infinite' }}
+              className="inline-block w-[7px] h-[13px] bg-cyan-neon align-middle animate-[term-blink_1s_step-end_infinite]"
             />
             <span
-              className="ml-1 py-px px-1 text-magenta-neon text-[9px] font-mono-code"
-              style={{
-                background: 'rgba(255, 0, 170, 0.08)',
-                border: '0.5px dashed rgba(255, 0, 170, 0.4)',
-              }}
+              className="ml-1 py-px px-1 text-magenta-neon text-[9px] font-mono-code bg-[rgba(255,0,170,0.08)] border-[0.5px] border-dashed border-[rgba(255,0,170,0.4)]"
             >
               add|remove|help
             </span>

@@ -60,12 +60,12 @@ export default function LoginPage() {
       <div className="relative z-[9] w-full h-full flex flex-col items-center justify-center">
         {/* 로고 */}
         <div
-          className="flex items-center gap-2.5 mt-[50px] mb-[22px] font-display text-[50px] font-bold text-white tracking-[0.06em]"
+          className="flex items-center gap-2.5 mt-[10px] mb-[20px] font-display text-[50px] font-bold text-white tracking-[0.06em]"
           style={{
             textShadow: '0 0 30px rgba(0,212,255,0.5), 0 0 60px rgba(0,212,255,0.2)',
           }}
         >
-          <span className="text-[50px] inline-block font-sans" style={{ animation: 'var(--animate-login-orbit)' }}>
+          <span className="text-[50px] inline-block font-sans animate-login-orbit">
             🛰
           </span>
           GitHubble

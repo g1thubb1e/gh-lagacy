@@ -54,8 +54,7 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
           {/* 이름 + since + 상태 도트 */}
           <div className="flex items-baseline gap-1.5">
             <span
-              className="font-pixel font-bold text-[16px] text-white leading-none"
-              style={{ textShadow: '1.5px 1.5px 0 #0a0e1f' }}
+              className="font-pixel font-bold text-[16px] text-white leading-none text-shadow-[1.5px_1.5px_0_#0a0e1f]"
             >
               {user.login}
             </span>
@@ -93,8 +92,7 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
             </div>
             {/* 게이지 바 */}
             <div
-              className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden"
-              style={{ boxShadow: 'inset 0 1px 0 rgba(0, 0, 0, 0.4)' }}
+              className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden shadow-[inset_0_1px_0_rgba(0,0,0,0.4)]"
             >
               {/* 채워진 부분 */}
               <div

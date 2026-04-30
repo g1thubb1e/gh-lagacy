@@ -16,10 +16,9 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
       headerLeft={
         <>
           <span
-            className="w-[5px] h-[5px] rounded-full bg-cyan-neon"
+            className="w-[5px] h-[5px] rounded-full bg-cyan-neon animate-login-blink-fast"
             style={{
               boxShadow: '0 0 8px var(--color-cyan-neon)',
-              animation: 'var(--animate-login-blink-fast)',
             }}
           />
           <span>AUTH_MODULE</span>
@@ -43,13 +42,12 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
           relative z-[1] min-h-[88px] mb-7
           font-sans font-semibold text-white leading-[1.22] tracking-[-0.02em]
           text-shadow-[0_0_40px_rgba(255,255,255,0.12)]
-          whitespace-pre-wrap
+          whitespace-pre-wrap text-[clamp(26px,4vw,36px)]
         "
-        style={{ fontSize: 'clamp(26px, 4vw, 36px)' }}
       />
 
       {/* 콘솔 — 높이 락 */}
-      <div className="relative z-[1] mb-6" style={{ minHeight: '148px' }}>
+      <div className="relative z-[1] mb-6 min-h-[148px]">
         <div
           ref={viewPromptRef}
           className="absolute inset-0 flex flex-col opacity-0 pointer-events-none transition-opacity duration-[350ms]"

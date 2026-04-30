@@ -35,8 +35,7 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
         {/* 헤더 */}
         <div className="flex justify-between items-center mb-[5px]">
           <span
-            className="font-pixel text-[9px] text-[#ffd700] tracking-[0.12em]"
-            style={{ textShadow: '1px 1px 0 #0a0e1f' }}
+            className="font-pixel text-[9px] text-[#ffd700] tracking-[0.12em] text-shadow-[1px_1px_0_#0a0e1f]"
           >
             ▶ CAMERA
           </span>

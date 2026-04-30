@@ -30,7 +30,7 @@ export default function LoginBackground({ canvasRef, nebulasRef, scanSweepRef, g
       <div className="fixed inset-0 pointer-events-none z-[5] login-scanlines" />
 
       {/* ── 전체 화면 스캔 오버레이 (추가) ── */}
-      <div ref={scanSweepRef} className="login-sweep fixed inset-0 pointer-events-none z-[20]" />
+      <div ref={scanSweepRef} className="login-sweep fixed inset-x-0 pointer-events-none z-[20]" />
       <div ref={glitchFlashRef} className="login-glitch fixed inset-0 pointer-events-none z-[20]" />
 
       {/* 전역 코너 마크 */}
