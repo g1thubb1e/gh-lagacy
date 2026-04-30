@@ -78,8 +78,8 @@ export function PlanetCard({
   return (
     <div
       className={`fixed z-20 flex flex-col bg-linear-to-br from-[rgba(35,38,71,0.55)] to-[rgba(18,19,42,0.55)] backdrop-blur-md shadow-neumorph-box transition-all duration-500 ease-out overflow-hidden ${isExpanded
-        ? "top-8 left-8 w-[420px] max-h-[85vh] rounded-[24px] p-8 cursor-default overflow-y-auto custom-scrollbar"
-        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[300px] h-[auto] rounded-[20px] p-5 cursor-pointer animate-[card-float_6s_ease-in-out_infinite]"
+        ? "top-8 left-8 w-[420px] max-h-[85vh] rounded-[24px] p-8 cursor-default overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[300px] h-auto rounded-[20px] p-5 cursor-pointer animate-[card-float_6s_ease-in-out_infinite]"
         }`}
       onClick={() => !isExpanded && setIsExpanded(true)}
     >
