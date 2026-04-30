@@ -11,15 +11,10 @@ public class GitHubClientConfig {
 
     @Bean
     public WebClient githubWebClient(GithubApiProperties properties) {
-        WebClient.Builder builder = WebClient.builder()
+        return WebClient.builder()
                 .baseUrl(properties.getBaseUrl())
                 .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json")
-                .defaultHeader("X-GitHub-Api-Version", "2022-11-28");
-
-        if (properties.getToken() != null && !properties.getToken().isBlank()) {
-            builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + properties.getToken());
-        }
-
-        return builder.build();
+                .defaultHeader("X-GitHub-Api-Version", properties.getApiVersion())
+                .build();
     }
 }

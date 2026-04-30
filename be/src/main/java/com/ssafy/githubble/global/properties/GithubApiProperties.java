@@ -12,5 +12,5 @@ import org.springframework.stereotype.Component;
 public class GithubApiProperties {
 
     private String baseUrl = "https://api.github.com";
-    private String token = "";
+    private String apiVersion = "2026-03-10";
 }

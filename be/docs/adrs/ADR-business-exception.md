@@ -92,4 +92,3 @@ public class GlobalExceptionHandler {
 
 - 외부 API 예외도 가능하면 `ErrorCode`로 승격해 관리한다.
 - 도메인별 세부 ErrorCode는 늘릴 수 있지만, 공통 응답 구조는 유지한다.
-- 클라이언트에 전달하는 메시지는 사용자에게 보여줄 수 있는 수준으로 제한한다. 원본 예외 메시지나 외부 API 응답 전문은 서버 로그에만 남긴다.

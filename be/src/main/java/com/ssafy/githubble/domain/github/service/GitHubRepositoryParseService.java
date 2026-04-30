@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.github.service;
 
+import com.ssafy.githubble.domain.auth.domain.User;
+import com.ssafy.githubble.domain.auth.repository.UserRepository;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
@@ -29,20 +31,23 @@ public class GitHubRepositoryParseService {
     private static final String CONFIG = "CONFIG";
 
     private final GitHubApiClient gitHubApiClient;
+    private final UserRepository userRepository;
 
-    public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient) {
+    public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient, UserRepository userRepository) {
         this.gitHubApiClient = gitHubApiClient;
+        this.userRepository = userRepository;
     }
 
-    public ParsedRepositoryResponse parse(String owner, String repo) {
+    public ParsedRepositoryResponse parse(String userId, String owner, String repo) {
         validate(owner, repo);
+        String githubAccessToken = getGithubAccessToken(userId);
 
-        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(owner, repo);
-        Map<String, Long> languages = gitHubApiClient.getLanguages(owner, repo);
-        GitHubTreeApiResponse tree = gitHubApiClient.getTree(owner, repo, repository.defaultBranch());
+        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
+        GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, repository.defaultBranch());
 
         List<String> warnings = new ArrayList<>();
-        GitHubReadmeInfo readme = parseReadme(owner, repo, warnings);
+        GitHubReadmeInfo readme = parseReadme(githubAccessToken, owner, repo, warnings);
         List<GitHubTreeFile> treeFiles = parseTreeFiles(tree);
         List<GitHubConfigFile> configFiles = parseConfigFiles(treeFiles);
 
@@ -73,8 +78,29 @@ public class GitHubRepositoryParseService {
         }
     }
 
-    private GitHubReadmeInfo parseReadme(String owner, String repo, List<String> warnings) {
-        Optional<GitHubContentApiResponse> readmeResponse = gitHubApiClient.getReadme(owner, repo);
+    private String getGithubAccessToken(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
+        }
+
+        Integer parsedUserId;
+        try {
+            parsedUserId = Integer.valueOf(userId);
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
+        }
+
+        User user = userRepository.findById(parsedUserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
+        String githubAccessToken = user.getGithubAccessToken();
+        if (githubAccessToken == null || githubAccessToken.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub 재로그인이 필요합니다.");
+        }
+        return githubAccessToken;
+    }
+
+    private GitHubReadmeInfo parseReadme(String githubAccessToken, String owner, String repo, List<String> warnings) {
+        Optional<GitHubContentApiResponse> readmeResponse = gitHubApiClient.getReadme(githubAccessToken, owner, repo);
         if (readmeResponse.isEmpty()) {
             warnings.add("README 파일을 찾을 수 없습니다.");
             return null;

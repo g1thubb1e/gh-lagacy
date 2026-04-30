@@ -5,6 +5,7 @@ import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,9 +25,11 @@ public class GitHubRepositoryController {
 
     @PostMapping("/repositories/parse")
     public ResponseEntity<ApiResult<ParsedRepositoryResponse>> parseRepository(
+            HttpServletRequest httpServletRequest,
             @Valid @RequestBody GitHubRepositoryParseRequest request
     ) {
-        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(request.owner(), request.repo());
+        String userId = (String) httpServletRequest.getAttribute("userId");
+        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(userId, request.owner(), request.repo());
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }

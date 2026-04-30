@@ -33,8 +33,8 @@ public class User {
     @Column
     String email;
 
-    @Column(name = "access_token")
-    String accessToken;
+    @Column(name = "github_access_token")
+    String githubAccessToken;
 
     @Column(name = "avatar_url")
     String avatarUrl;
@@ -52,10 +52,10 @@ public class User {
         this.userUuid = UUID.randomUUID().toString();
     }
 
-    public void updateGithubProfile(String username, String email, String accessToken, String avatarUrl) {
+    public void updateGithubProfile(String username, String email, String githubAccessToken, String avatarUrl) {
         this.username = username;
         this.email = email;
-        this.accessToken = accessToken;
+        this.githubAccessToken = githubAccessToken;
         this.avatarUrl = avatarUrl;
     }
 }

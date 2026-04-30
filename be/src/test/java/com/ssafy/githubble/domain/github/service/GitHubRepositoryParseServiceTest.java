@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.github.service;
 
+import com.ssafy.githubble.domain.auth.domain.User;
+import com.ssafy.githubble.domain.auth.repository.UserRepository;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
@@ -19,31 +21,38 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class GitHubRepositoryParseServiceTest {
 
+    private static final String USER_ID = "1";
+    private static final String GITHUB_ACCESS_TOKEN = "test-github-access-token";
+
     private GitHubApiClient gitHubApiClient;
+    private UserRepository userRepository;
     private GitHubRepositoryParseService service;
 
     @BeforeEach
     void setUp() {
         gitHubApiClient = mock(GitHubApiClient.class);
-        service = new GitHubRepositoryParseService(gitHubApiClient);
+        userRepository = mock(UserRepository.class);
+        service = new GitHubRepositoryParseService(gitHubApiClient, userRepository);
     }
 
     @Test
-    void parseRepository() {
-        when(gitHubApiClient.getRepository("spring-projects", "spring-boot"))
+    void parseRepositoryWithLoginUserGithubAccessToken() {
+        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(repository());
-        when(gitHubApiClient.getLanguages("spring-projects", "spring-boot"))
+        when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(Map.of("Java", 1000L, "Kotlin", 100L));
-        when(gitHubApiClient.getTree("spring-projects", "spring-boot", "main"))
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot", "main"))
                 .thenReturn(tree(false));
-        when(gitHubApiClient.getReadme("spring-projects", "spring-boot"))
+        when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(Optional.of(readme("# Spring Boot")));
 
-        ParsedRepositoryResponse response = service.parse("spring-projects", "spring-boot");
+        ParsedRepositoryResponse response = service.parse(USER_ID, "spring-projects", "spring-boot");
 
         assertThat(response.fullName()).isEqualTo("spring-projects/spring-boot");
         assertThat(response.defaultBranch()).isEqualTo("main");
@@ -55,16 +64,22 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.configFiles()).extracting("path")
                 .contains("build.gradle", "Dockerfile", ".github/workflows/ci.yml");
         assertThat(response.warnings()).isEmpty();
+
+        verify(gitHubApiClient).getRepository(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
+        verify(gitHubApiClient).getLanguages(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
+        verify(gitHubApiClient).getTree(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot", "main");
+        verify(gitHubApiClient).getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
     }
 
     @Test
     void parseRepositoryWithoutReadme() {
-        when(gitHubApiClient.getRepository("owner", "repo")).thenReturn(repository());
-        when(gitHubApiClient.getLanguages("owner", "repo")).thenReturn(Map.of());
-        when(gitHubApiClient.getTree("owner", "repo", "main")).thenReturn(tree(false));
-        when(gitHubApiClient.getReadme("owner", "repo")).thenReturn(Optional.empty());
+        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
+        when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse("owner", "repo");
+        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
 
         assertThat(response.readme()).isNull();
         assertThat(response.warnings()).contains("README 파일을 찾을 수 없습니다.");
@@ -72,22 +87,24 @@ class GitHubRepositoryParseServiceTest {
 
     @Test
     void parseRepositoryWithTruncatedTree() {
-        when(gitHubApiClient.getRepository("owner", "repo")).thenReturn(repository());
-        when(gitHubApiClient.getLanguages("owner", "repo")).thenReturn(Map.of());
-        when(gitHubApiClient.getTree("owner", "repo", "main")).thenReturn(tree(true));
-        when(gitHubApiClient.getReadme("owner", "repo")).thenReturn(Optional.empty());
+        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(true));
+        when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse("owner", "repo");
+        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
 
         assertThat(response.treeTruncated()).isTrue();
     }
 
     @Test
     void parseRepositoryWithInvalidReadmeContent() {
-        when(gitHubApiClient.getRepository("owner", "repo")).thenReturn(repository());
-        when(gitHubApiClient.getLanguages("owner", "repo")).thenReturn(Map.of());
-        when(gitHubApiClient.getTree("owner", "repo", "main")).thenReturn(tree(false));
-        when(gitHubApiClient.getReadme("owner", "repo"))
+        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
+        when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo"))
                 .thenReturn(Optional.of(new GitHubContentApiResponse(
                         "README.md",
                         "README.md",
@@ -100,7 +117,7 @@ class GitHubRepositoryParseServiceTest {
                         "https://github.com/owner/repo/blob/main/README.md"
                 )));
 
-        ParsedRepositoryResponse response = service.parse("owner", "repo");
+        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
 
         assertThat(response.readme().content()).isNull();
         assertThat(response.warnings()).contains("README 파일을 디코딩하지 못했습니다.");
@@ -108,10 +125,57 @@ class GitHubRepositoryParseServiceTest {
 
     @Test
     void parseRepositoryWithBlankOwner() {
-        assertThatThrownBy(() -> service.parse(" ", "repo"))
+        assertThatThrownBy(() -> service.parse(USER_ID, " ", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
+    }
+
+    @Test
+    void parseRepositoryWithoutAuthenticatedUserId() {
+        assertThatThrownBy(() -> service.parse(null, "owner", "repo"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.UNAUTHORIZED);
+    }
+
+    @Test
+    void parseRepositoryWithInvalidUserId() {
+        assertThatThrownBy(() -> service.parse("not-number", "owner", "repo"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.UNAUTHORIZED);
+    }
+
+    @Test
+    void parseRepositoryWithoutSavedUser() {
+        when(userRepository.findById(1)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.parse(USER_ID, "owner", "repo"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.UNAUTHORIZED);
+    }
+
+    @Test
+    void parseRepositoryWithoutGithubAccessToken() {
+        givenUserWithGithubAccessToken(" ");
+
+        assertThatThrownBy(() -> service.parse(USER_ID, "owner", "repo"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.UNAUTHORIZED);
+    }
+
+    private void givenUserWithGithubAccessToken(String githubAccessToken) {
+        User user = User.builder()
+                .githubId(1L)
+                .username("octocat")
+                .email("octocat@example.com")
+                .githubAccessToken(githubAccessToken)
+                .avatarUrl("https://github.com/octocat.png")
+                .build();
+        when(userRepository.findById(1)).thenReturn(Optional.of(user));
     }
 
     private GitHubRepositoryApiResponse repository() {

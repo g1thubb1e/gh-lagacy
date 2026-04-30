@@ -17,15 +17,6 @@
 - 별도의 `errorCode` 필드는 두지 않는다. 실패 응답의 세부 코드는 `status`에 `ErrorCode.name()`을 담아 표현한다.
 - 성공/실패 여부는 HTTP 상태 코드의 2xx 여부로 판단하고, `status`는 세부 결과 코드로 사용한다.
 
-## Exceptions
-
-아래 응답은 `ApiResult<T>` envelope 적용 대상에서 제외할 수 있다.
-
-- SSE 스트리밍 응답
-- 파일 다운로드 응답
-- 정적 리소스 응답
-- 헬스체크처럼 외부 시스템이 특정 바디 형식을 요구하는 응답
-
 ## Standard Shape
 
 ```java
