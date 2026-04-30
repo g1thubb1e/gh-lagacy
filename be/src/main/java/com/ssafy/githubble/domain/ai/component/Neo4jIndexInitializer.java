@@ -44,6 +44,7 @@ public class Neo4jIndexInitializer implements ApplicationRunner {
             createConstraints(session);
             //createFulltextIndexes(session);
             createVectorIndexes(session);
+            createPropertyIndexes(session);
         }
         log.info("Neo4j initialization complete.");
     }
@@ -69,21 +70,22 @@ public class Neo4jIndexInitializer implements ApplicationRunner {
         session.run("CREATE CONSTRAINT edge_cid IF NOT EXISTS FOR (e:EdgeText) REQUIRE e.compositeId IS UNIQUE");
     }
 
-    private void createFulltextIndexes(Session session) {
-        session.run("""
-            CREATE FULLTEXT INDEX nodeLabelFulltext IF NOT EXISTS
-            FOR (n:Node) ON EACH [n.label, n.type, n.description]
-            """);
-
-        session.run("""
-            CREATE FULLTEXT INDEX groupLabelFulltext IF NOT EXISTS
-            FOR (g:Group) ON EACH [g.label, g.description]
-            """);
-
-        session.run("""
-            CREATE FULLTEXT INDEX edgeLabelFulltext IF NOT EXISTS
-            FOR (e:EdgeText) ON EACH [e.label, e.description]
-            """);
+    private void createPropertyIndexes(Session session) {
+        for (String cypher : new String[]{
+                // Node: 복합 인덱스가 단일 필드 쿼리도 커버하므로 단일 인덱스 미포함
+                "CREATE INDEX idx_node_arch_nid   IF NOT EXISTS FOR (n:Node) ON (n.archId, n.nodeId)",
+                "CREATE INDEX idx_node_arch_deg   IF NOT EXISTS FOR (n:Node) ON (n.archId, n.degree)",
+                "CREATE INDEX idx_node_node_id    IF NOT EXISTS FOR (n:Node) ON (n.nodeId)",
+                // Group: 복합 인덱스 + groupId 단일 (groupId 단독 조회 경로 존재)
+                "CREATE INDEX idx_group_arch_gid  IF NOT EXISTS FOR (g:Group) ON (g.archId, g.groupId)",
+                "CREATE INDEX idx_group_group_id  IF NOT EXISTS FOR (g:Group) ON (g.groupId)",
+                // EdgeText: archId 스코핑, 노드 역참조
+                "CREATE INDEX idx_et_arch_id      IF NOT EXISTS FOR (et:EdgeText) ON (et.archId)",
+                "CREATE INDEX idx_et_from_node    IF NOT EXISTS FOR (et:EdgeText) ON (et.fromNodeId)",
+                "CREATE INDEX idx_et_to_node      IF NOT EXISTS FOR (et:EdgeText) ON (et.toNodeId)"
+        }) {
+            session.run(cypher);
+        }
     }
 
     private void createVectorIndexes(Session session) {

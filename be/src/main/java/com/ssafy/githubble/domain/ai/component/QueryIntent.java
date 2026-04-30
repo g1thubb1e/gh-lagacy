@@ -5,13 +5,16 @@ public enum QueryIntent {
     NODE_DESCRIBE,
     EDGE_DESCRIBE,
 
+    GROUP_DESCRIBE,
+    ARCH_COUNTS,
+    GROUP_NODE_COUNT,
+
     NODE_LIST,
 
     HUB_NODES,
     FALLBACK
 
-//    GROUP_ROLE,
-//    GROUP_COUNT,
+
 //    FLOW_TRACE,
 //    NODE_PAIR_RELATION,
 }

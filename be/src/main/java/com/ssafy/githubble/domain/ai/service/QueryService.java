@@ -189,7 +189,7 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC, NODE_LIST -> {
+            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
                 List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
                 yield buildFromGraphHits(hits);
             }
@@ -213,6 +213,8 @@ public class QueryService {
     private ContextResult buildFromGraphHits(List<GraphResult> hits) {
         Map<String, Map<String, Object>> nodeMap = new LinkedHashMap<>();
         List<Map<String, Object>> edges = new ArrayList<>();
+        List<Map<String, Object>> groups = new ArrayList<>();
+        List<Map<String, Object>> counts = new ArrayList<>();
         List<SourceRef> sources = new ArrayList<>();
 
         for (GraphResult hit : hits) {
@@ -236,12 +238,33 @@ public class QueryService {
                 edges.add(edgeMap);
                 sources.add(new SourceRef("edge", edge.id(), edge.label(),
                         truncateDescription(edge.description())));
+            } else if (hit instanceof GraphResult.GroupResult group) {
+                Map<String, Object> groupMap = new LinkedHashMap<>();
+                groupMap.put("id",          group.groupId());
+                groupMap.put("label",       group.label());
+                groupMap.put("description", truncateDescription(group.description()));
+                groups.add(groupMap);
+                sources.add(new SourceRef("group", group.groupId(), group.label(),
+                        truncateDescription(group.description())));
+            } else if (hit instanceof GraphResult.CountResult countResult) {
+                Map<String, Object> countMap = new LinkedHashMap<>();
+                countMap.put("type",  countResult.countType());
+                countMap.put("value", countResult.count());
+                if (countResult.refId() != null)  countMap.put("refId", countResult.refId());
+                if (countResult.label() != null)  countMap.put("label", countResult.label());
+                counts.add(countMap);
             }
         }
 
         Map<String, Object> graph = new LinkedHashMap<>();
         graph.put("nodes", new ArrayList<>(nodeMap.values()));
         graph.put("edges", edges);
+        if (!groups.isEmpty()) {
+            graph.put("groups", groups);
+        }
+        if (!counts.isEmpty()) {
+            graph.put("counts", counts);
+        }
 
         String rawContext;
         try {

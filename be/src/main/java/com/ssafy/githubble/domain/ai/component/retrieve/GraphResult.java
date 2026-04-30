@@ -1,6 +1,6 @@
 package com.ssafy.githubble.domain.ai.component.retrieve;
 
-public sealed interface GraphResult permits GraphResult.NodeResult, GraphResult.EdgeResult, GraphResult.GroupResult {
+public sealed interface GraphResult permits GraphResult.NodeResult, GraphResult.EdgeResult, GraphResult.GroupResult, GraphResult.CountResult {
 
     String kind();
 
@@ -46,5 +46,20 @@ public sealed interface GraphResult permits GraphResult.NodeResult, GraphResult.
 
         @Override
         public String kind() { return "group"; }
+    }
+
+    record CountResult(
+            String countType,
+            long count,
+            String refId,
+            String label
+    ) implements GraphResult {
+
+        @Override
+        public String kind() { return "count"; }
+
+        static CountResult simple(String countType, long count) {
+            return new CountResult(countType, count, null, null);
+        }
     }
 }

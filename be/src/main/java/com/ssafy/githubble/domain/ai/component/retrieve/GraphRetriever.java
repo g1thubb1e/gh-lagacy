@@ -24,6 +24,9 @@ public class GraphRetriever {
     public List<GraphResult> graphRetrieve(QueryIntent intent, String archId, String query) {
         return switch (intent) {
             case STRUCTURE_TOPIC -> graphSearch(archId, query, 3, 3, 0.65);
+            case GROUP_DESCRIBE  -> groupSearch(archId, query);
+            case ARCH_COUNTS     -> archCounts(archId);
+            case GROUP_NODE_COUNT-> groupNodeCount(archId, query);
             case NODE_DESCRIBE   -> graphSearch(archId, query, 3, 1, 0.65);
             case EDGE_DESCRIBE   -> edgeSearch(archId, query, 3, 0.65);
             case NODE_LIST       -> nodeList(archId);
@@ -372,6 +375,169 @@ public class GraphRetriever {
 
         log.info("findHubNodes: archId={}, nodes={}, edges={}, groups={}, total={}",
                 archId, labelById.size(), seenEdges.size(), groupIds.size(), results.size());
+        return results;
+    }
+
+    public List<GraphResult> archCounts(String archId) {
+        List<GraphResult> results = new ArrayList<>();
+        try (Session session = driver.session()) {
+            String archCypher =
+                "MATCH (arch:Architecture {id: $archId}) " +
+                "RETURN COUNT { (arch)-[:CONTAINS_GROUP]->(:Group) } AS groupCnt, " +
+                "       COUNT { (arch)-[:CONTAINS_NODE]->(:Node) }   AS nodeCnt";
+            var archResult = session.run(archCypher, Map.of("archId", archId));
+            if (archResult.hasNext()) {
+                var r = archResult.next();
+                results.add(GraphResult.CountResult.simple("arch_group_count", r.get("groupCnt").asLong(0)));
+                results.add(GraphResult.CountResult.simple("arch_node_count",  r.get("nodeCnt").asLong(0)));
+            }
+        }
+        log.info("counts: archId={}, results={}", archId, results.size());
+        return results;
+    }
+
+    public List<GraphResult> groupNodeCount(String archId, String query) {
+        Embedding queryEmbedding = embeddingModel.embed(query).content();
+        List<Float> queryVector = toFloatList(queryEmbedding.vector());
+
+        String cypher =
+            "MATCH (arch:Architecture {id: $archId})-[:CONTAINS_GROUP]->(g:Group) " +
+            "WHERE g.embedding IS NOT NULL " +
+            "WITH g, vector.similarity.cosine(g.embedding, $queryVector) AS score " +
+            "ORDER BY score DESC LIMIT 1 " +
+            "RETURN g.groupId                             AS groupId, " +
+            "       coalesce(g.label, '')                AS label, " +
+            "       COUNT { (g)<-[:BELONGS_TO]-(:Node) } AS cnt, " +
+            "       score";
+
+        try (Session session = driver.session()) {
+            var result = session.run(cypher, Map.of("archId", archId, "queryVector", queryVector));
+            if (result.hasNext()) {
+                var r = result.next();
+                String groupId = r.get("groupId").asString("");
+                String label   = r.get("label").asString("");
+                long   cnt     = r.get("cnt").asLong(0);
+                double score   = r.get("score").asDouble(0);
+                log.info("groupNodeCount: archId={}, groupId={}, cnt={}, score={}", archId, groupId, cnt, score);
+                return List.of(new GraphResult.CountResult("group_node_count", cnt, groupId, label));
+            }
+        }
+        log.info("groupNodeCount: archId={}, no matching group found", archId);
+        return Collections.emptyList();
+    }
+
+    public List<GraphResult> groupSearch(String archId, String query) {
+        Embedding queryEmbedding = embeddingModel.embed(query).content();
+        List<Float> queryVector = toFloatList(queryEmbedding.vector());
+
+        String nodeCypher =
+            "MATCH (arch:Architecture {id: $archId})-[:CONTAINS_GROUP]->(g:Group) " +
+            "WHERE g.embedding IS NOT NULL " +
+            "WITH g, vector.similarity.cosine(g.embedding, $queryVector) AS score " +
+            "ORDER BY score DESC LIMIT 1 " +
+            "MATCH (n:Node)-[:BELONGS_TO]->(g) " +
+            "WHERE n.archId = $archId " +
+            "WITH g, n ORDER BY coalesce(n.degree, 0) DESC LIMIT 1 " +
+            "WITH g, n AS hub " +
+            "OPTIONAL MATCH (hub)-[:CONNECTS_TO]-(nbr:Node) " +
+            "WHERE nbr.archId = hub.archId " +
+            "WITH g, hub, collect(DISTINCT nbr)[0..6] AS neighbors " +
+            "WITH g, hub, neighbors, [hub] + neighbors AS allNodes " +
+            "UNWIND allNodes AS node " +
+            "RETURN " +
+            "    g.groupId                      AS groupId, " +
+            "    coalesce(g.label, '')          AS groupLabel, " +
+            "    coalesce(g.description, '')    AS groupDescription, " +
+            "    node.nodeId                    AS nodeId, " +
+            "    coalesce(node.type, '')        AS nodeType, " +
+            "    coalesce(node.label, '')       AS label, " +
+            "    coalesce(node.description, '') AS description, " +
+            "    coalesce(node.degree, 0)       AS degree, " +
+            "    coalesce(node.path, '')        AS path, " +
+            "    (node.nodeId = hub.nodeId)     AS isHub";
+
+        List<GraphResult> results = new ArrayList<>();
+        String hubNodeId = null;
+        List<String> neighborIds = new ArrayList<>();
+        String groupId = null;
+        String groupLabel = null;
+        String groupDescription = null;
+
+        try (Session session = driver.session()) {
+            var nodeResult = session.run(nodeCypher, Map.of(
+                    "archId", archId,
+                    "queryVector", queryVector
+            ));
+
+            while (nodeResult.hasNext()) {
+                var r = nodeResult.next();
+
+                if (groupId == null) {
+                    groupId      = r.get("groupId").asString();
+                    groupLabel   = r.get("groupLabel").asString("");
+                    groupDescription = r.get("groupDescription").asString("");
+                }
+
+                String nodeId = r.get("nodeId").asString();
+                boolean isHub = r.get("isHub").asBoolean(false);
+
+                results.add(new GraphResult.NodeResult(
+                        nodeId,
+                        r.get("nodeType").asString(""),
+                        r.get("label").asString(""),
+                        r.get("description").asString(""),
+                        r.get("degree").asDouble(0),
+                        r.get("path").asString(""),
+                        0.0,
+                        isHub,
+                        groupId
+                ));
+
+                if (isHub) {
+                    hubNodeId = nodeId;
+                } else {
+                    neighborIds.add(nodeId);
+                }
+            }
+
+            if (groupId != null) {
+                results.add(new GraphResult.GroupResult(groupId, groupLabel, groupDescription));
+            }
+
+            if (hubNodeId != null && !neighborIds.isEmpty()) {
+                String edgeCypher =
+                    "MATCH (hub:Node {nodeId: $hubNodeId, archId: $archId})-[r:CONNECTS_TO]-(nbr:Node) " +
+                    "WHERE nbr.nodeId IN $neighborIds AND nbr.archId = $archId " +
+                    "RETURN r.edgeId                    AS edgeId, " +
+                    "       coalesce(r.label, '')       AS label, " +
+                    "       coalesce(r.description, '') AS description, " +
+                    "       startNode(r).nodeId          AS fromNodeId, " +
+                    "       endNode(r).nodeId            AS toNodeId";
+
+                var edgeResult = session.run(edgeCypher, Map.of(
+                        "archId", archId,
+                        "hubNodeId", hubNodeId,
+                        "neighborIds", neighborIds
+                ));
+
+                while (edgeResult.hasNext()) {
+                    var r = edgeResult.next();
+                    results.add(new GraphResult.EdgeResult(
+                            r.get("edgeId").asString(),
+                            r.get("fromNodeId").asString(),
+                            r.get("label").asString(""),
+                            r.get("toNodeId").asString(),
+                            r.get("description").asString(""),
+                            0.0
+                    ));
+                }
+            }
+        }
+
+        log.info("groupSearch: archId={}, groupId={}, nodes={}, total={}",
+                archId, groupId,
+                results.stream().filter(r -> r instanceof GraphResult.NodeResult).count(),
+                results.size());
         return results;
     }
 

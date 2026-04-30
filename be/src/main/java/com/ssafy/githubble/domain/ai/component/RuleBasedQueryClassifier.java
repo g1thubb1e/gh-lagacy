@@ -7,6 +7,6 @@ import java.util.regex.Pattern;
 @Component
 public class RuleBasedQueryClassifier {
     public QueryIntent classify(String question) {
-        return QueryIntent.NODE_LIST;
+        return QueryIntent.GROUP_DESCRIBE;
     }
 }
