@@ -12,6 +12,7 @@
 
 - 모든 API의 응답 바디는 `ApiResult<T>` 형태로 통일한다.
 - Controller와 ExceptionHandler의 최종 리턴 타입은 `ResponseEntity<ApiResult<T>>`를 기본으로 한다.
+- 응답 바디를 반환하는 API는 `Set-Cookie` 등 응답 헤더가 필요하더라도 `ResponseEntity<ApiResult<T>>`를 유지한다.
 - HTTP 상태 코드는 비즈니스 결과와 맞게 사용한다.
 - 응답 바디의 `status`는 성공/실패 여부 문자열이 아니라, 프론트 분기와 모니터링을 위한 **결과 코드**로 사용한다.
 - 별도의 `errorCode` 필드는 두지 않는다. 실패 응답의 세부 코드는 `status`에 `ErrorCode.name()`을 담아 표현한다.
@@ -29,9 +30,27 @@ public record ApiResult<T>(
         return ResponseEntity.ok(new ApiResult<>("SUCCESS", "요청이 성공", data));
     }
 
+    public static <T> ResponseEntity<ApiResult<T>> success(T data, HttpHeaders headers) {
+        return ResponseEntity.ok()
+            .headers(headers)
+            .body(new ApiResult<>("SUCCESS", "요청이 성공", data));
+    }
+
+    public static <T> ResponseEntity<ApiResult<T>> success(SuccessCode code, T data, HttpHeaders headers) {
+        return ResponseEntity.status(code.getStatus())
+            .headers(headers)
+            .body(new ApiResult<>(code.name(), code.getMessage(), data));
+    }
+
     public static <T> ResponseEntity<ApiResult<T>> error(ErrorCode code) {
         return ResponseEntity.status(code.getStatus())
             .body(new ApiResult<>(code.name(), code.getMessage(), null));
+    }
+
+    public static <T> ResponseEntity<ApiResult<T>> error(ErrorCode code, T data, HttpHeaders headers) {
+        return ResponseEntity.status(code.getStatus())
+            .headers(headers)
+            .body(new ApiResult<>(code.name(), code.getMessage(), data));
     }
 }
 ```
