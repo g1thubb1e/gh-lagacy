@@ -1,21 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
-@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css');
-@import url('https://cdn.jsdelivr.net/gh/MonadABXY/mona-font/web/mona.css');
+@import './styles/fonts.css';
 @import 'tailwindcss';
-
-@font-face {
-  font-family: 'Mona12emoji';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2603-1@1.0/Mona12Emoji.woff2') format('woff2');
-  font-weight: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'RoundedFixedsys';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
-  font-weight: normal;
-  font-display: swap;
-}
 
 /* ────────────────────────────────────────────────────────────
    Tailwind v4 테마 확장
@@ -42,6 +26,7 @@
   --font-pixel-emoji-black: 'Mona12emoji', sans-serif;
   --font-pixel-emoji-color: 'Mona12', sans-serif;
   --font-pixel-eng: 'RoundedFixedsys', sans-serif;
+
   /* 커스텀 애니메이션 — login 페이지용 */
   --animate-login-blink: login-blink 2.4s ease-in-out infinite;
   --animate-login-blink-fast: login-blink 2s ease-in-out infinite;
@@ -410,10 +395,4 @@ body,
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-/* 두꺼운 굵기 (700) */
-.font-pixel-eng-700 {
-  font-family: 'Mona12', sans-serif;
-  font-weight: 700;
 }
