@@ -47,6 +47,9 @@ importers:
       three-stdlib:
         specifier: ^2.36.1
         version: 2.36.1(three@0.184.0)
+      troika-three-text:
+        specifier: ^0.52.4
+        version: 0.52.4(three@0.184.0)
       zustand:
         specifier: ^5.0.12
         version: 5.0.12(@types/react@19.2.14)(react@19.2.5)(use-sync-external-store@1.6.0(react@19.2.5))

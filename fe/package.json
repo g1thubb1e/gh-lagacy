@@ -23,6 +23,7 @@
     "react-router-dom": "^7.14.1",
     "three": "^0.184.0",
     "three-stdlib": "^2.36.1",
+    "troika-three-text": "^0.52.4",
     "zustand": "^5.0.12"
   },
   "devDependencies": {
