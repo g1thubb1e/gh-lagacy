@@ -18,8 +18,9 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class User {
     @Id
+    @Column(name = "app_user_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Integer userId;
+    Long appUserId;
 
     @Column(nullable = false, unique = true)
     String userUuid;
