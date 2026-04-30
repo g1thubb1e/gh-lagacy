@@ -56,9 +56,12 @@ public class AuthController {
         authService.recertification(code);
         Long userId = authService.getUserIdFromAccessToken(request.getCookies());
         authService.withdrawal(userId);
-        return ResponseEntity.noContent()
+        return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.SET_COOKIE, authService.createCookieString("accessToken", "", 0))
                 .header(HttpHeaders.SET_COOKIE, authService.createCookieString("refreshToken", "", 0))
+                .location(URI.create(
+                        globalProperties.getFeBaseUrl()
+                ))
                 .build();
     }
 

@@ -160,6 +160,7 @@ public class AuthService {
     public void withdrawal(Long userId){
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "존재하지 않는 사용자입니다."));
+        githubOAuthClient.revokeAuthorization(user.getAccessToken());
         user.softDelete();
     }
 }
