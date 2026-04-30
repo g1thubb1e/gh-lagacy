@@ -50,11 +50,11 @@ public class IngestionService {
         String archId = buildArchId(req.getUsername(), req.getRepo());
         lockRegistry.acquire(archId);
         try {
-            // JPA TX: 신규 임베딩 적재
-            List<Embedding> embeddings = persistEmbeddings(archId, req);
-
             // JPA TX: 기존 임베딩 삭제
             embeddingStore.removeAll(MetadataFilterBuilder.metadataKey("archId").isEqualTo(archId));
+
+            // JPA TX: 신규 임베딩 적재
+            List<Embedding> embeddings = persistEmbeddings(archId, req);
 
             // Neo4j TX: 그래프 순수 적재
             transactionTemplate.execute(status -> {
@@ -66,7 +66,7 @@ public class IngestionService {
 
             long groupCount = countLabel(archId, "CONTAINS_GROUP");
             long nodeCount = countLabel(archId, "CONTAINS_NODE");
-            long edgeCount = countEdges(archId);
+            long edgeCount = countLabel(archId, "CONTAINS_EDGE");
             log.info("Ingestion complete: archId={}, groups={}, nodes={}, edges={}",
                     archId, groupCount, nodeCount, edgeCount);
             return Map.of(
@@ -112,8 +112,7 @@ public class IngestionService {
         try (Session session = driver.session()) {
             // Step i: EdgeText 정리
             session.run("""
-                MATCH (a:Architecture {id:$archId})-[:CONTAINS_NODE]->(n)
-                      <-[:DESCRIBES_EDGE]-(et:EdgeText)
+                MATCH (a:Architecture {id:$archId})-[:CONTAINS_EDGE]->(et:EdgeText)
                 DETACH DELETE et
                 """, Map.of("archId", archId));
 
@@ -147,13 +146,15 @@ public class IngestionService {
                 + (hasEmbeddings ? ", n.embedding=$embedding" : "")
                 + "\nMERGE (a)-[:CONTAINS_NODE]->(n)";
 
-        String edgeTextQuery = "MATCH (from:Node {compositeId:$fromId})\n"
+        String edgeTextQuery = "MATCH (a:Architecture {id:$archId})\n"
+                + "MATCH (from:Node {compositeId:$fromId})\n"
                 + "MATCH (to:Node {compositeId:$toId})\n"
                 + "MERGE (et:EdgeText {compositeId:$etId})\n"
                 + "SET et.archId=$archId, et.fromNodeId=$fromNodeId, et.toNodeId=$toNodeId,\n"
                 + "    et.label=$label, et.description=$desc, et.style=$style"
                 + (hasEmbeddings ? ", et.embedding=$embedding" : "")
-                + "\nMERGE (et)-[:DESCRIBES_EDGE]->(from)\nMERGE (et)-[:DESCRIBES_EDGE]->(to)";
+                + "\nMERGE (et)-[:DESCRIBES_EDGE]->(from)\nMERGE (et)-[:DESCRIBES_EDGE]->(to)"
+                + "\nMERGE (a)-[:CONTAINS_EDGE]->(et)";
 
         try (Session session = driver.session()) {
             // Architecture MERGE
@@ -288,20 +289,35 @@ public class IngestionService {
             String refId = archId + ":" + n.getId();
             String text = "[NODE] " + nullSafe(n.getLabel()) + " (" + nullSafe(n.getType()) + ")\n"
                     + nullSafe(n.getPath()) + "\n" + nullSafe(n.getDescription());
-            segments.add(TextSegment.from(text, Metadata.from(Map.of(
-                    "archId", archId, "kind", "node", "refId", refId, "label", nullSafe(n.getLabel())
-            ))));
+            Map<String, Object> nodeMeta = new HashMap<>(Map.of(
+                    "archId",      archId,
+                    "kind",        "node",
+                    "refId",       refId,
+                    "label",       nullSafe(n.getLabel()),
+                    "nodeId",      nullSafe(n.getId()),
+                    "nodeType",    nullSafe(n.getType()),
+                    "description", nullSafe(n.getDescription()),
+                    "path",        nullSafe(n.getPath())
+            ));
+            segments.add(TextSegment.from(text, Metadata.from(nodeMeta)));
         }
 
         for (GraphPayload.EdgeDto e : req.getGraph().getEdges()) {
-            String refId = archId + ":" + sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
+            String refId = sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
             String fromLabel = resolveNodeLabel(req, e.getFrom());
             String toLabel = resolveNodeLabel(req, e.getTo());
             String text = "[EDGE] " + fromLabel + " -- " + nullSafe(e.getLabel()) + " --> " + toLabel
                     + "\n" + nullSafe(e.getDescription());
-            segments.add(TextSegment.from(text, Metadata.from(Map.of(
-                    "archId", archId, "kind", "edge", "refId", refId, "label", nullSafe(e.getLabel())
-            ))));
+            Map<String, Object> edgeMeta = new HashMap<>(Map.of(
+                    "archId",      archId,
+                    "kind",        "edge",
+                    "refId",       refId,
+                    "label",       nullSafe(e.getLabel()),
+                    "fromNodeId",  nullSafe(e.getFrom()),
+                    "toNodeId",    nullSafe(e.getTo()),
+                    "description", nullSafe(e.getDescription())
+            ));
+            segments.add(TextSegment.from(text, Metadata.from(edgeMeta)));
         }
 
         if (!segments.isEmpty()) {
@@ -334,15 +350,6 @@ public class IngestionService {
                     "MATCH (a:Architecture {id:$archId})-[:" + relType + "]->(x) RETURN count(x)",
                     Map.of("archId", archId)
             ).single().get(0).asLong();
-        }
-    }
-
-    private long countEdges(String archId) {
-        try (Session session = driver.session()) {
-            return session.run("""
-                MATCH (a:Architecture {id:$archId})-[:CONTAINS_NODE]->(n)-[r:CONNECTS_TO]->()
-                RETURN count(r)
-                """, Map.of("archId", archId)).single().get(0).asLong();
         }
     }
 

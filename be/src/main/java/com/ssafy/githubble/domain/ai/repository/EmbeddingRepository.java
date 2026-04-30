@@ -18,12 +18,18 @@ public interface EmbeddingRepository extends JpaRepository<EmbeddingEntity, UUID
     int deleteByArchId(@Param("archId") String archId);
 
     @Query(value = """
-        SELECT id           AS id,
-               arch_id      AS archId,
-               kind         AS kind,
-               ref_id       AS refId,
-               label        AS label,
-               content      AS content,
+        SELECT id              AS id,
+               arch_id         AS archId,
+               kind            AS kind,
+               ref_id          AS refId,
+               label           AS label,
+               content         AS content,
+               node_id         AS nodeId,
+               node_type       AS nodeType,
+               description     AS description,
+               path            AS path,
+               from_node_id    AS fromNodeId,
+               to_node_id      AS toNodeId,
                1 - (embedding <=> CAST(:queryVec AS vector)) AS score
           FROM graphrag_embeddings
          WHERE arch_id = :archId
@@ -44,5 +50,11 @@ public interface EmbeddingRepository extends JpaRepository<EmbeddingEntity, UUID
         String getLabel();
         String getContent();
         double getScore();
+        String getNodeId();
+        String getNodeType();
+        String getDescription();
+        String getPath();
+        String getFromNodeId();
+        String getToNodeId();
     }
 }

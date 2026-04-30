@@ -199,12 +199,29 @@
         document.getElementById('truncated-badge').innerText = `Truncated: ${data.truncated}`;
         document.getElementById('truncated-badge').style.color = data.truncated ? 'red' : 'green';
 
-        // 답변 렌더링 (\n 치환은 pre-wrap 스타일로 처리됨)
-        document.getElementById('answer-text').innerText = data.answer;
+        // --- 수정된 부분: JSON 포맷 문자열 처리 ---
+        const answerBox = document.getElementById('answer-text');
+        try {
+            // answer가 JSON 문자열인 경우 객체로 변환
+            const parsedAnswer = JSON.parse(data.answer);
+
+            // JSON 데이터를 보기 좋게 문자열로 변환 (들여쓰기 2칸)
+            // 만약 특정 필드(예: parsedAnswer.content)만 보여주고 싶다면 해당 필드를 지정하세요.
+            answerBox.innerText = JSON.stringify(parsedAnswer, null, 2);
+
+            // 만약 JSON 내부의 특정 텍스트 필드만 추출하고 싶다면 아래와 같이 수정 가능합니다:
+            // answerBox.innerText = parsedAnswer.text || parsedAnswer.message || JSON.stringify(parsedAnswer);
+
+        } catch (e) {
+            // JSON 형식이 아니거나 파싱 실패 시 일반 텍스트로 출력
+            console.warn("answer가 JSON 형식이 아닙니다. 일반 텍스트로 처리합니다.");
+            answerBox.innerText = data.answer;
+        }
+        // ---------------------------------------
 
         // 출처(Sources) 리스트 생성
         const sourcesList = document.getElementById('sources-list');
-        sourcesList.innerHTML = ''; // 이전 데이터 삭제
+        sourcesList.innerHTML = '';
 
         if (data.sources && data.sources.length > 0) {
             data.sources.forEach(src => {
