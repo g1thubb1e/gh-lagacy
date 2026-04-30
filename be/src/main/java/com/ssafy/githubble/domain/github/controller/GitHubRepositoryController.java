@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/github")
+@RequestMapping("/v1/github")
 public class GitHubRepositoryController {
 
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
