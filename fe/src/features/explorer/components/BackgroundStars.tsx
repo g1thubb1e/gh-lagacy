@@ -3,6 +3,17 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 
+import {
+  WARP_STAR_COUNT,
+  WARP_SPEED_MULTIPLIER,
+  WARP_STRETCH_MULTIPLIER,
+  WARP_OPACITY_MAX,
+  WARP_RADIUS_MIN,
+  WARP_RADIUS_MAX,
+  WARP_Z_START,
+  WARP_Z_END
+} from '../constants/scene';
+
 interface BackgroundStarsProps {
   count: number
   isWarping?: boolean
@@ -10,7 +21,6 @@ interface BackgroundStarsProps {
 
 // Sub-component for the Warp effect
 function WarpStars({ active }: { active: boolean }) {
-  const count = 400;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const intensity = useRef(0);
   
@@ -28,16 +38,16 @@ function WarpStars({ active }: { active: boolean }) {
       fog: false
     });
     
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
+    const positions = new Float32Array(WARP_STAR_COUNT * 3);
+    for (let i = 0; i < WARP_STAR_COUNT; i++) {
       // spread widely around the camera
       const angle = Math.random() * Math.PI * 2;
-      const radius = 2 + Math.random() * 40; 
+      const radius = WARP_RADIUS_MIN + Math.random() * (WARP_RADIUS_MAX - WARP_RADIUS_MIN); 
       
       // Local space relative to camera: camera is at (0,0,0) looking down -Z
       positions[i * 3] = Math.cos(angle) * radius; // x
       positions[i * 3 + 1] = Math.sin(angle) * radius; // y
-      positions[i * 3 + 2] = -(Math.random() * 150 + 20); // z (from -20 to -170)
+      positions[i * 3 + 2] = WARP_Z_START - Math.random() * (WARP_Z_START - WARP_Z_END); // z
     }
     
     return { geometry: geo, material: mat, initialPositions: positions };
@@ -48,7 +58,7 @@ function WarpStars({ active }: { active: boolean }) {
     intensity.current = THREE.MathUtils.lerp(intensity.current, target, delta * 2);
     
     if (material) {
-      material.opacity = intensity.current * 0.3; 
+      material.opacity = intensity.current * WARP_OPACITY_MAX; 
     }
     
     if (meshRef.current) {
@@ -58,9 +68,9 @@ function WarpStars({ active }: { active: boolean }) {
 
       if (intensity.current > 0.01) {
         const dummy = new THREE.Object3D();
-        const speed = 90 * intensity.current; 
+        const speed = WARP_SPEED_MULTIPLIER * intensity.current; 
         
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < WARP_STAR_COUNT; i++) {
           const x = initialPositions[i * 3];
           const y = initialPositions[i * 3 + 1];
           let z = initialPositions[i * 3 + 2];
@@ -70,14 +80,14 @@ function WarpStars({ active }: { active: boolean }) {
           
           // Reset when it passes behind the camera (z > 5)
           if (z > 5) {
-            z = -(100 + Math.random() * 50);
+            z = WARP_Z_END + Math.random() * 50;
           }
           
           initialPositions[i * 3 + 2] = z;
           
           dummy.position.set(x, y, z);
           
-          const stretch = 1 + intensity.current * 15; 
+          const stretch = 1 + intensity.current * WARP_STRETCH_MULTIPLIER; 
           dummy.scale.set(1, 1, stretch);
           
           dummy.updateMatrix();
@@ -91,7 +101,7 @@ function WarpStars({ active }: { active: boolean }) {
   return (
     <instancedMesh 
       ref={meshRef} 
-      args={[geometry, material, count]} 
+      args={[geometry, material, WARP_STAR_COUNT]} 
       frustumCulled={false}
     />
   );

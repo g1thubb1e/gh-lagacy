@@ -219,13 +219,8 @@ body,
   }
 }
 
-/* ============ ANIMATIONS ============ */
-@keyframes orbit-ring {
-  to {
-    transform: rotate(360deg);
-  }
-}
 
+<<<<<<< HEAD
 @keyframes ring-spin {
   to {
     transform: rotate(360deg);
@@ -396,3 +391,5 @@ body,
   background-clip: text;
   color: transparent;
 }
+=======
+>>>>>>> dba17fc (refactor: 리팩터링)

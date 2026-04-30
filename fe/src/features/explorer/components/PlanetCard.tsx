@@ -122,9 +122,9 @@ export function PlanetCard({
             }`}
         >
           {/* Breadcrumb */}
-          <div className="font-jetbrains text-[11px] tracking-[0.2em] text-text-muted flex items-center">
+          {/* <div className="font-jetbrains text-[11px] tracking-[0.2em] text-text-muted flex items-center">
             구역 7G · 궤도 04
-          </div>
+          </div> */}
 
           {/* Repo Info */}
           <div className="flex flex-col gap-3">

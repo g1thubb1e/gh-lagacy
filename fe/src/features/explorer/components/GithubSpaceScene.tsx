@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { BackgroundStars } from './BackgroundStars'
 import { RepoPlanet } from './RepoPlanet'
 import type { RepoData } from '../../../types/github'
+import { BACKGROUND_STAR_COUNT, CAMERA_INITIAL_POS, CAMERA_TARGET } from '../constants/scene'
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
 
@@ -54,10 +55,10 @@ function SceneControls({ target, selectedPart }: { target: THREE.Vector3 | null,
           controlsRef.current.setPosition(target.x - 8, target.y - 1, target.z + 8, true)
           break;
       }
-    } else if (controlsRef.current) {
-      // Reset to exact initial solar system view
-      controlsRef.current.setTarget(initialTarget.current.x, initialTarget.current.y, initialTarget.current.z, true)
-      controlsRef.current.setPosition(initialPosition.current.x, initialPosition.current.y, initialPosition.current.z, true)
+    } else if (controlsRef.current && !target) {
+      // When deselected, return to the default global view
+      controlsRef.current.setTarget(CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2], true)
+      controlsRef.current.setPosition(CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2], true)
     }
   }, [target, selectedPart])
 
@@ -137,17 +138,28 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
   }
 
   return (
+<<<<<<< HEAD
     <div ref={containerRef} className="w-full h-full relative bg-[#16171b] overflow-hidden">
+=======
+    <div ref={containerRef} className="w-full h-full relative" style={{ backgroundColor: '#0a0b14' }}>
+>>>>>>> dba17fc (refactor: 리팩터링)
 
       {/* 2D UI Layer */}
       <div className="absolute inset-0 z-[1] pointer-events-none">
       </div>
 
+<<<<<<< HEAD
       <Canvas
         className="absolute inset-0 z-[2] pointer-events-auto"
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}
+=======
+      <Canvas 
+        camera={{ position: CAMERA_INITIAL_POS, fov: 45 }}
+        gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+        dpr={[1, 2]} // limit pixel ratio for performance
+>>>>>>> dba17fc (refactor: 리팩터링)
       >
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />
@@ -162,7 +174,7 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
           <SceneFog isSearchMode={isSearchMode} />
           <SceneControls target={zoomTarget} selectedPart={selectedPart} />
 
-          <BackgroundStars count={starCount} isWarping={isWarping} />
+          <BackgroundStars count={BACKGROUND_STAR_COUNT} isWarping={isWarping} />
           <DistantSun />
 
           {repos.map((repo, idx) => (

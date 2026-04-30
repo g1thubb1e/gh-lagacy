@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 
+import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../constants/ui';
+
 interface RepoExplorerOverlayProps {
   onSearch: (query: string) => void;
   isSearching: boolean;
@@ -14,9 +16,6 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
   const [query, setQuery] = useState('');
   const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>('search');
   const [loadingName, setLoadingName] = useState('');
-
-  // Duration in ms for the simulated/actual loading
-  const loadingDuration = 2400;
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,9 +48,9 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           setTimeout(() => {
             setUiState('hidden');
-          }, 400); // Wait for fade out
-        }, 400); // Wipe in duration
-      }, loadingDuration);
+          }, WIPE_OUT_DURATION); // Wait for fade out
+        }, WIPE_IN_DURATION); // Wipe in duration
+      }, LOADING_MIN_DURATION);
 
       return () => clearTimeout(timer);
     }
@@ -76,9 +75,9 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
             setUiState('search');
             setQuery('');
             returnSequenceRef.current = false;
-          }, 400);
-        }, 400);
-      }, 20); // Small delay to let browser process the mount before animating
+          }, WIPE_OUT_DURATION);
+        }, WIPE_IN_DURATION);
+      }, RETURN_PREP_DELAY); // Small delay to let browser process the mount before animating
     }
   }, [isReturning, onReturnComplete]);
 

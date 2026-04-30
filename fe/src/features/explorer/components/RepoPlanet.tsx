@@ -7,25 +7,19 @@ import { SaturnRing } from './SaturnRingProps'
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
 
-const LANGUAGE_COLORS: Record<string, string> = {
-  JavaScript: '#f1e05a',
-  TypeScript: '#3178c6',
-  Python: '#3572A5',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  C: '#555555',
-  'C#': '#178600',
-  Ruby: '#701516',
-  Go: '#00ADD8',
-  Rust: '#dea584',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  Vue: '#41b883',
-  PHP: '#4F5D95',
-  Swift: '#F05138',
-  Kotlin: '#A97BFF',
-  Dart: '#00B4AB',
-};
+import { LANGUAGE_COLORS } from '../constants/colors';
+import { 
+  PLANET_BASE_SCALE, 
+  PLANET_POPULARITY_DIVIDER, 
+  PR_BELT_RADIUS, 
+  PR_ASTEROIDS_MIN, 
+  PR_ASTEROIDS_MAX, 
+  PR_DIVIDER, 
+  ISSUE_BELT_RADIUS, 
+  ISSUE_ASTEROIDS_MIN, 
+  ISSUE_ASTEROIDS_MAX, 
+  ISSUE_DIVIDER 
+} from '../constants/scene';
 
 
 interface RepoPlanetProps {
@@ -198,15 +192,14 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
   }, [clonedPlanetScene, repo.language]);
 
   const totalPopularity = repo.stargazers_count + repo.forks_count
-  const baseScale = 0.5
-  const planetScale = baseScale + (totalPopularity / 500000)
+  const planetScale = PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER)
 
   // PR 수에 비례하여 소행성 개수 설정 (최소 5개, 최대 50개로 제한)
-  const asteroidCount = Math.min(Math.max(Math.ceil((repo.prs_count || 0) / 100), 5), 50)
-  const beltRadius = 6
+  const asteroidCount = Math.min(Math.max(Math.ceil((repo.prs_count || 0) / PR_DIVIDER), PR_ASTEROIDS_MIN), PR_ASTEROIDS_MAX)
+  const beltRadius = PR_BELT_RADIUS
 
-  const issueAsteroidCount = Math.min(Math.max(Math.ceil(repo.open_issues_count / 100), 10), 60)
-  const issueRadius = beltRadius + 3
+  const issueAsteroidCount = Math.min(Math.max(Math.ceil(repo.open_issues_count / ISSUE_DIVIDER), ISSUE_ASTEROIDS_MIN), ISSUE_ASTEROIDS_MAX)
+  const issueRadius = ISSUE_BELT_RADIUS
 
   useFrame((_, delta) => {
     if (groupRef.current) {

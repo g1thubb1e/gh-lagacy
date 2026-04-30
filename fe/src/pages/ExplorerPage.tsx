@@ -5,6 +5,7 @@ import { RepoExplorerOverlay } from '../features/explorer/components/RepoExplore
 import { PlanetCard } from '../features/explorer/components/PlanetCard'
 import { CodexBook } from '../features/explorer/components/CodexBook'
 import { getMockPages } from '../utils/mockData'
+import '../features/explorer/styles/explorer.css'
 
 export default function ExplorerPage() {
   const [searchQuery, setSearchQuery] = useState('')
