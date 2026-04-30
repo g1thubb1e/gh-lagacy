@@ -65,23 +65,24 @@ public class AuthController {
                 .build();
     }
 
-    @PostMapping("refresh")
+    @PostMapping("/refresh")
     public ResponseEntity<ApiResult<Void>> refresh(HttpServletRequest request) {
         String accessTokenCookie = authService.refreshAccessToken(
                 request.getCookies()
         );
 
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessTokenCookie)
-                .body(new ApiResult<>("SUCCESS", "요청이 성공", null));
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, accessTokenCookie);
+
+        return ApiResult.success(headers);
     }
 
     @DeleteMapping("/logout")
-    public ResponseEntity<Void> logout() {
-        return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, authService.createCookieString("accessToken", "", 0))
-                .header(HttpHeaders.SET_COOKIE, authService.createCookieString("refreshToken", "", 0))
-                .build();
+    public ResponseEntity<ApiResult<Void>> logout() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.add(HttpHeaders.SET_COOKIE, authService.createCookieString("accessToken", "", 0));
+        headers.add(HttpHeaders.SET_COOKIE, authService.createCookieString("refreshToken", "", 0));
+        return ApiResult.success(headers);
     }
 
     @GetMapping("/withdrawal")
