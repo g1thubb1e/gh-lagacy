@@ -6,9 +6,12 @@
  * CSS의 font-family 이름이 아닌 파일 URL을 직접 넘겨야 합니다.
  */
 export const R3F_FONTS = {
-  pixelEng: '/fonts/rounded-fixedsys/RoundedFixedsys.ttf',
   pixelKr: '/fonts/galmuri/Galmuri11.ttf',
+  pixelKrBold: '/fonts/galmuri/Galmuri11-Bold.ttf',
   pixelKrSmall: '/fonts/galmuri/Galmuri9.ttf',
-  monaEmoji: '/fonts/mona/Mona12.ttf',
-  monaEmojiBlack: '/fonts/mona/Mona12emoji.ttf',
+  pixelMono: '/fonts/galmuri/GalmuriMono11.ttf',
+  textKr: '/fonts/mona/Mona12.ttf',
+  textKrBold: '/fonts/mona/Mona12-Bold.ttf',
+  pixelEmoji: '/fonts/mona/Mona12.ttf',
+  pixelEmojiBlack: '/fonts/mona/Mona12emoji.ttf',
 } as const;

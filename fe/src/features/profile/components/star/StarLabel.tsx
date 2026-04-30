@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Line2, LineMaterial } from 'three-stdlib';
+import { R3F_FONTS } from '../../../../constants/font';
 
 interface StarLabelProps {
   starPosition: [number, number, number];
@@ -109,6 +110,7 @@ export default function StarLabel({ starPosition, repoName }: StarLabelProps) {
         {showElements && (
           <>
             <Text
+              font={R3F_FONTS.pixelKrSmall}
               position={[0.15, 0.05, 0]}
               fontSize={0.12}
               color="#fbfb5b"
@@ -119,6 +121,7 @@ export default function StarLabel({ starPosition, repoName }: StarLabelProps) {
               {displayedLabel}
             </Text>
             <Text
+              font={R3F_FONTS.pixelKrSmall}
               position={[0.15, -0.05, 0]}
               fontSize={0.2}
               color="#fbfb5b"
