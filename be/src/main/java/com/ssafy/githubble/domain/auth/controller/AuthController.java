@@ -2,6 +2,7 @@ package com.ssafy.githubble.domain.auth.controller;
 
 import com.ssafy.githubble.domain.auth.dto.TokenCookieResponse;
 import com.ssafy.githubble.domain.auth.service.AuthService;
+import com.ssafy.githubble.global.dto.ApiResult;
 import com.ssafy.githubble.global.properties.GlobalProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,8 +26,10 @@ public class AuthController {
     private final AuthService authService;
 
     @GetMapping("/login")
-    public void login(HttpServletResponse response) throws IOException {
-        response.sendRedirect(authService.createGithubLoginUri().toString());
+    public ResponseEntity<Void> login(HttpServletResponse response) throws IOException {
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(authService.createGithubLoginUri())
+                .build();
     }
 
     @GetMapping("/callback")
@@ -42,14 +45,14 @@ public class AuthController {
     }
 
     @PostMapping("refresh")
-    public ResponseEntity<Void> refresh(HttpServletRequest request) {
+    public ResponseEntity<ApiResult<Void>> refresh(HttpServletRequest request) {
         String accessTokenCookie = authService.refreshAccessToken(
                 request.getCookies()
         );
 
-        return ResponseEntity.noContent()
+        return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, accessTokenCookie)
-                .build();
+                .body(new ApiResult<>("SUCCESS", "요청이 성공", null));
     }
 
     @DeleteMapping("/logout")
