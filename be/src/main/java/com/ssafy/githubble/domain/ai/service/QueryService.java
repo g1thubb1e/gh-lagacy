@@ -6,6 +6,7 @@ import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
 import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
+import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -188,164 +189,54 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC -> {
-                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
-                yield buildFromHits(hits);
+            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC, NODE_LIST -> {
+                List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
+                yield buildFromGraphHits(hits);
             }
 
             case HUB_NODES -> {
-                List<VectorRetriever.ScoredResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
-                yield buildHubFromHits(hits);
+                List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
+                yield buildHubFromGraphHits(hits);
             }
 
             case FALLBACK -> {
-                // 그래프 검색 → 벡터 검색 → 그래프+벡터 결과 통합
-                List<VectorRetriever.ScoredResult> edgeHits = vectorRetriever.findSimilarEdges(archId, question);
-                List<VectorRetriever.ScoredResult> nodeHits = vectorRetriever.findSimilarNodes(archId, question);
-                List<VectorRetriever.ScoredResult> combined = new ArrayList<>();
-                combined.addAll(edgeHits);
-                combined.addAll(nodeHits);
-                yield buildFromHits(combined);
+                List<GraphResult> combined = new ArrayList<>();
+                combined.addAll(vectorRetriever.findSimilarEdges(archId, question));
+                combined.addAll(vectorRetriever.findSimilarNodes(archId, question));
+                yield buildFromGraphHits(combined);
             }
-
         };
     }
 
     // ── 헬퍼 ─────────────────────────────────────────────────────────────────
 
-    private ContextResult buildHubFromHits(List<VectorRetriever.ScoredResult> hits) {
-        Map<String, Map<String, Object>> nodeMap = new LinkedHashMap<>();
-        List<Map<String, Object>> edges  = new ArrayList<>();
-        List<Map<String, Object>> groups = new ArrayList<>();
-        List<SourceRef> sources = new ArrayList<>();
-
-        for (VectorRetriever.ScoredResult hit : hits) {
-            if ("node".equals(hit.type())) {
-                String raw = hit.snippet();
-
-                // snippet 형식: "{desc}\n[hub]:{bool}\n[groupId]:{gid}"
-                String groupId = "";
-                int gidSep = raw.lastIndexOf("\n[groupId]:");
-                if (gidSep >= 0) {
-                    groupId = raw.substring(gidSep + 11);
-                    raw = raw.substring(0, gidSep);
-                }
-                boolean isHub = false;
-                int hubSep = raw.lastIndexOf("\n[hub]:");
-                if (hubSep >= 0) {
-                    isHub = Boolean.parseBoolean(raw.substring(hubSep + 7));
-                    raw = raw.substring(0, hubSep);
-                }
-                String desc = raw;
-
-                nodeMap.putIfAbsent(hit.id(), new LinkedHashMap<>(Map.of(
-                        "id",          hit.id(),
-                        "label",       hit.label(),
-                        "description", truncateDescription(desc),
-                        "groupId",     groupId,
-                        "degree",      (int) hit.score(),
-                        "hub",         isHub
-                )));
-
-            } else if ("edge".equals(hit.type())) {
-                String snippet = hit.snippet();
-                String[] lines = snippet.split("\n", 2);
-                String relationLine = lines[0].startsWith("relation:")
-                        ? lines[0].substring("relation:".length()) : lines[0];
-                String desc = lines.length > 1 && lines[1].startsWith("description: ")
-                        ? lines[1].substring("description: ".length()) : "";
-
-                String source = "", target = "", relation = hit.label();
-                int dashIdx = relationLine.indexOf(" -- ");
-                if (dashIdx >= 0) {
-                    source = relationLine.substring(0, dashIdx).trim();
-                    String rest = relationLine.substring(dashIdx + 4);
-                    int arrowIdx = rest.indexOf(" --> ");
-                    if (arrowIdx >= 0) {
-                        relation = rest.substring(0, arrowIdx);
-                        target   = rest.substring(arrowIdx + 5).trim();
-                    }
-                }
-                Map<String, Object> edge = new LinkedHashMap<>();
-                edge.put("id",          hit.id());
-                edge.put("source",      source);
-                edge.put("target",      target);
-                edge.put("relation",    relation);
-                edge.put("description", desc);
-                edges.add(edge);
-
-            } else if ("group".equals(hit.type())) {
-                String snippet = hit.snippet();
-                String desc = snippet.startsWith("group: ")
-                        ? snippet.substring("group: ".length()) : snippet;
-                Map<String, Object> group = new LinkedHashMap<>();
-                group.put("id",          hit.id());
-                group.put("label",       hit.label());
-                group.put("description", truncateDescription(desc));
-                groups.add(group);
-            }
-            sources.add(new SourceRef(hit.type(), hit.id(), hit.label(), truncateDescription(hit.snippet())));
-        }
-
-        Map<String, Object> graph = new LinkedHashMap<>();
-        graph.put("nodes",  new ArrayList<>(nodeMap.values()));
-        graph.put("edges",  edges);
-        graph.put("groups", groups);
-
-        String rawContext;
-        try {
-            rawContext = objectMapper.writeValueAsString(Map.of("graph", graph));
-        } catch (JsonProcessingException e) {
-            log.warn("JSON 직렬화 실패", e);
-            rawContext = "";
-        }
-        return new ContextResult(rawContext, sources);
-    }
-
-    private ContextResult buildFromHits(List<VectorRetriever.ScoredResult> hits) {
+    private ContextResult buildFromGraphHits(List<GraphResult> hits) {
         Map<String, Map<String, Object>> nodeMap = new LinkedHashMap<>();
         List<Map<String, Object>> edges = new ArrayList<>();
         List<SourceRef> sources = new ArrayList<>();
 
-        for (VectorRetriever.ScoredResult hit : hits) {
-            String snippet = truncateDescription(hit.snippet());
-
-            if ("node".equals(hit.type())) {
-                String desc = snippet.startsWith("description: ")
-                        ? snippet.substring("description: ".length()) : snippet;
-                nodeMap.putIfAbsent(hit.id(), new LinkedHashMap<>(Map.of(
-                        "id", hit.id(),
-                        "label", hit.label(),
-                        "description", desc
+        for (GraphResult hit : hits) {
+            if (hit instanceof GraphResult.NodeResult node) {
+                nodeMap.putIfAbsent(node.nodeId(), new LinkedHashMap<>(Map.of(
+                        "nodeId",      node.nodeId(),
+                        "type",        node.nodeType() != null ? node.nodeType() : "",
+                        "label",       node.label(),
+                        "description", truncateDescription(node.description()),
+                        "path",        node.path() != null ? node.path() : ""
                 )));
-
-            } else if ("edge".equals(hit.type())) {
-                String[] lines = snippet.split("\n", 2);
-                String relationLine = lines[0].startsWith("relation:")
-                        ? lines[0].substring("relation:".length()) : lines[0];
-                String desc = lines.length > 1 && lines[1].startsWith("description: ")
-                        ? lines[1].substring("description: ".length()) : "";
-
-                String source = "", target = "", relation = hit.label();
-                int dashIdx = relationLine.indexOf(" -- ");
-                if (dashIdx >= 0) {
-                    source = relationLine.substring(0, dashIdx);
-                    String rest = relationLine.substring(dashIdx + 4);
-                    int arrowIdx = rest.indexOf(" --> ");
-                    if (arrowIdx >= 0) {
-                        relation = rest.substring(0, arrowIdx);
-                        target = rest.substring(arrowIdx + 5);
-                    }
-                }
-                Map<String, Object> edge = new LinkedHashMap<>();
-                edge.put("id", hit.id());
-                edge.put("source", source);
-                edge.put("target", target);
-                edge.put("relation", relation);
-                edge.put("description", desc);
-                edges.add(edge);
+                sources.add(new SourceRef("node", node.nodeId(), node.label(),
+                        truncateDescription(node.description())));
+            } else if (hit instanceof GraphResult.EdgeResult edge) {
+                Map<String, Object> edgeMap = new LinkedHashMap<>();
+                edgeMap.put("edgeId",      edge.id());
+                edgeMap.put("fromNodeId",  edge.fromNodeId());
+                edgeMap.put("label",       edge.label());
+                edgeMap.put("toNodeId",    edge.toNodeId());
+                edgeMap.put("description", edge.description());
+                edges.add(edgeMap);
+                sources.add(new SourceRef("edge", edge.id(), edge.label(),
+                        truncateDescription(edge.description())));
             }
-            sources.add(new SourceRef(hit.type(), hit.id(), hit.label(), snippet));
         }
 
         Map<String, Object> graph = new LinkedHashMap<>();
@@ -362,10 +253,60 @@ public class QueryService {
         return new ContextResult(rawContext, sources);
     }
 
-    private List<SourceRef> sourcesFromGraph(String ctx, String type) {
-        // GraphRetriever 결과는 단일 텍스트 — SourceRef로 변환
-        if (ctx == null || ctx.isBlank()) return List.of();
-        return List.of(new SourceRef(type, "", "", truncateDescription(ctx)));
+    private ContextResult buildHubFromGraphHits(List<GraphResult> hits) {
+        Map<String, Map<String, Object>> nodeMap = new LinkedHashMap<>();
+        List<Map<String, Object>> edges = new ArrayList<>();
+        List<Map<String, Object>> groups = new ArrayList<>();
+        List<SourceRef> sources = new ArrayList<>();
+
+        for (GraphResult hit : hits) {
+            if (hit instanceof GraphResult.NodeResult node) {
+                nodeMap.putIfAbsent(node.nodeId(), new LinkedHashMap<>(Map.of(
+                        "nodeId",      node.nodeId(),
+                        "type",        node.nodeType() != null ? node.nodeType() : "",
+                        "label",       node.label(),
+                        "description", truncateDescription(node.description()),
+                        "degree",      (int) node.degree(),
+                        "path",        node.path() != null ? node.path() : "",
+                        "groupId",     node.groupId() != null ? node.groupId() : "",
+                        "hub",         node.hub()
+                )));
+                sources.add(new SourceRef("node", node.nodeId(), node.label(),
+                        truncateDescription(node.description())));
+            } else if (hit instanceof GraphResult.EdgeResult edge) {
+                Map<String, Object> edgeMap = new LinkedHashMap<>();
+                edgeMap.put("edgeId",      edge.id());
+                edgeMap.put("fromNodeId",  edge.fromNodeId());
+                edgeMap.put("label",       edge.label());
+                edgeMap.put("toNodeId",    edge.toNodeId());
+                edgeMap.put("description", edge.description());
+                edges.add(edgeMap);
+                sources.add(new SourceRef("edge", edge.id(), edge.label(),
+                        truncateDescription(edge.description())));
+            } else if (hit instanceof GraphResult.GroupResult group) {
+                Map<String, Object> groupMap = new LinkedHashMap<>();
+                groupMap.put("id",          group.groupId());
+                groupMap.put("label",       group.label());
+                groupMap.put("description", truncateDescription(group.description()));
+                groups.add(groupMap);
+                sources.add(new SourceRef("group", group.groupId(), group.label(),
+                        truncateDescription(group.description())));
+            }
+        }
+
+        Map<String, Object> graph = new LinkedHashMap<>();
+        graph.put("nodes",  new ArrayList<>(nodeMap.values()));
+        graph.put("edges",  edges);
+        graph.put("groups", groups);
+
+        String rawContext;
+        try {
+            rawContext = objectMapper.writeValueAsString(Map.of("graph", graph));
+        } catch (JsonProcessingException e) {
+            log.warn("JSON 직렬화 실패", e);
+            rawContext = "";
+        }
+        return new ContextResult(rawContext, sources);
     }
 
     private String wrapAndTruncate(String rawContext, int tokenLimit) {

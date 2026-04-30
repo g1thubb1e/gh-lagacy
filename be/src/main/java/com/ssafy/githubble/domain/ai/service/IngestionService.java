@@ -289,9 +289,17 @@ public class IngestionService {
             String refId = archId + ":" + n.getId();
             String text = "[NODE] " + nullSafe(n.getLabel()) + " (" + nullSafe(n.getType()) + ")\n"
                     + nullSafe(n.getPath()) + "\n" + nullSafe(n.getDescription());
-            segments.add(TextSegment.from(text, Metadata.from(Map.of(
-                    "archId", archId, "kind", "node", "refId", refId, "label", nullSafe(n.getLabel())
-            ))));
+            Map<String, Object> nodeMeta = new HashMap<>(Map.of(
+                    "archId",      archId,
+                    "kind",        "node",
+                    "refId",       refId,
+                    "label",       nullSafe(n.getLabel()),
+                    "nodeId",      nullSafe(n.getId()),
+                    "nodeType",    nullSafe(n.getType()),
+                    "description", nullSafe(n.getDescription()),
+                    "path",        nullSafe(n.getPath())
+            ));
+            segments.add(TextSegment.from(text, Metadata.from(nodeMeta)));
         }
 
         for (GraphPayload.EdgeDto e : req.getGraph().getEdges()) {
@@ -300,9 +308,16 @@ public class IngestionService {
             String toLabel = resolveNodeLabel(req, e.getTo());
             String text = "[EDGE] " + fromLabel + " -- " + nullSafe(e.getLabel()) + " --> " + toLabel
                     + "\n" + nullSafe(e.getDescription());
-            segments.add(TextSegment.from(text, Metadata.from(Map.of(
-                    "archId", archId, "kind", "edge", "refId", refId, "label", nullSafe(e.getLabel())
-            ))));
+            Map<String, Object> edgeMeta = new HashMap<>(Map.of(
+                    "archId",      archId,
+                    "kind",        "edge",
+                    "refId",       refId,
+                    "label",       nullSafe(e.getLabel()),
+                    "fromNodeId",  nullSafe(e.getFrom()),
+                    "toNodeId",    nullSafe(e.getTo()),
+                    "description", nullSafe(e.getDescription())
+            ));
+            segments.add(TextSegment.from(text, Metadata.from(edgeMeta)));
         }
 
         if (!segments.isEmpty()) {

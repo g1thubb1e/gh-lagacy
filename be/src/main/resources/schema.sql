@@ -9,14 +9,26 @@
 CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE IF NOT EXISTS graphrag_embeddings (
-    id           uuid          PRIMARY KEY,
-    arch_id      varchar(255)  NOT NULL,
-    kind         varchar(32)   NOT NULL,
-    ref_id       varchar(512)  NOT NULL,
-    label        varchar(512),
-    content      text          NOT NULL,
-    embedding    vector(3072)  NOT NULL,
-    created_at   timestamptz   NOT NULL DEFAULT now()
+    id             uuid          PRIMARY KEY,
+    arch_id        varchar(255)  NOT NULL,
+    kind           varchar(32)   NOT NULL,
+    ref_id         varchar(512)  NOT NULL,
+    label          varchar(512),
+    content        text          NOT NULL,
+
+    -- node 전용
+    node_id        varchar(512),
+    node_type      varchar(128),
+    description    text,
+    path           text,
+
+    -- edge 전용
+    from_node_id   varchar(512),
+    to_node_id     varchar(512),
+
+    -- vector 및 메타데이터
+    embedding      vector(3072)  NOT NULL,
+    created_at     timestamptz   NOT NULL DEFAULT now()
 );
 
 -- arch_id + kind: 검색·삭제 경로 모두의 첫 필터.

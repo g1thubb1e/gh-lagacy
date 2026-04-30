@@ -5,6 +5,8 @@ public enum QueryIntent {
     NODE_DESCRIBE,
     EDGE_DESCRIBE,
 
+    NODE_LIST,
+
     HUB_NODES,
     FALLBACK
 
