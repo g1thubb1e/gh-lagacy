@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
-import useKeyboard from '../hooks/useKeyboard';
-import { SPEED, ROTATION_SPEED } from '../../../constants/constants';
+import useKeyboard from '../../hooks/useKeyboard';
+import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
 
 interface CharacterProps {
   initialPosition?: [number, number, number];

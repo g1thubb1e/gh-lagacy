@@ -1,4 +1,4 @@
-import type { UserProfile, TechStackItem } from '../types/profileMockData';
+import type { UserProfile, TechStackItem } from '../../types/profileMockData';
 
 interface ProfileReadmeProps {
   user: UserProfile;

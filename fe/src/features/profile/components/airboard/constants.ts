@@ -1,5 +1,7 @@
 // src/components/profile/airboard/constants.ts
-import { BOARD_W, BOARD_D, NEON_CYAN, NEON_PINK } from '../../../constants/constants';
+import { BOARD_W, BOARD_D, DECK_TOP_Y, DECK_CENTER_Y, GRASS_PATCH_HEIGHT } from '../../constants/scene';
+import { NEON_CYAN, NEON_PINK } from '../../../../constants/colors';
+export * from '../../constants/scene';
 
 /* ============================================================
    데크 (상단 둥근 정사각형)
@@ -11,8 +13,6 @@ export const DECK_RADIUS = 0.3;
 export const DECK_SMOOTHNESS = 4;
 
 // 캐릭터 발 높이와 맞추기 위한 데크 상단 기준점
-export const DECK_TOP_Y = 0.1;
-export const DECK_CENTER_Y = DECK_TOP_Y - DECK_H / 2; // -0.2
 
 /* ============================================================
    헐 (하단 사다리꼴 메탈 본체)
@@ -56,9 +56,6 @@ export const AUX_THRUSTER_Y = HULL_BOTTOM_Y + HULL_HEIGHT * 0.3; // 헐 측면 �
 // 실제 그리드 크기는 26 * 0.18 = 4.68 가로, 7 * 0.18 = 1.26 세로
 export const GRASS_PATCH_W = 5.0;
 export const GRASS_PATCH_D = 1.6;
-export const GRASS_PATCH_HEIGHT = 0.18; // 데크 위로 솟은 높이
-export const GRASS_PATCH_BASE_Y = DECK_TOP_Y; // 데크 표면 = 화단 바닥 시작점
-export const GRASS_PATCH_POSITION: [number, number, number] = [0, DECK_TOP_Y, -3];
 
 // 메탈 프레임 (화단 측면을 둘러싸는 벽)
 export const FRAME_THICKNESS = 0.08;
@@ -135,7 +132,7 @@ export const DONUT_BREATH_SPEED = 2.5;
 export const DONUT_PHASE_OFFSET = Math.PI; // 정반대 위상 (한쪽 밝아질 때 한쪽 어두워짐)
 
 /* ============================================================
-   호버 글로우 (Step 5.5 에서 사용)
+   호버 글로우
    ============================================================ */
 export const HOVER_GLOW_W = DECK_W * 0.95; // 데크보다 살짝 작게
 export const HOVER_GLOW_D = DECK_D * 0.95;
@@ -154,7 +151,7 @@ export const DECK_PATTERN_D = DECK_D - DECK_PATTERN_INSET * 2;
 export const DECK_PATTERN_TEXTURE_URL = '/airboard_texture.png';
 
 /* ============================================================
-   분사 입자 링 (Step 5.7 신규, 기본 비활성)
+   분사 입자 링
    ============================================================ */
 export const EMITTER_RING_RADIUS = 0.4;
 export const EMITTER_RING_TUBE = 0.025;
@@ -167,7 +164,7 @@ export const EMITTER_RING_RADIAL_SEG = 8; // 가벼운 세그먼트 (입자성)
 export const EMITTER_RING_TUBULAR_SEG = 20;
 
 /* ============================================================
-   UFO 빔 (Thrusters 내장, 정적 메시)
+   UFO 빔
    ============================================================ */
 export const BEAM_HEIGHT = 1.2;
 export const BEAM_TOP_RADIUS = ENGINE_HOUSING_RADIUS * 0.85;

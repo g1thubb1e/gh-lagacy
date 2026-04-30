@@ -16,7 +16,7 @@ import {
   MAIN_THRUSTER_Y,
   HULL_BOTTOM_W,
   HULL_BOTTOM_D,
-} from '../../constants/constants';
+} from './constants';
 
 interface ThrusterEmittersProps {
   enabled?: boolean;

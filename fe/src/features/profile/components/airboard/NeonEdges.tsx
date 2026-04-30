@@ -8,7 +8,7 @@ import {
   NEON_EMISSIVE_INTENSITY,
   NEON_COLOR_CYAN,
   NEON_COLOR_PINK,
-} from '../../constants/constants';
+} from './constants';
 
 type NeonStyle = 'alternate' | 'corner-accent' | 'cyan-only';
 

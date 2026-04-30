@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Html, Shadow, Center, useAnimations } from '@react-three/drei';
-import { useDevControls } from '../../../hooks/useDevControls';
+import { useDevControls } from '../../../../hooks/useDevControls';
 
 interface Repo {
   name: string;

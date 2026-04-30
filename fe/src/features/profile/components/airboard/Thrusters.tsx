@@ -37,7 +37,7 @@ import {
   EXHAUST_RING_OPACITY,
   EXHAUST_RING_RADIAL_SEG,
   EXHAUST_RING_TUBULAR_SEG,
-} from '../../constants/constants';
+} from './constants';
 
 interface ThrustersProps {
   glowOn?: boolean;

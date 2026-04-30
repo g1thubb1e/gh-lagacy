@@ -2,7 +2,8 @@
 import { useMemo, useRef, useEffect } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
-import { CELL_COLORS, CELL_SIZE, CELL_GAP, CELL_HEIGHT, GRASS_COLORS } from '../../constants/constants';
+import { CELL_SIZE, CELL_GAP, CELL_HEIGHT } from '../../../../constants/constants';
+import { CELL_COLORS, GRASS_COLORS } from '../../../../constants/colors';
 
 const sharedCellGeo = new THREE.BoxGeometry(CELL_SIZE - CELL_GAP, CELL_HEIGHT, CELL_SIZE - CELL_GAP);
 const sharedMaterials = CELL_COLORS.map(

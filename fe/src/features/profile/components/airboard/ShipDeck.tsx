@@ -9,7 +9,7 @@ import {
   DECK_CENTER_Y,
   DECK_COLOR,
   DECK_SIDE_COLOR,
-} from '../../constants/constants';
+} from './constants';
 
 interface ShipDeckProps {
   receiveShadow?: boolean;

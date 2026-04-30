@@ -8,7 +8,7 @@ import {
   DECK_PATTERN_W,
   DECK_PATTERN_D,
   DECK_PATTERN_TEXTURE_URL,
-} from '../../constants/constants';
+} from './constants';
 
 const geometry = new THREE.PlaneGeometry(DECK_PATTERN_W, DECK_PATTERN_D);
 

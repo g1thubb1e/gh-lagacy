@@ -8,20 +8,16 @@ import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
-import Character from '../features/profile/components/Character';
-import ContributionGrid from '../features/profile/components/ContributionGrid';
+import { Character, CameraFollow } from '../features/profile/components/character';
+import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
-import CameraFollow from '../features/profile/components/CameraFollow';
-import ProjectBox from '../features/profile/components/ProjectBox';
-import StarObject from '../features/profile/components/StarObject';
+import { ProjectBox } from '../features/profile/components/project-box';
+import { StarObject } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
-import ProfileLoadingOverlay from '../features/profile/components/ProfileLoadingOverlay';
-import PlayerCard from '../features/profile/components/PlayerCard';
-import ProfileReadme from '../features/profile/components/ProfileReadme';
-import CameraCard from '../features/profile/components/CameraCard';
+import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { GRASS_PATCH_HEIGHT } from '../features/profile/airboard/constants';
+import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 
 export default function ProfilePage() {
@@ -86,7 +82,7 @@ export default function ProfilePage() {
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={MOCK_USER_PROFILE} isMoving={isMoving} />
-        {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />}
+        {/* {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />} */}
       </div>
 
       {/* 우상단 — CameraCard (KeyHints 포함) */}

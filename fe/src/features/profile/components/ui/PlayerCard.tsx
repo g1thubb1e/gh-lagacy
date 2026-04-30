@@ -1,4 +1,4 @@
-import type { UserProfile } from '../types/profileMockData';
+import type { UserProfile } from '../../types/profileMockData';
 
 interface PlayerCardProps {
   user: UserProfile;

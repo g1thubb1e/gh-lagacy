@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import KeyHints from './KeyHints';
+import { KeyHints } from '../character';
 
 interface CameraCardProps {
   viewMode: 'overhead' | 'shoulder';
