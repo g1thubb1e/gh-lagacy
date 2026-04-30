@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Html, Shadow, Center, useAnimations } from '@react-three/drei';
 import { useDevControls } from '../../../../hooks/useDevControls';
+import StarLabel from './StarLabel';
 
 interface Repo {
   name: string;
@@ -114,15 +115,16 @@ export default function StarObject({
       </mesh>
 
       {hovered && !clicked && (
-        <group position={[0, 1.6, 0]}>
-          <Html center className="pointer-events-none">
-            <div
-              className="bg-[rgba(5,8,20,0.82)] border border-[#ffd70066] rounded-lg py-1.5 px-3 text-[#ffd700] font-mono-sm text-[11px] whitespace-nowrap backdrop-blur"
-            >
-              ⭐ {repo.stars.toLocaleString()} &nbsp;·&nbsp; {repo.name}
-            </div>
-          </Html>
-        </group>
+        <>
+          <StarLabel starPosition={[0, 0, 0]} repoName={repo.name} />
+          {/* <group position={[0, 1.6, 0]}>
+            <Html center className="pointer-events-none">
+              <div className="bg-[rgba(5,8,20,0.82)] border border-[#ffd70066] rounded-lg py-1.5 px-3 text-[#ffd700] font-mono-sm text-[11px] whitespace-nowrap backdrop-blur">
+                ⭐ {repo.stars.toLocaleString()} &nbsp;·&nbsp; {repo.name}
+              </div>
+            </Html>
+          </group> */}
+        </>
       )}
 
       {clicked && (

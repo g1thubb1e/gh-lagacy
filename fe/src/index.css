@@ -1,12 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap');
 @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css');
+@import url('https://cdn.jsdelivr.net/gh/MonadABXY/mona-font/web/mona.css');
 @import 'tailwindcss';
+
+@font-face {
+  font-family: 'Mona12emoji';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2603-1@1.0/Mona12Emoji.woff2') format('woff2');
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RoundedFixedsys';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
 
 /* ────────────────────────────────────────────────────────────
    Tailwind v4 테마 확장
    - 커스텀 색상과 폰트를 여기 등록하면 `bg-cyan-neon`,
      `text-cyan-neon`, `font-mono-jb` 같은 유틸리티로 쓸 수 있음
    ──────────────────────────────────────────────────────────── */
+
 @theme {
   --color-cyan-neon: #00d4ff;
   --color-magenta-neon: #ff00aa;
@@ -23,7 +39,9 @@
   --font-display: 'Orbitron', sans-serif;
   --font-pixel: 'Galmuri9', monospace;
   --font-pixel-lg: 'Galmuri11', monospace;
-
+  --font-pixel-emoji-black: 'Mona12emoji', sans-serif;
+  --font-pixel-emoji-color: 'Mona12', sans-serif;
+  --font-pixel-eng: 'RoundedFixedsys', sans-serif;
   /* 커스텀 애니메이션 — login 페이지용 */
   --animate-login-blink: login-blink 2.4s ease-in-out infinite;
   --animate-login-blink-fast: login-blink 2s ease-in-out infinite;
@@ -68,7 +86,6 @@
       opacity: 0;
     }
   }
-
 }
 
 /* ==========================================================================
@@ -158,7 +175,9 @@ body,
   z-index: 1;
   mix-blend-mode: screen;
   opacity: 0.55;
-  transition: opacity 1.5s cubic-bezier(0.5, 0, 0.3, 1), transform 1.5s cubic-bezier(0.5, 0, 0.3, 1);
+  transition:
+    opacity 1.5s cubic-bezier(0.5, 0, 0.3, 1),
+    transform 1.5s cubic-bezier(0.5, 0, 0.3, 1);
 }
 
 .nebula-glow.clearing {
@@ -300,7 +319,9 @@ body,
 .circle-wipe.in {
   transform: translate(-50%, -50%) scale(400);
   opacity: 1;
-  transition: transform 0.4s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.2s 0.2s;
+  transition:
+    transform 0.4s cubic-bezier(0.5, 0, 0.3, 1),
+    opacity 0.2s 0.2s;
 }
 
 .circle-wipe.out {
@@ -321,39 +342,66 @@ body,
 
 /* Utilities for shadows to use in tailwind */
 .shadow-neumorph-mark {
-  box-shadow: 6px 6px 14px var(--shadow-dark), -4px -4px 10px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  box-shadow:
+    6px 6px 14px var(--shadow-dark),
+    -4px -4px 10px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 .shadow-neumorph-box {
-  box-shadow: 10px 10px 28px var(--shadow-dark), -6px -6px 18px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow:
+    10px 10px 28px var(--shadow-dark),
+    -6px -6px 18px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .shadow-neumorph-btn {
-  box-shadow: 4px 4px 10px var(--shadow-dark), -3px -3px 8px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow:
+    4px 4px 10px var(--shadow-dark),
+    -3px -3px 8px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 .shadow-neumorph-btn-hover {
-  box-shadow: 4px 4px 10px var(--shadow-dark), -3px -3px 8px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 18px var(--accent-glow);
+  box-shadow:
+    4px 4px 10px var(--shadow-dark),
+    -3px -3px 8px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 18px var(--accent-glow);
 }
 
 .shadow-neumorph-btn-active {
-  box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+  box-shadow:
+    inset 3px 3px 6px var(--shadow-dark),
+    inset -2px -2px 5px var(--shadow-light);
 }
 
 .shadow-neumorph-chip {
-  box-shadow: 3px 3px 8px var(--shadow-dark), -2px -2px 6px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow:
+    3px 3px 8px var(--shadow-dark),
+    -2px -2px 6px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 .shadow-neumorph-chip-active {
-  box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light);
+  box-shadow:
+    inset 2px 2px 5px var(--shadow-dark),
+    inset -2px -2px 4px var(--shadow-light);
 }
 
 .shadow-neumorph-focus {
-  box-shadow: inset 4px 4px 10px var(--shadow-dark), inset -3px -3px 8px var(--shadow-light), 0 0 0 1px var(--accent-soft), 0 0 30px var(--accent-glow);
+  box-shadow:
+    inset 4px 4px 10px var(--shadow-dark),
+    inset -3px -3px 8px var(--shadow-light),
+    0 0 0 1px var(--accent-soft),
+    0 0 30px var(--accent-glow);
 }
 
 .shadow-neumorph-loading {
-  box-shadow: 8px 8px 24px var(--shadow-dark), -6px -6px 18px var(--shadow-light), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  box-shadow:
+    8px 8px 24px var(--shadow-dark),
+    -6px -6px 18px var(--shadow-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 /* Helper Gradient Text */
@@ -362,4 +410,10 @@ body,
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* 두꺼운 굵기 (700) */
+.font-pixel-eng-700 {
+  font-family: 'Mona12', sans-serif;
+  font-weight: 700;
 }
