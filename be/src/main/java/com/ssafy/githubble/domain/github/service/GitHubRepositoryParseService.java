@@ -38,9 +38,9 @@ public class GitHubRepositoryParseService {
         this.userRepository = userRepository;
     }
 
-    public ParsedRepositoryResponse parse(String userId, String owner, String repo) {
+    public ParsedRepositoryResponse parse(Long appuserId, String owner, String repo) {
         validate(owner, repo);
-        String githubAccessToken = getGithubAccessToken(userId);
+        String githubAccessToken = getGithubAccessToken(appuserId);
 
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
@@ -78,19 +78,12 @@ public class GitHubRepositoryParseService {
         }
     }
 
-    private String getGithubAccessToken(String userId) {
-        if (userId == null || userId.isBlank()) {
+    private String getGithubAccessToken(Long appuserId) {
+        if (appuserId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
         }
 
-        Integer parsedUserId;
-        try {
-            parsedUserId = Integer.valueOf(userId);
-        } catch (NumberFormatException e) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
-        }
-
-        User user = userRepository.findById(parsedUserId)
+        User user = userRepository.findById(appuserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
         String githubAccessToken = user.getGithubAccessToken();
         if (githubAccessToken == null || githubAccessToken.isBlank()) {

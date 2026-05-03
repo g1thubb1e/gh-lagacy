@@ -19,13 +19,14 @@ import java.util.UUID;
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    Integer userId;
+    @Column(name = "app_user_id")
+    Long appUserId;
 
-    @Column(nullable = false, unique = true)
-    String userUuid;
+    @Column(name = "appuser_uuid", nullable = false, unique = true)
+    UUID appUserUuid;
 
     @Column(name = "github_id", nullable = false, unique = true)
-    Long githubId;
+    String githubId;
 
     @Column
     String username;
@@ -39,6 +40,10 @@ public class User {
     @Column(name = "avatar_url")
     String avatarUrl;
 
+
+    @Column(name="is_deleted",nullable=false)
+    Boolean isDeleted;
+
     @CreatedDate
     @Column(updatable = false)
     LocalDateTime createdAt;
@@ -49,7 +54,13 @@ public class User {
 
     @PrePersist
     public void generateId() {
-        this.userUuid = UUID.randomUUID().toString();
+        if (this.appUserUuid == null) {
+            this.appUserUuid = UUID.randomUUID();
+        }
+
+        if(this.isDeleted == null) {
+            this.isDeleted=false;
+        }
     }
 
     public void updateGithubProfile(String username, String email, String githubAccessToken, String avatarUrl) {
@@ -57,5 +68,9 @@ public class User {
         this.email = email;
         this.githubAccessToken = githubAccessToken;
         this.avatarUrl = avatarUrl;
+    }
+
+    public void softDelete() {
+        this.isDeleted=true;
     }
 }

@@ -48,13 +48,14 @@ public class AuthService {
 
     @Transactional
     protected User saveUser(GithubUserResponse githubUser, String email, String githubAccessToken){
-        User user = userRepository.findByGithubId(githubUser.id())
+        String githubId = String.valueOf(githubUser.id());
+        User user = userRepository.findByGithubId(githubId)
                 .map(existingUser -> {
                     existingUser.updateGithubProfile(githubUser.login(), email, githubAccessToken, githubUser.avatarUrl());
                     return existingUser;
                 })
                 .orElseGet(() -> userRepository.save(User.builder()
-                        .githubId(githubUser.id())
+                        .githubId(githubId)
                         .username(githubUser.login())
                         .email(email)
                         .githubAccessToken(githubAccessToken)
@@ -83,10 +84,10 @@ public class AuthService {
 
         // 토큰 생성
         String accessToken = jwtTokenProvider.createToken(
-                user.getUserId().toString(),
+                user.getAppUserId().toString(),
                 jwtProperties.getAccessTokenExpirationMillis());
         String refreshToken = jwtTokenProvider.createToken(
-                user.getUserId().toString(),
+                user.getAppUserId().toString(),
                 jwtProperties.getRefreshTokenExpirationMillis());
 
         // 토큰을 쿠키로 가공하여 반환

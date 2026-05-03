@@ -28,8 +28,8 @@ public class GitHubRepositoryController {
             HttpServletRequest httpServletRequest,
             @Valid @RequestBody GitHubRepositoryParseRequest request
     ) {
-        String userId = (String) httpServletRequest.getAttribute("userId");
-        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(userId, request.owner(), request.repo());
+        Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
+        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(appuserId, request.owner(), request.repo());
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }

@@ -26,7 +26,7 @@ import static org.mockito.Mockito.when;
 
 class GitHubRepositoryParseServiceTest {
 
-    private static final String USER_ID = "1";
+    private static final Long APPUSER_ID = 1L;
     private static final String GITHUB_ACCESS_TOKEN = "test-github-access-token";
 
     private GitHubApiClient gitHubApiClient;
@@ -52,7 +52,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(Optional.of(readme("# Spring Boot")));
 
-        ParsedRepositoryResponse response = service.parse(USER_ID, "spring-projects", "spring-boot");
+        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "spring-projects", "spring-boot");
 
         assertThat(response.fullName()).isEqualTo("spring-projects/spring-boot");
         assertThat(response.defaultBranch()).isEqualTo("main");
@@ -79,7 +79,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
+        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.readme()).isNull();
         assertThat(response.warnings()).contains("README 파일을 찾을 수 없습니다.");
@@ -93,7 +93,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(true));
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
+        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.treeTruncated()).isTrue();
     }
@@ -117,7 +117,7 @@ class GitHubRepositoryParseServiceTest {
                         "https://github.com/owner/repo/blob/main/README.md"
                 )));
 
-        ParsedRepositoryResponse response = service.parse(USER_ID, "owner", "repo");
+        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.readme().content()).isNull();
         assertThat(response.warnings()).contains("README 파일을 디코딩하지 못했습니다.");
@@ -125,7 +125,7 @@ class GitHubRepositoryParseServiceTest {
 
     @Test
     void parseRepositoryWithBlankOwner() {
-        assertThatThrownBy(() -> service.parse(USER_ID, " ", "repo"))
+        assertThatThrownBy(() -> service.parse(APPUSER_ID, " ", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.INVALID_INPUT);
@@ -140,18 +140,10 @@ class GitHubRepositoryParseServiceTest {
     }
 
     @Test
-    void parseRepositoryWithInvalidUserId() {
-        assertThatThrownBy(() -> service.parse("not-number", "owner", "repo"))
-                .isInstanceOf(BusinessException.class)
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.UNAUTHORIZED);
-    }
-
-    @Test
     void parseRepositoryWithoutSavedUser() {
-        when(userRepository.findById(1)).thenReturn(Optional.empty());
+        when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.parse(USER_ID, "owner", "repo"))
+        assertThatThrownBy(() -> service.parse(APPUSER_ID, "owner", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
@@ -161,7 +153,7 @@ class GitHubRepositoryParseServiceTest {
     void parseRepositoryWithoutGithubAccessToken() {
         givenUserWithGithubAccessToken(" ");
 
-        assertThatThrownBy(() -> service.parse(USER_ID, "owner", "repo"))
+        assertThatThrownBy(() -> service.parse(APPUSER_ID, "owner", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
@@ -169,13 +161,13 @@ class GitHubRepositoryParseServiceTest {
 
     private void givenUserWithGithubAccessToken(String githubAccessToken) {
         User user = User.builder()
-                .githubId(1L)
+                .githubId("1")
                 .username("octocat")
                 .email("octocat@example.com")
                 .githubAccessToken(githubAccessToken)
                 .avatarUrl("https://github.com/octocat.png")
                 .build();
-        when(userRepository.findById(1)).thenReturn(Optional.of(user));
+        when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.of(user));
     }
 
     private GitHubRepositoryApiResponse repository() {
