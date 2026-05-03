@@ -35,6 +35,7 @@ import java.util.Map;
 public class QueryService {
 
     private final RuleBasedQueryClassifier classifier;
+    private final RoutingService routingService;
     private final GraphRetriever graphRetriever;
     private final VectorRetriever vectorRetriever;
     private final HybridRetriever hybridRetriever;
@@ -53,7 +54,7 @@ public class QueryService {
 
     public QueryResponse answer(String question, String archId, boolean testMode) {
         String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = classifier.classify(question);
+        QueryIntent intent = routingService.classify(question);
         log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
@@ -95,7 +96,7 @@ public class QueryService {
 
     public Flux<ServerSentEvent<String>> answerFlux(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = classifier.classify(question);
+        QueryIntent intent = routingService.classify(question);
         log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
@@ -189,7 +190,7 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
+            case NODE_DESCRIBE, EDGE_DESCRIBE, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
                 List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
                 yield buildFromGraphHits(hits);
             }

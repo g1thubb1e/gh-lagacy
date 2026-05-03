@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import java.time.Duration;
 
 @Configuration
-public class LangChain4jConfig {
+public class ModelConfig {
 
     @Bean
     public ChatModel chatLanguageModel(
@@ -50,6 +50,24 @@ public class LangChain4jConfig {
                 .modelName(modelName)
                 .temperature(temperature)
                 .maxCompletionTokens(maxTokens)
+                .timeout(Duration.ofSeconds(timeoutSeconds))
+                .logRequests(true)
+                .logResponses(true)
+                .build();
+    }
+
+    @Bean
+    public ChatModel routingChatModel(
+            @Value("${langchain4j.open-ai.chat-model.base-url}") String baseUrl,
+            @Value("${langchain4j.open-ai.chat-model.api-key}") String apiKey,
+            @Value("${langchain4j.open-ai.chat-model.model-name}") String modelName,
+            @Value("${langchain4j.open-ai.chat-model.timeout-seconds:300}") int timeoutSeconds) {
+        return OpenAiChatModel.builder()
+                .baseUrl(baseUrl)
+                .apiKey(apiKey)
+                .modelName(modelName)
+                .temperature(0.0)
+                .maxCompletionTokens(16)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
                 .logRequests(true)
                 .logResponses(true)

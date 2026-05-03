@@ -15,7 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/diagrams")
+@RequestMapping("1v1/diagrams")
 @RequiredArgsConstructor
 public class DiagramController {
 

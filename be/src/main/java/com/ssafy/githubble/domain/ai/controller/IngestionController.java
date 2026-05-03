@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping("v1")
 @RequiredArgsConstructor
 public class IngestionController {
 

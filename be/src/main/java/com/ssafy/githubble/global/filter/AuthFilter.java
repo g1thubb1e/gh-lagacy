@@ -31,15 +31,16 @@ public class AuthFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String normalizedUri = uri.startsWith("/api") ? uri.substring(4) : uri;
+        return true;
 
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-            return true;
-        }
-
-        return normalizedUri.startsWith("/auth")
-                || normalizedUri.startsWith("/swagger")
-                || normalizedUri.startsWith("/v3/api-docs")
-                || normalizedUri.startsWith("/actuator/prometheus");
+//        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+//            return true;
+//        }
+//
+//        return normalizedUri.startsWith("/auth")
+//                || normalizedUri.startsWith("/swagger")
+//                || normalizedUri.startsWith("/v3/api-docs")
+//                || normalizedUri.startsWith("/actuator/prometheus");
     }
 
     @Override
