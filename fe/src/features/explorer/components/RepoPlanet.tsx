@@ -1,6 +1,6 @@
-import { useRef, useMemo, useEffect } from 'react'
+import { useRef, useMemo, useEffect, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useGLTF, Html } from '@react-three/drei'
 import * as THREE from 'three'
 import type { RepoData } from '../../../types/github'
 import { SaturnRing } from './SaturnRingProps'
@@ -47,10 +47,43 @@ function RingSystem({ isVisible, children }: { isVisible: boolean, children: Rea
   return <group ref={groupRef} scale={0.001}>{children}</group>
 }
 
+function AsteroidCard({ title, onClick }: { title: string, onClick: () => void }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <Html center distanceFactor={15} zIndexRange={[100, 0]}>
+      <div
+        onPointerEnter={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
+        onPointerLeave={(e) => { e.stopPropagation(); setHovered(false); document.body.style.cursor = 'auto'; }}
+        onClick={(e) => { e.stopPropagation(); onClick(); }}
+        style={{
+          background: hovered ? 'rgba(20, 20, 30, 0.9)' : 'rgba(20, 20, 30, 0.2)',
+          backdropFilter: 'blur(4px)',
+          border: `1px solid ${hovered ? 'rgba(255, 255, 255, 0.8)' : 'rgba(255, 255, 255, 0.1)'}`,
+          opacity: hovered ? 1 : 0.4,
+          color: 'white',
+          padding: '6px 12px',
+          borderRadius: '8px',
+          fontSize: '14px',
+          fontWeight: 600,
+          whiteSpace: 'nowrap',
+          transition: 'all 0.3s ease',
+          pointerEvents: 'auto',
+          userSelect: 'none',
+          boxShadow: hovered ? '0 0 15px rgba(255, 255, 255, 0.3)' : 'none',
+          transform: 'translateY(-25px)' // float slightly above
+        }}
+      >
+        {title}
+      </div>
+    </Html>
+  )
+}
+
 // Sub-component for individual Planet's Asteroid Belt
-function PlanetAsteroidBelt({ count, radius }: { count: number; radius: number }) {
+function PlanetAsteroidBelt({ count, radius, title, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
+  const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
 
   const { geometry, material } = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null
@@ -78,6 +111,10 @@ function PlanetAsteroidBelt({ count, radius }: { count: number; radius: number }
       dummy.scale.set(scale, scale, scale)
       dummy.updateMatrix()
       meshRef.current.setMatrixAt(i, dummy.matrix)
+
+      if (i === 0) {
+        setRepPos(new THREE.Vector3(dummy.position.x, dummy.position.y, dummy.position.z))
+      }
     }
     meshRef.current.instanceMatrix.needsUpdate = true
   }, [count, radius, geometry])
@@ -85,14 +122,22 @@ function PlanetAsteroidBelt({ count, radius }: { count: number; radius: number }
   if (!geometry) return null
 
   return (
-    <instancedMesh ref={meshRef} args={[geometry, material || undefined, count]} frustumCulled={false} />
+    <>
+      <instancedMesh ref={meshRef} args={[geometry, material || undefined, count]} frustumCulled={false} />
+      {repPos && title && onCardClick && (
+        <group position={repPos}>
+          <AsteroidCard title={title} onClick={onCardClick} />
+        </group>
+      )}
+    </>
   )
 }
 
-function IssueAsteroids({ count, radius }: { count: number; radius: number }) {
+function IssueAsteroids({ count, radius, title, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
+  const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
 
   const { geometry, material } = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null
@@ -138,6 +183,10 @@ function IssueAsteroids({ count, radius }: { count: number; radius: number }) {
       dummy.scale.set(scale, scale, scale)
       dummy.updateMatrix()
       meshRef.current.setMatrixAt(i, dummy.matrix)
+
+      if (i === 0) {
+        setRepPos(new THREE.Vector3(dummy.position.x, dummy.position.y, dummy.position.z))
+      }
     }
     meshRef.current.instanceMatrix.needsUpdate = true
   }, [count, radius, geometry])
@@ -153,8 +202,12 @@ function IssueAsteroids({ count, radius }: { count: number; radius: number }) {
 
   return (
     <group ref={groupRef}>
-
       <instancedMesh ref={meshRef} args={[geometry, material || undefined, count]} frustumCulled={false} />
+      {repPos && title && onCardClick && (
+        <group position={repPos}>
+          <AsteroidCard title={title} onClick={onCardClick} />
+        </group>
+      )}
     </group>
   )
 }
@@ -248,7 +301,12 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
         </group>
         <RingSystem isVisible={isSceneVisible}>
           <group onClick={(e) => { e.stopPropagation(); handlePartClick('prs'); }}>
-            <PlanetAsteroidBelt count={asteroidCount} radius={beltRadius} />
+            <PlanetAsteroidBelt 
+              count={asteroidCount} 
+              radius={beltRadius} 
+              title={`Pull Requests (${repo.prs_count || 0})`}
+              onCardClick={() => handlePartClick('prs')}
+            />
           </group>
 
           <group onClick={(e) => { e.stopPropagation(); handlePartClick('commits'); }}>
@@ -257,7 +315,12 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, onClickPart 
 
           {issueAsteroidCount > 0 && (
             <group onClick={(e) => { e.stopPropagation(); handlePartClick('issues'); }}>
-              <IssueAsteroids count={issueAsteroidCount} radius={issueRadius} />
+              <IssueAsteroids 
+                count={issueAsteroidCount} 
+                radius={issueRadius} 
+                title={`Issues (${repo.open_issues_count})`}
+                onCardClick={() => handlePartClick('issues')}
+              />
             </group>
           )}
         </RingSystem>

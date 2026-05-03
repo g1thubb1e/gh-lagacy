@@ -1,5 +1,5 @@
 import { Canvas, useFrame } from '@react-three/fiber'
-import { EffectComposer, Bloom } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import { Suspense, useRef, useState, useEffect, forwardRef } from 'react'
 import { CameraControls, Environment, Html, useProgress } from '@react-three/drei'
 import * as THREE from 'three'
@@ -76,6 +76,8 @@ function SceneControls({ target, selectedPart }: { target: THREE.Vector3 | null,
       minDistance={5}
       maxDistance={60}
       maxPolarAngle={Math.PI / 1.5}
+      smoothTime={0.3}
+      draggingSmoothTime={0.2}
     />
   )
 }
@@ -185,12 +187,13 @@ export function GithubSpaceScene({ repos, isSearchMode = false, isSceneVisible =
           ))}
 
           <Environment files="/models/monochrome_studio_02_1k.hdr" background={false} />
-          <EffectComposer enableNormalPass={false} multisampling={4}>
+          <EffectComposer enableNormalPass={false} multisampling={8}>
             <Bloom
-              luminanceThreshold={1.2}
+              luminanceThreshold={1.0}
               mipmapBlur
-              intensity={1.5}
+              intensity={2.0}
             />
+            <Vignette eskil={false} offset={0.1} darkness={1.1} />
           </EffectComposer>
         </Suspense>
       </Canvas>
