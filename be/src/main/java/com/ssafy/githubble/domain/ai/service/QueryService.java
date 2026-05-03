@@ -78,6 +78,36 @@ public class QueryService {
                 .build();
     }
 
+    public QueryIntent route(String question) {
+        return routingService.classify(question);
+    }
+
+    public QueryResponse answerQa(String question, String archId, String type) {
+        String resolvedArchId = resolveArchId(archId);
+
+        QueryIntent intent = QueryIntent.NODE_DESCRIBE;
+        if("Vector".equals(type))
+            intent = QueryIntent.FALLBACK;
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+
+        int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
+        String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
+        boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+
+        String answer = assistant.ask(wrappedContext, question);
+
+        return QueryResponse.builder()
+                .answer(answer)
+                .intent(intent)
+                .sources(ctx.sources())
+                .truncated(truncated)
+                .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
+                .build();
+    }
+
     public QueryResponse retrieve(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = classifier.classify(question);

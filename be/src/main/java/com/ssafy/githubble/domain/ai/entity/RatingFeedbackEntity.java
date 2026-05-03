@@ -1,0 +1,55 @@
+package com.ssafy.githubble.domain.ai.entity;
+
+import jakarta.persistence.*;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = "query_rating_feedback")
+@Getter
+@NoArgsConstructor
+public class RatingFeedbackEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(columnDefinition = "uuid")
+    private UUID id;
+
+    @Column(columnDefinition = "text", nullable = false)
+    private String question;
+
+    @Column(name = "arch_id", nullable = false, length = 255)
+    private String archId;
+
+    // 1~10
+    @Column(nullable = false)
+    private Integer score;
+
+    @Column(columnDefinition = "text", nullable = false)
+    private String answer;
+
+    @Column(columnDefinition = "text")
+    private String comment;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @PrePersist
+    void prePersist() {
+        this.createdAt = Instant.now();
+    }
+
+    @Builder
+    public RatingFeedbackEntity(String question, String archId, Integer score,
+                                String answer, String comment) {
+        this.question = question;
+        this.archId = archId;
+        this.score = score;
+        this.answer = answer;
+        this.comment = comment;
+    }
+}

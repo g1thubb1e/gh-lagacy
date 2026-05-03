@@ -21,6 +21,20 @@ public class QueryController {
     private final QueryService queryService;
     private final RoutingService routingService;
 
+    @PostMapping("/query/qa")
+    public QueryResponse queryQa(@Valid @RequestBody QueryRequest request) {
+        return queryService.answer(request.getQuestion(), request.getArchId(), false);
+    }
+
+    @PostMapping("/query/qa-answer")
+    public QaResponse queryQaAnswer(@Valid @RequestBody QueryRequest request) {
+        QueryIntent route = routingService.classify(request.getQuestion());
+        QueryResponse answerA = queryService.answer(request.getQuestion(), request.getArchId(), false);
+        QueryResponse answerB = queryService.answerQa(request.getQuestion(), request.getArchId(), "Vector");
+
+        return new QaResponse(answerA, answerB, route);
+    }
+
     @PostMapping("/query/http")
     public QueryResponse queryHttp(@Valid @RequestBody QueryRequest request) {
         return queryService.answer(request.getQuestion(), request.getArchId(), false);
@@ -48,4 +62,6 @@ public class QueryController {
         routingService.classify(request.getQuestion());
         return routingService.classify(request.getQuestion());
     }
+
+    record QaResponse(QueryResponse answerA, QueryResponse answerB, QueryIntent route) {}
 }
