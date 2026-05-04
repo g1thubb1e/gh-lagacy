@@ -3,24 +3,21 @@
 import { useState, Suspense, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
+import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom } from '@react-three/postprocessing';
 
-import Character from '../features/profile/components/Character';
-import ContributionGrid from '../features/profile/components/ContributionGrid';
+import { Character, CameraFollow } from '../features/profile/components/character';
+import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
-import CameraFollow from '../features/profile/components/CameraFollow';
-import ProjectBox from '../features/profile/components/ProjectBox';
-import StarObject from '../features/profile/components/StarObject';
+import { ProjectBox } from '../features/profile/components/project-box';
+import { StarObject } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
-import ProfileLoadingOverlay from '../features/profile/components/ProfileLoadingOverlay';
-import PlayerCard from '../features/profile/components/PlayerCard';
-import ProfileReadme from '../features/profile/components/ProfileReadme';
-import CameraCard from '../features/profile/components/CameraCard';
+import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { GRASS_PATCH_HEIGHT } from '../features/profile/airboard/constants';
+import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 
 export default function ProfilePage() {
@@ -71,6 +68,11 @@ export default function ProfilePage() {
     };
   }, [isMoving]);
 
+  const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
+    ambientIntensity: { value: 1.5, min: 0, max: 3, step: 0.1 },
+    directionalIntensity: { value: 2.5, min: 0, max: 5, step: 0.1 },
+  });
+
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
@@ -105,10 +107,10 @@ export default function ProfilePage() {
         <fog attach="fog" args={['#0a0e1f', 40, 90]} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <OrbitControls ref={orbitRef} enableRotate={true} enableZoom={true} enablePan={true} />
-        <ambientLight intensity={0.6} />
+        <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}
-          intensity={2.5}
+          intensity={directionalIntensity}
           castShadow
           shadow-mapSize={[512, 512]}
           shadow-camera-left={-6}
@@ -120,9 +122,6 @@ export default function ProfilePage() {
         <directionalLight position={[-5, 8, -5]} intensity={0.5} color="#a0c4ff" />
         <hemisphereLight args={['#4477ff', '#1a1a2e', 0.4]} />
         <Suspense fallback={null}>
-          {/* zoomStarted와 상관없이 항상 마운트하여 배경을 미리 렌더링(GPU 예열)합니다. */}
-          {/* {!introFinished && <IntroZoom isTriggered={zoomStarted} onFinished={() => setIntroFinished(true)} />} */}
-
           <group>
             <Airboard neonStyle="cyan-only" />
 
@@ -142,7 +141,7 @@ export default function ProfilePage() {
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
-            <StarObject position={[-2, 1.0, 2.5]} />
+            <StarObject characterRef={characterRef} />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />

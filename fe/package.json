@@ -15,6 +15,7 @@
     "@react-three/postprocessing": "^3.0.4",
     "@tanstack/react-query": "^5.99.2",
     "d3": "^7.9.0",
+    "leva": "^0.10.1",
     "lucide-react": "^1.12.0",
     "postprocessing": "^6.39.1",
     "react": "^19.2.5",
@@ -22,6 +23,7 @@
     "react-router-dom": "^7.14.1",
     "three": "^0.184.0",
     "three-stdlib": "^2.36.1",
+    "troika-three-text": "^0.52.4",
     "zustand": "^5.0.12"
   },
   "devDependencies": {

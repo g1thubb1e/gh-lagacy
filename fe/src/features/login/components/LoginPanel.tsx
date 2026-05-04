@@ -16,10 +16,9 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
       headerLeft={
         <>
           <span
-            className="w-[5px] h-[5px] rounded-full bg-cyan-neon"
+            className="w-[5px] h-[5px] rounded-full bg-cyan-neon animate-login-blink-fast"
             style={{
               boxShadow: '0 0 8px var(--color-cyan-neon)',
-              animation: 'var(--animate-login-blink-fast)',
             }}
           />
           <span>AUTH_MODULE</span>
@@ -39,16 +38,16 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
       {/* 히어로 */}
       <div
         ref={heroRef}
-        className="relative z-[1] font-sans font-semibold text-white leading-[1.22] tracking-[-0.02em] mb-7 whitespace-pre-wrap"
-        style={{
-          fontSize: 'clamp(26px, 4vw, 36px)',
-          textShadow: '0 0 40px rgba(255,255,255,0.12)',
-          minHeight: '88px',
-        }}
+        className="
+          relative z-[1] min-h-[88px] mb-7
+          font-sans font-semibold text-white leading-[1.22] tracking-[-0.02em]
+          text-shadow-[0_0_40px_rgba(255,255,255,0.12)]
+          whitespace-pre-wrap text-[clamp(26px,4vw,36px)]
+        "
       />
 
       {/* 콘솔 — 높이 락 */}
-      <div className="relative z-[1] mb-6" style={{ minHeight: '148px' }}>
+      <div className="relative z-[1] mb-6 min-h-[148px]">
         <div
           ref={viewPromptRef}
           className="absolute inset-0 flex flex-col opacity-0 pointer-events-none transition-opacity duration-[350ms]"
@@ -66,24 +65,19 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
       <button
         ref={btnRef}
         onClick={onAuth}
-        className="relative z-[1] w-full flex items-center justify-center gap-[11px] px-7 py-[15px] text-[#e0e8ff] text-[15px] font-medium tracking-[0.01em] cursor-pointer rounded-[4px] mb-3.5 overflow-hidden transition-[transform,box-shadow,border-color,background] duration-[180ms] ease-out hover:scale-[1.02] active:scale-[0.99] disabled:opacity-40 disabled:cursor-default disabled:scale-100"
-        style={{
-          background: '#111520',
-          border: '1px solid rgba(0,212,255,0.25)',
-          boxShadow: '0 0 24px rgba(0,212,255,0.1), inset 0 1px 0 rgba(255,255,255,0.04)',
-        }}
-        onMouseEnter={(e) => {
-          if (e.currentTarget.disabled) return;
-          e.currentTarget.style.borderColor = 'rgba(0,212,255,0.6)';
-          e.currentTarget.style.background = '#161c2e';
-          e.currentTarget.style.boxShadow =
-            '0 0 40px rgba(0,212,255,0.28), 0 0 80px rgba(0,212,255,0.1), inset 0 1px 0 rgba(0,212,255,0.08)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = 'rgba(0,212,255,0.25)';
-          e.currentTarget.style.background = '#111520';
-          e.currentTarget.style.boxShadow = '0 0 24px rgba(0,212,255,0.1), inset 0 1px 0 rgba(255,255,255,0.04)';
-        }}
+        className="
+          relative z-[1] w-full flex items-center justify-center gap-[11px]
+          px-7 py-[15px] text-[#e0e8ff] text-[15px] font-medium tracking-[0.01em]
+          cursor-pointer rounded-[4px] mb-3.5 overflow-hidden
+          bg-[#111520] border border-cyan-neon/25
+          shadow-[0_0_24px_rgba(0,212,255,0.1),inset_0_1px_0_rgba(255,255,255,0.04)]
+          transition-[transform,box-shadow,border-color,background] duration-[180ms] ease-out
+          hover:scale-[1.02] hover:bg-[#161c2e] hover:border-cyan-neon/60
+          hover:shadow-[0_0_40px_rgba(0,212,255,0.28),0_0_80px_rgba(0,212,255,0.1),inset_0_1px_0_rgba(0,212,255,0.08)]
+          active:scale-[0.99]
+          disabled:opacity-40 disabled:cursor-default disabled:scale-100
+          disabled:hover:bg-[#111520] disabled:hover:border-cyan-neon/25
+        "
       >
         <svg className="w-[18px] h-[18px] fill-[#c8d8ff] flex-shrink-0" viewBox="0 0 16 16">
           <path

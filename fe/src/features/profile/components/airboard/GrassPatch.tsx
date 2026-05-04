@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import {
   GRASS_PATCH_W,
   GRASS_PATCH_D,
-  GRASS_PATCH_HEIGHT,
-  GRASS_PATCH_POSITION,
   FRAME_THICKNESS,
   FRAME_HEIGHT,
   SOIL_COLOR,
   FRAME_COLOR,
-} from '../../constants/constants';
+  GRASS_PATCH_HEIGHT,
+  GRASS_PATCH_POSITION,
+} from './constants';
 
 interface GrassPatchProps {
   position?: [number, number, number];

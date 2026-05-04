@@ -9,7 +9,7 @@ import {
   HULL_BOTTOM_Y,
   HULL_COLOR,
   HULL_PANEL_COLOR,
-} from '../../constants/constants';
+} from './constants';
 
 interface ShipHullProps {
   showPanelLines?: boolean;

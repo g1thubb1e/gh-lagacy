@@ -4,6 +4,7 @@ import ShipHull from './ShipHull';
 import Thrusters from './Thrusters';
 import ThrusterEmitters from './ThrusterEmitters';
 import GrassPatch from './GrassPatch';
+import DeckPattern from './DeckPattern';
 
 type NeonStyle = 'alternate' | 'corner-accent' | 'cyan-only';
 
@@ -13,6 +14,7 @@ interface AirboardProps {
   showAuxThrusters?: boolean;
   showHoverGlow?: boolean;
   showGrassPatch?: boolean;
+  showDeckPattern?: boolean;
   glowOn?: boolean;
   emittersOn?: boolean;
   neonStyle?: NeonStyle;
@@ -21,8 +23,8 @@ interface AirboardProps {
 export default function Airboard({
   showHull = true,
   showPanelLines = true,
-
   showGrassPatch = true,
+  showDeckPattern = true,
   glowOn = true,
   emittersOn = false,
   neonStyle = 'alternate',
@@ -30,6 +32,7 @@ export default function Airboard({
   return (
     <group>
       <ShipDeck />
+      {showDeckPattern && <DeckPattern />}
       <NeonEdges style={neonStyle} />
       {showHull && <ShipHull showPanelLines={showPanelLines} />}
       <Thrusters glowOn={glowOn} />
