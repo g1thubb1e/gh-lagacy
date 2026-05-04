@@ -1,7 +1,5 @@
 package com.ssafy.githubble.domain.github.service;
 
-import com.ssafy.githubble.domain.auth.domain.User;
-import com.ssafy.githubble.domain.auth.repository.UserRepository;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
@@ -10,6 +8,7 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubConfigFile;
 import com.ssafy.githubble.domain.github.dto.response.GitHubReadmeInfo;
 import com.ssafy.githubble.domain.github.dto.response.GitHubTreeFile;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
+import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.springframework.stereotype.Service;
@@ -31,16 +30,17 @@ public class GitHubRepositoryParseService {
     private static final String CONFIG = "CONFIG";
 
     private final GitHubApiClient gitHubApiClient;
-    private final UserRepository userRepository;
+    private final GithubAccessTokenProvider githubAccessTokenProvider;
 
-    public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient, UserRepository userRepository) {
+    public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient,
+                                        GithubAccessTokenProvider githubAccessTokenProvider) {
         this.gitHubApiClient = gitHubApiClient;
-        this.userRepository = userRepository;
+        this.githubAccessTokenProvider = githubAccessTokenProvider;
     }
 
     public ParsedRepositoryResponse parse(Long appuserId, String owner, String repo) {
         validate(owner, repo);
-        String githubAccessToken = getGithubAccessToken(appuserId);
+        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
 
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
@@ -76,20 +76,6 @@ public class GitHubRepositoryParseService {
         if (owner == null || owner.isBlank() || repo == null || repo.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
-    }
-
-    private String getGithubAccessToken(Long appuserId) {
-        if (appuserId == null) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
-        }
-
-        User user = userRepository.findById(appuserId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
-        String githubAccessToken = user.getGithubAccessToken();
-        if (githubAccessToken == null || githubAccessToken.isBlank()) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub 재로그인이 필요합니다.");
-        }
-        return githubAccessToken;
     }
 
     private GitHubReadmeInfo parseReadme(String githubAccessToken, String owner, String repo, List<String> warnings) {
