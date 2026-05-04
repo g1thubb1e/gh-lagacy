@@ -1,0 +1,100 @@
+pipeline {
+    agent {
+        kubernetes {
+            yaml """
+apiVersion: v1
+kind: Pod
+metadata:
+  namespace: githubble
+spec:
+  serviceAccountName: jenkins
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command:
+        - cat
+      tty: true
+      volumeMounts:
+        - name: docker-config
+          mountPath: /kaniko/.docker
+
+    - name: kubectl
+      image: alpine/k8s:1.30.0
+      command:
+        - cat
+      tty: true
+
+  volumes:
+    - name: docker-config
+      secret:
+        secretName: dockerhub-secret
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+"""
+        }
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        IMAGE_REPO = 'jjwon1230/githubble-fe'
+        K8S_NAMESPACE = 'githubble'
+        K8S_DEPLOYMENT = 'gh-fe'
+        K8S_CONTAINER = 'app'
+    }
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Prepare Image Tag') {
+            steps {
+                script {
+                    env.IMAGE_TAG = env.BUILD_NUMBER
+                    env.FULL_IMAGE = "${env.IMAGE_REPO}:${env.IMAGE_TAG}"
+                }
+                echo "IMAGE=${env.FULL_IMAGE}"
+            }
+        }
+
+        stage('Build & Push Image') {
+            steps {
+                container('kaniko') {
+                    withCredentials([
+                        string(credentialsId: 'VITE_API_BASE_URL', variable: 'VITE_API_BASE_URL'),
+                        string(credentialsId: 'VITE_GITHUB_CLIENT_ID', variable: 'VITE_GITHUB_CLIENT_ID')
+                    ]) {
+                        sh """
+                        /kaniko/executor \
+                          --dockerfile=${WORKSPACE}/fe/Dockerfile \
+                          --context=${WORKSPACE}/fe \
+                          --destination=${FULL_IMAGE} \
+                          --build-arg=VITE_API_BASE_URL=${VITE_API_BASE_URL} \
+                          --build-arg=VITE_GITHUB_CLIENT_ID=${VITE_GITHUB_CLIENT_ID}
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                container('kubectl') {
+                    sh """
+                    kubectl apply -f fe/infra/fe-deployment.yaml -n ${K8S_NAMESPACE}
+                    kubectl apply -f fe/infra/fe-service.yaml -n ${K8S_NAMESPACE}
+
+                    kubectl set image deployment/${K8S_DEPLOYMENT} ${K8S_CONTAINER}=${FULL_IMAGE} -n ${K8S_NAMESPACE}
+                    kubectl rollout status deployment/${K8S_DEPLOYMENT} -n ${K8S_NAMESPACE}
+                    """
+                }
+            }
+        }
+    }
+}
