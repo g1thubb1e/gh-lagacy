@@ -37,6 +37,26 @@ public class EmbeddingEntity implements Persistable<UUID> {
     @Column(columnDefinition = "text", nullable = false)
     private String content;
 
+    // node 전용
+    @Column(name = "node_id", length = 512)
+    private String nodeId;
+
+    @Column(name = "node_type", length = 128)
+    private String nodeType;
+
+    @Column(columnDefinition = "text")
+    private String description;
+
+    @Column(columnDefinition = "text")
+    private String path;
+
+    // edge 전용
+    @Column(name = "from_node_id", length = 512)
+    private String fromNodeId;
+
+    @Column(name = "to_node_id", length = 512)
+    private String toNodeId;
+
     // Plan B: PgVectorUserType maps float[] <-> vector(3072) via PGobject.
     @Type(PgVectorUserType.class)
     @Column(columnDefinition = "vector(3072)", nullable = false)

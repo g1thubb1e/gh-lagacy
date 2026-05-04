@@ -22,11 +22,11 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long appUserId;
 
-    @Column(nullable = false, unique = true)
-    String userUuid;
+    @Column(name = "app_user_uuid", nullable = false, unique = true)
+    UUID appUserUuid;
 
     @Column(name = "github_id", nullable = false, unique = true)
-    Long githubId;
+    String githubId;
 
     @Column
     String username;
@@ -34,8 +34,8 @@ public class User {
     @Column
     String email;
 
-    @Column(name = "access_token")
-    String accessToken;
+    @Column(name = "github_access_token")
+    String githubAccessToken;
 
     @Column(name = "avatar_url")
     String avatarUrl;
@@ -53,16 +53,18 @@ public class User {
 
     @PrePersist
     public void generateId() {
-        this.userUuid = UUID.randomUUID().toString();
         if (this.isDeleted == null) {
             this.isDeleted = false;
         }
+        if (this.appUserUuid == null) {
+            this.appUserUuid = UUID.randomUUID();
+        }
     }
 
-    public void updateGithubProfile(String username, String email, String accessToken, String avatarUrl) {
+    public void updateGithubProfile(String username, String email, String githubAccessToken, String avatarUrl) {
         this.username = username;
         this.email = email;
-        this.accessToken = accessToken;
+        this.githubAccessToken = githubAccessToken;
         this.avatarUrl = avatarUrl;
     }
 
