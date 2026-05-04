@@ -26,7 +26,7 @@
         "label": "Next.js Frontend UI",
         "type": "Client Application",
         "description": "Renders the interactive user interface, including diagram visualization and repository browsing components.",
-        "groupId": "clien t_presentation",
+        "groupId": "client_presentation",
         "path": "src/app",
         "shape": "box"
       },

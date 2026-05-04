@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.ai.config;
+package com.ssafy.githubble.global.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;

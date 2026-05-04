@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.ai.config;
+package com.ssafy.githubble.global.config;
 
 import jakarta.persistence.EntityManagerFactory;
 import org.neo4j.driver.Driver;

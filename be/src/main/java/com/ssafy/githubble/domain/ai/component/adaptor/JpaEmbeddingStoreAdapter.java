@@ -61,6 +61,12 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
             e.setRefId(md.getString("refId"));
             e.setLabel(md.getString("label"));
             e.setContent(seg.text());
+            e.setNodeId(md.getString("nodeId"));
+            e.setNodeType(md.getString("nodeType"));
+            e.setDescription(md.getString("description"));
+            e.setPath(md.getString("path"));
+            e.setFromNodeId(md.getString("fromNodeId"));
+            e.setToNodeId(md.getString("toNodeId"));
             e.setEmbedding(embeddings.get(i).vector());
             e.setCreatedAt(now);
             entities.add(e);
@@ -81,17 +87,25 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
         String queryVec = toVectorString(req.queryEmbedding().vector());
         List<EmbeddingRepository.EmbeddingSearchRow> rows = repo.searchByCosine(keys.archId(), keys.kind(), queryVec, topK);
         List<EmbeddingMatch<TextSegment>> matches = rows.stream()
-                .map(r -> new EmbeddingMatch<>(
-                        r.getScore(),
-                        r.getId().toString(),
-                        null,
-                        TextSegment.from(r.getContent(), Metadata.from(Map.of(
-                                "archId", r.getArchId(),
-                                "kind", r.getKind(),
-                                "refId", r.getRefId(),
-                                "label", r.getLabel() == null ? "" : r.getLabel()
-                        )))
-                )).toList();
+                .map(r -> {
+                    Map<String, Object> meta = new HashMap<>();
+                    meta.put("archId",       r.getArchId());
+                    meta.put("kind",         r.getKind());
+                    meta.put("refId",        r.getRefId());
+                    meta.put("label",        r.getLabel() == null ? "" : r.getLabel());
+                    meta.put("nodeId",       r.getNodeId() == null ? "" : r.getNodeId());
+                    meta.put("nodeType",     r.getNodeType() == null ? "" : r.getNodeType());
+                    meta.put("description",  r.getDescription() == null ? "" : r.getDescription());
+                    meta.put("path",         r.getPath() == null ? "" : r.getPath());
+                    meta.put("fromNodeId",   r.getFromNodeId() == null ? "" : r.getFromNodeId());
+                    meta.put("toNodeId",     r.getToNodeId() == null ? "" : r.getToNodeId());
+                    return new EmbeddingMatch<>(
+                            r.getScore(),
+                            r.getId().toString(),
+                            null,
+                            TextSegment.from(r.getContent(), Metadata.from(meta))
+                    );
+                }).toList();
         return new EmbeddingSearchResult<>(matches);
     }
 
