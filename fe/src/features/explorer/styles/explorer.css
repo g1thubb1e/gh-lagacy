@@ -31,6 +31,12 @@
   50% { opacity: 0.3; }
 }
 
+@keyframes pulse-dot {
+  0% { transform: scale(0.95); opacity: 0.7; box-shadow: 0 0 0 0 oklch(0.78 0.16 145 / 0.5); }
+  50% { transform: scale(1.05); opacity: 1; box-shadow: 0 0 12px 2px oklch(0.78 0.16 145 / 0.3); }
+  100% { transform: scale(0.95); opacity: 0.7; box-shadow: 0 0 0 0 oklch(0.78 0.16 145 / 0.5); }
+}
+
 /* ============ CIRCLE WIPE ============ */
 .circle-wipe {
   position: absolute;

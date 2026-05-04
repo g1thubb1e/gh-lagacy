@@ -56,7 +56,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
 
   if (!data) {
     return (
-      <div className="fixed top-[342px] xl:top-[332px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
+      <div className="fixed top-[420px] xl:top-[410px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
         <div className="flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)">
           <span>OBSERVATORY</span>
           <span className="font-semibold">IDLE</span>
@@ -74,7 +74,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
 
   const newLocal = "flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)";
   return (
-    <div className="fixed top-[342px] xl:top-[332px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
+    <div className="fixed top-[420px] xl:top-[410px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
       <div className={newLocal}>
         <span>OBSERVATORY</span>
         <span className="text-(--accent) font-semibold">{(data.kind || "").toUpperCase()}</span>
