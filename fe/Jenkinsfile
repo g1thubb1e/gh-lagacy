@@ -68,15 +68,13 @@ spec:
                 container('kaniko') {
                     withCredentials([
                         string(credentialsId: 'VITE_API_BASE_URL', variable: 'VITE_API_BASE_URL'),
-                        string(credentialsId: 'VITE_GITHUB_CLIENT_ID', variable: 'VITE_GITHUB_CLIENT_ID')
                     ]) {
                         sh """
                         /kaniko/executor \
                           --dockerfile=${WORKSPACE}/fe/Dockerfile \
                           --context=${WORKSPACE}/fe \
                           --destination=${FULL_IMAGE} \
-                          --build-arg=VITE_API_BASE_URL=${VITE_API_BASE_URL} \
-                          --build-arg=VITE_GITHUB_CLIENT_ID=${VITE_GITHUB_CLIENT_ID}
+                          --build-arg=VITE_API_BASE_URL=${VITE_API_BASE_URL}
                         """
                     }
                 }
