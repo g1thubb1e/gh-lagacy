@@ -15,14 +15,14 @@ export interface TechStackItem {
 }
 
 export const MOCK_USER_PROFILE: UserProfile = {
-  login: 'road-erased',
+  login: 'pixel-ninja',
   avatarUrl: null,
-  bio: 'FRONTEND DEV',
-  activeSince: 2021,
-  thisYearContributions: 1284,
-  company: '롯데이노베이트',
-  location: '서울',
-  blog: 'blog.naver/kim_astro',
+  bio: 'Fullstack Explorer',
+  activeSince: 2018,
+  thisYearContributions: 852,
+  company: 'Tech Innovators Inc.',
+  location: 'Seoul, KR',
+  blog: 'dev.pixel-ninja.io',
 };
 
 export const MOCK_TECH_STACK: TechStackItem[] = [

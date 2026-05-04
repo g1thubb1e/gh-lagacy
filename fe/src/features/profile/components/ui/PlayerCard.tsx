@@ -31,7 +31,7 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
       <div className="flex items-stretch gap-2 p-[5px]">
         {/* 아바타 */}
         <div
-          className="size-15 shrink-0 bg-[#2d3a5c] border-2 border-cyan-neon flex items-center justify-center overflow-hidden"
+          className="size-15 shrink-0 bg-[#2d3a5c] border-1 border-black flex items-center justify-center overflow-hidden"
           style={{
             boxShadow: 'inset 0 0 0 1px #0a0e1f, 0 0 10px rgba(0, 212, 255, 0.4)',
           }}
@@ -43,9 +43,11 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
               className="w-full h-full object-cover [image-rendering:pixelated]"
             />
           ) : (
-            <span className="font-pixel font-bold text-[18px] text-cyan-neon">
-              {initials}
-            </span>
+            <img
+              src={'DefaultProfile.png'}
+              alt={user.login}
+              className="w-full h-full object-cover [image-rendering:pixelated]"
+            />
           )}
         </div>
 
@@ -53,17 +55,11 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
         <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
           {/* 이름 + since + 상태 도트 */}
           <div className="flex items-baseline gap-1.5">
-            <span
-              className="font-pixel font-bold text-[16px] text-white leading-none text-shadow-[1.5px_1.5px_0_#0a0e1f]"
-            >
+            <span className="font-pixel font-bold text-[16px] text-white leading-none text-shadow-[1.5px_1.5px_0_#0a0e1f]">
               {user.login}
             </span>
-            <span className="font-pixel text-[11px] text-cyan-neon/40">
-              ·
-            </span>
-            <span className="font-pixel font-bold text-[12px] text-cyan-neon leading-none">
-              {user.activeSince}
-            </span>
+            <span className="font-pixel text-[11px] text-cyan-neon/40">·</span>
+            <span className="font-pixel font-bold text-[12px] text-cyan-neon leading-none">{user.activeSince}</span>
             {/* 상태 도트 */}
             <div
               className="ml-auto w-[7px] h-[7px] rounded-full"
@@ -76,24 +72,18 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
           </div>
 
           {/* 역할 라벨 */}
-          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">
-            {user.bio}
-          </div>
+          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">{user.bio}</div>
 
           {/* 게이지 영역 */}
           <div>
             <div className="flex justify-between items-baseline mb-[3px]">
-              <span className="font-pixel font-bold text-[9px] text-[#ff6b9d] tracking-[0.06em]">
-                commits
-              </span>
+              <span className="font-pixel font-bold text-[9px] text-[#ff6b9d] tracking-[0.06em]">commits</span>
               <span className="font-pixel font-bold text-[11px] text-white">
                 {user.thisYearContributions.toLocaleString()}
               </span>
             </div>
             {/* 게이지 바 */}
-            <div
-              className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden shadow-[inset_0_1px_0_rgba(0,0,0,0.4)]"
-            >
+            <div className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden shadow-[inset_0_1px_0_rgba(0,0,0,0.4)]">
               {/* 채워진 부분 */}
               <div
                 className="h-full bg-[length:200%_100%]"
