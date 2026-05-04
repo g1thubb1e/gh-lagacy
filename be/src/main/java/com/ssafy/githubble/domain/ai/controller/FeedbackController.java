@@ -26,7 +26,8 @@ public class FeedbackController {
                 request.getSelectedAnswer(),
                 request.getAnswerA(),
                 request.getAnswerB(),
-                request.getQuestioner()
+                request.getQuestioner(),
+                request.getResponseTime()
         );
         return ResponseEntity.noContent().build();
     }
@@ -39,7 +40,8 @@ public class FeedbackController {
                 request.getScore(),
                 request.getAnswer(),
                 request.getComment(),
-                request.getQuestioner()
+                request.getQuestioner(),
+                request.getResponseTime()
         );
         return ResponseEntity.noContent().build();
     }

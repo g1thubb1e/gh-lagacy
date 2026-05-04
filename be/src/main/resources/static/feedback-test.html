@@ -66,7 +66,6 @@
 
         .input-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
-        /* 질문자 선택 박스 스타일 */
         select, .custom-name-input {
           padding: 0.5rem 0.75rem;
           border: 1px solid var(--border);
@@ -170,6 +169,7 @@
         .compare-header { margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end; }
         .badge { padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.7rem; font-weight: 700; background: #ebf5ff; color: var(--primary); }
         .badge-secondary { background: #f0fdf4; color: var(--secondary); }
+        .badge-info { background: #f1f5f9; color: #475569; } /* 응답 시간 배지용 */
 
         .compare-grid {
           display: grid;
@@ -254,6 +254,7 @@
         }
         .score-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
         .score-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; transform: scale(1.1); z-index: 10; }
+        .score-btn.active-secondary { background: var(--secondary); border-color: var(--secondary); color: #fff; transform: scale(1.1); z-index: 10; }
 
         textarea {
           width: 100%; min-height: 100px; padding: 1rem;
@@ -305,19 +306,18 @@
 <div id="img-modal" onclick="closeModal()">
     <div class="modal-content">
         <span class="close-modal">&times;</span>
-        <img src="../../../../docs/test-data/test_diagram.png" alt="전체 다이어그램">
+        <img src="./test_diagram.png" alt="전체 다이어그램">
     </div>
 </div>
 
 <header class="top-panel">
     <div class="top-inner">
         <div class="diagram-thumb" onclick="openModal()">
-            <img src="../../../../docs/test-data/test_diagram.png" alt="다이어그램 썸네일">
+            <img src="./test_diagram.png" alt="다이어그램 썸네일">
         </div>
         <div class="question-box">
-            <h1>QA 피드백 플랫폼 (질문할때마다 300토큰임 주의)</h1>
+            <h1>QA 피드백 플랫폼</h1>
             <div id="q-input-wrap" class="input-group">
-                <!-- 질문자 선택 상자 -->
                 <select id="questioner-select" onchange="toggleCustomNameInput()">
                     <option value="">질문자 선택</option>
                     <option value="허성지">허성지</option>
@@ -346,7 +346,7 @@
         <div class="step-line"></div>
         <div class="step-item active" id="step-1"><div class="step-circle">1</div><span>답변 생성</span></div>
         <div class="step-item" id="step-2"><div class="step-circle">2</div><span>답변 비교</span></div>
-        <div class="step-item" id="step-3"><div class="step-circle">3</div><span>최종 평가</span></div>
+        <div class="step-item" id="step-3"><div class="step-circle">3</div><span>상세 평가</span></div>
     </div>
 
     <div id="loading-area" class="loader-wrap hidden">
@@ -354,17 +354,20 @@
         <p style="font-size: 0.9rem; color: var(--text-muted);">AI가 답변을 구성하고 있습니다...</p>
     </div>
 
+    <!-- Step 2: 비교 -->
     <div id="compare-area" class="card hidden">
         <div class="compare-header">
             <div>
                 <h2 style="font-size: 1.1rem; font-weight: 700;">의도에 더 적합한 답변을 선택해 주세요</h2>
-                <p style="font-size: 0.85rem; color: var(--text-muted);">두 모델의 답변 품질을 비교해 주세요.</p>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">두 모델의 품질을 비교한 후 하나를 선택하면 A, B 개별 평가가 진행됩니다.</p>
             </div>
-            <span class="badge" id="route-badge">Route: -</span>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <span class="badge badge-info" id="time-badge">소요 시간: 0.0s</span>
+                <span class="badge" id="route-badge">Route: -</span>
+            </div>
         </div>
 
         <div class="compare-grid">
-            <!-- Answer A -->
             <div class="answer-card" id="card-a">
                 <div class="answer-title-row">
                     <div class="answer-title title-a">Answer A: GraphRAG</div>
@@ -373,7 +376,6 @@
                 <div id="text-a" class="answer-body"></div>
             </div>
 
-            <!-- Answer B -->
             <div class="answer-card" id="card-b">
                 <div class="answer-title-row">
                     <div class="answer-title title-b">Answer B: Vector RAG</div>
@@ -384,12 +386,13 @@
         </div>
     </div>
 
+    <!-- Step 3: 상세 평가 (A와 B 순차 진행) -->
     <div id="rating-area" class="card hidden">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-            <h2 style="margin: 0;">시스템 답변 상세 평가</h2>
+            <h2 id="eval-title">시스템 답변 평가 (1/2)</h2>
             <span class="badge" id="eval-target-badge">평가 대상: -</span>
         </div>
-        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">선정된 답변의 신뢰도와 정확성을 평가해 주세요.</p>
+        <p id="eval-desc" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem;">이 답변의 신뢰도와 정확성을 평가해 주세요.</p>
 
         <div style="background: #f8fafc; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid var(--border); position: relative;">
             <div id="eval-ans-text" class="answer-body" style="height: auto; max-height: 400px;"></div>
@@ -397,7 +400,7 @@
         </div>
 
         <div style="margin-top: 2rem;">
-            <label style="font-weight: 700; display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">답변 만족도</label>
+            <label style="font-weight: 700; display: block; margin-bottom: 0.5rem; font-size: 0.9rem;">만족도 점수</label>
             <div class="score-buttons"></div>
             <div style="display: flex; justify-content: space-between; margin-top: 0.6rem; font-size: 0.75rem; color: var(--text-muted);">
                 <span>부정확함</span>
@@ -405,19 +408,19 @@
             </div>
         </div>
 
-        <textarea id="comment-input" placeholder="답변의 어떤 점이 좋았거나 아쉬웠는지 의견을 남겨주세요."></textarea>
+        <textarea id="comment-input" placeholder="답변에 대한 의견을 남겨주세요."></textarea>
 
         <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
-            <button class="btn btn-outline" onclick="goBack()">이전 단계</button>
-            <button class="btn btn-primary" id="submit-feedback-btn" onclick="submitFeedback()">평가 완료</button>
+            <button id="eval-back-btn" class="btn btn-outline" onclick="handleEvalBack()">이전 단계</button>
+            <button class="btn btn-primary" id="submit-feedback-btn" onclick="handleSubmitStep()">다음 평가 (A → B)</button>
         </div>
     </div>
 
     <div id="done-area" class="card hidden">
         <div class="success-screen">
             <div class="success-icon">✓</div>
-            <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;">피드백이 접수되었습니다</h2>
-            <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem;">보내주신 소중한 의견은 모델 성능 개선에 활용됩니다.</p>
+            <h2 style="font-size: 1.4rem; margin-bottom: 0.5rem;">모든 피드백이 접수되었습니다</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 0.95rem;">답변 비교 및 A/B 개별 평가 결과가 모델 개선에 활용됩니다.</p>
             <button class="btn btn-primary" onclick="resetApp()">새 질문 하기</button>
         </div>
     </div>
@@ -433,17 +436,13 @@
       answerA: null,
       answerB: null,
       route: '',
+      responseTime: 0,
       selected: '',
-      score: 0,
-      evalAnswer: ''
+      currentEvaluating: 'A',
+      score: 0
     };
 
-    marked.setOptions({
-      breaks: true,
-      gfm: true,
-      headerIds: false,
-      mangle: false
-    });
+    marked.setOptions({ breaks: true, gfm: true, headerIds: false, mangle: false });
 
     window.onload = () => {
       initScoreButtons();
@@ -451,6 +450,7 @@
 
     function initScoreButtons() {
       const container = document.querySelector('.score-buttons');
+      container.innerHTML = '';
       for (let i = 1; i <= 10; i++) {
         const btn = document.createElement('button');
         btn.className = 'score-btn';
@@ -462,19 +462,17 @@
 
     function setScore(s) {
       state.score = s;
+      const activeClass = state.currentEvaluating === 'A' ? 'active' : 'active-secondary';
       document.querySelectorAll('.score-btn').forEach((btn, idx) => {
-        btn.classList.toggle('active', idx + 1 === s);
+        btn.classList.remove('active', 'active-secondary');
+        if (idx + 1 === s) btn.classList.add(activeClass);
       });
     }
 
     function toggleCustomNameInput() {
       const select = document.getElementById('questioner-select');
       const customInput = document.getElementById('custom-name-input');
-      if (select.value === '기타') {
-        customInput.classList.remove('hidden');
-      } else {
-        customInput.classList.add('hidden');
-      }
+      customInput.classList.toggle('hidden', select.value !== '기타');
     }
 
     function switchView(viewId) {
@@ -510,18 +508,11 @@
       const q = input.value.trim();
       let questioner = select.value === '기타' ? customInput.value.trim() : select.value;
 
-      // 질문자 선택 여부 검증 (UI단에서만 체크)
-      if (!questioner) {
-        alert('질문자를 선택하거나 이름을 입력해주세요.');
-        return;
-      }
-      if (!q) {
-        alert('질문을 입력해주세요.');
-        return;
-      }
+      if (!questioner) { alert('질문자를 선택하거나 이름을 입력해주세요.'); return; }
+      if (!q) { alert('질문을 입력해주세요.'); return; }
 
       state.question = q;
-      state.questioner = questioner; // 로컬 상태에는 저장 (나중 피드백 전송용)
+      state.questioner = questioner;
 
       document.getElementById('q-questioner-label').innerText = `질문자: ${questioner}`;
       document.getElementById('q-display-text').innerText = q;
@@ -530,8 +521,9 @@
 
       switchView('loading-area');
 
+      const startTime = performance.now();
+
       try {
-        // 답변 생성 요청 시에는 questioner를 보내지 않음
         const res = await fetch(`${BASE_URL}/v1/query/qa-answer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -542,12 +534,18 @@
         });
 
         const data = await res.json();
+
+        const endTime = performance.now();
+        state.responseTime = ((endTime - startTime) / 1000).toFixed(1);
+
         state.answerA = data.answerA;
         state.answerB = data.answerB;
         state.route = data.route || 'DEFAULT';
 
         renderAnswer('text-a', state.answerA?.answer);
         renderAnswer('text-b', state.answerB?.answer);
+
+        document.getElementById('time-badge').innerText = `소요 시간: ${state.responseTime}s`;
         document.getElementById('route-badge').innerText = `Route: ${state.route}`;
 
         switchView('compare-area');
@@ -559,23 +557,9 @@
 
     async function selectChoice(choice) {
       state.selected = choice;
-
       document.getElementById('card-a').classList.toggle('selected-a', choice === 'A');
       document.getElementById('card-b').classList.toggle('selected-b', choice === 'B');
 
-      const isFallback = state.route === 'FALLBACK';
-      const evalTarget = isFallback ? state.answerB : state.answerA;
-      const targetName = isFallback ? 'Vector RAG (B)' : 'GraphRAG (A)';
-
-      state.evalAnswer = evalTarget?.answer || '';
-
-      const badge = document.getElementById('eval-target-badge');
-      badge.innerText = `평가 대상: ${targetName}`;
-      badge.className = isFallback ? 'badge badge-secondary' : 'badge';
-
-      renderAnswer('eval-ans-text', state.evalAnswer);
-
-      // 비교 데이터 전송 시에는 질문자 정보를 포함함
       fetch(`${BASE_URL}/v1/feedback/compare`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -585,24 +569,45 @@
           selectedAnswer: choice,
           answerA: state.answerA?.answer,
           answerB: state.answerB?.answer,
-          questioner: state.questioner
+          questioner: state.questioner,
+          responseTime: state.responseTime
         })
       }).catch(console.error);
 
-      setTimeout(() => switchView('rating-area'), 200);
+      setTimeout(() => startEvaluation('A'), 200);
     }
 
-    async function submitFeedback() {
-      if (state.score === 0) {
-        alert('점수를 선택해 주세요!');
-        return;
-      }
+    function startEvaluation(target) {
+      state.currentEvaluating = target;
+      state.score = 0;
 
-      const btn = document.getElementById('submit-feedback-btn');
-      btn.disabled = true;
+      document.getElementById('comment-input').value = '';
+      document.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active', 'active-secondary'));
+
+      const isA = target === 'A';
+      const targetData = isA ? state.answerA : state.answerB;
+      const targetName = isA ? 'GraphRAG (A)' : 'Vector RAG (B)';
+
+      document.getElementById('eval-title').innerText = isA ? "상세 평가 (1/2: 답변 A)" : "상세 평가 (2/2: 답변 B)";
+      document.getElementById('eval-target-badge').innerText = `평가 대상: ${targetName}`;
+      document.getElementById('eval-target-badge').className = isA ? 'badge' : 'badge badge-secondary';
+
+      const submitBtn = document.getElementById('submit-feedback-btn');
+      submitBtn.innerText = isA ? '다음: 답변 B 평가하기' : '모든 평가 완료 및 제출';
+      submitBtn.className = isA ? 'btn btn-primary' : 'btn btn-secondary';
+
+      renderAnswer('eval-ans-text', targetData?.answer || '');
+      switchView('rating-area');
+    }
+
+    async function handleSubmitStep() {
+      if (state.score === 0) { alert('점수를 선택해 주세요!'); return; }
+
+      const target = state.currentEvaluating;
+      const isA = target === 'A';
+      const answerText = isA ? state.answerA?.answer : state.answerB?.answer;
 
       try {
-        // 최종 만족도 전송 시에도 질문자 정보를 포함함
         await fetch(`${BASE_URL}/v1/feedback/rate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -610,27 +615,33 @@
             question: state.question,
             archId: ARCH_ID,
             score: state.score,
-            answer: state.evalAnswer,
+            answer: answerText,
             comment: document.getElementById('comment-input').value,
-            questioner: state.questioner
+            questioner: state.questioner,
+            responseTime: state.responseTime
           })
         });
-        switchView('done-area');
+
+        if (isA) {
+          startEvaluation('B');
+        } else {
+          switchView('done-area');
+        }
       } catch (err) {
-        alert('오류 발생: ' + err.message);
-      } finally {
-        btn.disabled = false;
+        alert('평가 제출 중 오류가 발생했습니다: ' + err.message);
       }
     }
 
-    function goBack() {
-      document.getElementById('card-a').classList.remove('selected-a');
-      document.getElementById('card-b').classList.remove('selected-b');
-      switchView('compare-area');
+    function handleEvalBack() {
+      if (state.currentEvaluating === 'B') {
+        startEvaluation('A');
+      } else {
+        switchView('compare-area');
+      }
     }
 
     function resetApp() {
-      state = { question: '', questioner: '', answerA: null, answerB: null, route: '', selected: '', score: 0, evalAnswer: '' };
+      state = { question: '', questioner: '', answerA: null, answerB: null, route: '', responseTime: 0, selected: '', currentEvaluating: 'A', score: 0 };
       document.getElementById('question-input').value = '';
       document.getElementById('comment-input').value = '';
       document.getElementById('questioner-select').value = '';
@@ -640,7 +651,6 @@
       document.getElementById('q-display').style.display = 'none';
       document.getElementById('card-a').classList.remove('selected-a');
       document.getElementById('card-b').classList.remove('selected-b');
-      setScore(0);
       switchView(null);
     }
 
@@ -660,15 +670,10 @@
 
     function renderAnswer(id, text) {
       const el = document.getElementById(id);
-      if (!text) {
-        el.innerHTML = '<span style="color: #94a3b8;">표시할 답변이 없습니다.</span>';
-        return;
-      }
-
+      if (!text) { el.innerHTML = '<span style="color: #94a3b8;">표시할 답변이 없습니다.</span>'; return; }
       try {
         el.innerHTML = marked.parse(text);
       } catch (e) {
-        console.error('Markdown parsing error:', e);
         el.innerText = text;
       }
     }

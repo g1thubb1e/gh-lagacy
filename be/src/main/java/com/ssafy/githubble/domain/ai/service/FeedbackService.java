@@ -17,7 +17,7 @@ public class FeedbackService {
 
     @Transactional
     public void saveCompareFeedback(String question, String archId, String selectedAnswer,
-                                    String answerA, String answerB, String questioner) {
+                                    String answerA, String answerB, String questioner, Double responseTime) {
         compareFeedbackRepository.save(
                 CompareFeedbackEntity.builder()
                         .question(question)
@@ -26,13 +26,14 @@ public class FeedbackService {
                         .answerA(answerA)
                         .answerB(answerB)
                         .questioner(questioner)
+                        .responseTime(responseTime)
                         .build()
         );
     }
 
     @Transactional
     public void saveRatingFeedback(String question, String archId, Integer score,
-                                   String answer, String comment, String questioner) {
+                                   String answer, String comment, String questioner, Double responseTime) {
         ratingFeedbackRepository.save(
                 RatingFeedbackEntity.builder()
                         .question(question)
@@ -41,6 +42,7 @@ public class FeedbackService {
                         .answer(answer)
                         .comment(comment)
                         .questioner(questioner)
+                        .responseTime(responseTime)
                         .build()
         );
     }

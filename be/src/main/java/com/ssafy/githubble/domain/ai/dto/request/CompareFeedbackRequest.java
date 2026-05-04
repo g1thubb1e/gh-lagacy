@@ -27,4 +27,6 @@ public class CompareFeedbackRequest {
 
     @NotBlank
     private String questioner;
+
+    private Double responseTime;
 }
