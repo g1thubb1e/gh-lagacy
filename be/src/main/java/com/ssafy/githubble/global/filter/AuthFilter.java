@@ -47,9 +47,10 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     private boolean isProtectedAuthEndpoint(String method, String normalizedUri) {
-        return "DELETE".equalsIgnoreCase(method)
-                && (normalizedUri.equals("/auth/logout")
-                || normalizedUri.equals("/auth/withdrawal"));
+        return ("DELETE".equalsIgnoreCase(method)
+                && normalizedUri.equals("/auth/logout"))
+                || ("GET".equalsIgnoreCase(method)
+                && normalizedUri.equals("/auth/withdrawal"));
     }
 
     @Override
