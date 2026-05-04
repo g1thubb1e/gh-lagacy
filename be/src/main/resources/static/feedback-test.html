@@ -8,7 +8,6 @@
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
         :root {
-          /* 요청하신 색상으로 수정 */
           --primary: #2563eb;        /* 파란색 (A 테마) */
           --primary-hover: #1d4ed8;
           --secondary: #16a34a;      /* 초록색 (B 테마) */
@@ -65,9 +64,22 @@
         .question-box { flex: 1; }
         .question-box h1 { font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 0.4rem; }
 
-        .input-group { display: flex; gap: 0.5rem; }
-        input[type="text"] {
+        .input-group { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+        /* 질문자 선택 박스 스타일 */
+        select, .custom-name-input {
+          padding: 0.5rem 0.75rem;
+          border: 1px solid var(--border);
+          border-radius: 0.5rem;
+          font-size: 0.9rem;
+          outline: none;
+          background-color: #fff;
+        }
+        select:focus, .custom-name-input:focus { border-color: var(--primary); }
+
+        input[type="text"]#question-input {
           flex: 1;
+          min-width: 300px;
           padding: 0.5rem 1rem;
           border: 1px solid var(--border);
           border-radius: 0.5rem;
@@ -75,7 +87,7 @@
           outline: none;
           transition: border-color 0.2s, box-shadow 0.2s;
         }
-        input[type="text"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+        input[type="text"]#question-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
 
         .q-display-chip {
           background: #f1f5f9;
@@ -303,13 +315,26 @@
             <img src="../../../../docs/test-data/test_diagram.png" alt="다이어그램 썸네일">
         </div>
         <div class="question-box">
-            <h1>QA 피드백 플랫폼</h1>
+            <h1>QA 피드백 플랫폼 (질문할때마다 300토큰임 주의)</h1>
             <div id="q-input-wrap" class="input-group">
+                <!-- 질문자 선택 상자 -->
+                <select id="questioner-select" onchange="toggleCustomNameInput()">
+                    <option value="">질문자 선택</option>
+                    <option value="허성지">허성지</option>
+                    <option value="황정민">황정민</option>
+                    <option value="우기주">우기주</option>
+                    <option value="곽영헌">곽영헌</option>
+                    <option value="문지원">문지원</option>
+                    <option value="이서영">이서영</option>
+                    <option value="기타">기타</option>
+                </select>
+                <input type="text" id="custom-name-input" class="custom-name-input hidden" placeholder="이름 입력">
+
                 <input type="text" id="question-input" placeholder="질문을 입력하세요..." value="이 프로젝트의 주요 컴포넌트를 설명해주세요">
                 <button class="btn btn-primary" onclick="handleAsk()">질문하기</button>
             </div>
             <div id="q-display" class="q-display-chip">
-                <span class="label">질문</span>
+                <span class="label" id="q-questioner-label">질문자</span>
                 <span class="text" id="q-display-text"></span>
             </div>
         </div>
@@ -352,7 +377,6 @@
             <div class="answer-card" id="card-b">
                 <div class="answer-title-row">
                     <div class="answer-title title-b">Answer B: Vector RAG</div>
-                    <!-- B 선택 버튼을 초록색 테마로 변경 -->
                     <button class="btn btn-secondary btn-select" onclick="selectChoice('B')">이 답변(B) 선택</button>
                 </div>
                 <div id="text-b" class="answer-body"></div>
@@ -401,10 +425,11 @@
 
 <script>
     const ARCH_ID = 'ahmedkhaleel2004__gitdiagram';
-    const BASE_URL = 'http://localhost:8080/api';
+    const BASE_URL = 'http://70.12.246.38:8080/api';
 
     let state = {
       question: '',
+      questioner: '',
       answerA: null,
       answerB: null,
       route: '',
@@ -442,6 +467,16 @@
       });
     }
 
+    function toggleCustomNameInput() {
+      const select = document.getElementById('questioner-select');
+      const customInput = document.getElementById('custom-name-input');
+      if (select.value === '기타') {
+        customInput.classList.remove('hidden');
+      } else {
+        customInput.classList.add('hidden');
+      }
+    }
+
     function switchView(viewId) {
       const views = ['loading-area', 'compare-area', 'rating-area', 'done-area'];
       views.forEach(v => document.getElementById(v).classList.add('hidden'));
@@ -468,11 +503,27 @@
     }
 
     async function handleAsk() {
+      const select = document.getElementById('questioner-select');
+      const customInput = document.getElementById('custom-name-input');
       const input = document.getElementById('question-input');
+
       const q = input.value.trim();
-      if (!q) return;
+      let questioner = select.value === '기타' ? customInput.value.trim() : select.value;
+
+      // 질문자 선택 여부 검증 (UI단에서만 체크)
+      if (!questioner) {
+        alert('질문자를 선택하거나 이름을 입력해주세요.');
+        return;
+      }
+      if (!q) {
+        alert('질문을 입력해주세요.');
+        return;
+      }
 
       state.question = q;
+      state.questioner = questioner; // 로컬 상태에는 저장 (나중 피드백 전송용)
+
+      document.getElementById('q-questioner-label').innerText = `질문자: ${questioner}`;
       document.getElementById('q-display-text').innerText = q;
       document.getElementById('q-input-wrap').style.display = 'none';
       document.getElementById('q-display').style.display = 'flex';
@@ -480,10 +531,14 @@
       switchView('loading-area');
 
       try {
+        // 답변 생성 요청 시에는 questioner를 보내지 않음
         const res = await fetch(`${BASE_URL}/v1/query/qa-answer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question: q, archId: ARCH_ID })
+          body: JSON.stringify({
+            question: q,
+            archId: ARCH_ID
+          })
         });
 
         const data = await res.json();
@@ -505,7 +560,6 @@
     async function selectChoice(choice) {
       state.selected = choice;
 
-      // 카드 하이라이트 효과 적용
       document.getElementById('card-a').classList.toggle('selected-a', choice === 'A');
       document.getElementById('card-b').classList.toggle('selected-b', choice === 'B');
 
@@ -521,6 +575,7 @@
 
       renderAnswer('eval-ans-text', state.evalAnswer);
 
+      // 비교 데이터 전송 시에는 질문자 정보를 포함함
       fetch(`${BASE_URL}/v1/feedback/compare`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -529,11 +584,11 @@
           archId: ARCH_ID,
           selectedAnswer: choice,
           answerA: state.answerA?.answer,
-          answerB: state.answerB?.answer
+          answerB: state.answerB?.answer,
+          questioner: state.questioner
         })
       }).catch(console.error);
 
-      // 약간의 딜레이 후 다음 단계로 이동하여 선택 확인 유도
       setTimeout(() => switchView('rating-area'), 200);
     }
 
@@ -547,6 +602,7 @@
       btn.disabled = true;
 
       try {
+        // 최종 만족도 전송 시에도 질문자 정보를 포함함
         await fetch(`${BASE_URL}/v1/feedback/rate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -555,7 +611,8 @@
             archId: ARCH_ID,
             score: state.score,
             answer: state.evalAnswer,
-            comment: document.getElementById('comment-input').value
+            comment: document.getElementById('comment-input').value,
+            questioner: state.questioner
           })
         });
         switchView('done-area');
@@ -573,9 +630,12 @@
     }
 
     function resetApp() {
-      state = { question: '', answerA: null, answerB: null, route: '', selected: '', score: 0, evalAnswer: '' };
+      state = { question: '', questioner: '', answerA: null, answerB: null, route: '', selected: '', score: 0, evalAnswer: '' };
       document.getElementById('question-input').value = '';
       document.getElementById('comment-input').value = '';
+      document.getElementById('questioner-select').value = '';
+      document.getElementById('custom-name-input').value = '';
+      document.getElementById('custom-name-input').classList.add('hidden');
       document.getElementById('q-input-wrap').style.display = 'flex';
       document.getElementById('q-display').style.display = 'none';
       document.getElementById('card-a').classList.remove('selected-a');

@@ -26,4 +26,7 @@ public class RatingFeedbackRequest {
     private String answer;
 
     private String comment;
+
+    @NotBlank
+    private String questioner;
 }

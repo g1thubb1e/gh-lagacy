@@ -35,6 +35,9 @@ public class RatingFeedbackEntity {
     @Column(columnDefinition = "text")
     private String comment;
 
+    @Column(name = "questioner", nullable = false, length = 255)
+    private String questioner;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -45,11 +48,12 @@ public class RatingFeedbackEntity {
 
     @Builder
     public RatingFeedbackEntity(String question, String archId, Integer score,
-                                String answer, String comment) {
+                                String answer, String comment, String questioner) {
         this.question = question;
         this.archId = archId;
         this.score = score;
         this.answer = answer;
         this.comment = comment;
+        this.questioner = questioner;
     }
 }

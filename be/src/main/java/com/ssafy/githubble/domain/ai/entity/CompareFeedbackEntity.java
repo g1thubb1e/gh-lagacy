@@ -35,6 +35,9 @@ public class CompareFeedbackEntity {
     @Column(name = "answer_b", columnDefinition = "text", nullable = false)
     private String answerB;
 
+    @Column(name = "questioner", nullable = false, length = 255)
+    private String questioner;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -45,11 +48,12 @@ public class CompareFeedbackEntity {
 
     @Builder
     public CompareFeedbackEntity(String question, String archId, String selectedAnswer,
-                                 String answerA, String answerB) {
+                                 String answerA, String answerB, String questioner) {
         this.question = question;
         this.archId = archId;
         this.selectedAnswer = selectedAnswer;
         this.answerA = answerA;
         this.answerB = answerB;
+        this.questioner = questioner;
     }
 }

@@ -24,4 +24,7 @@ public class CompareFeedbackRequest {
 
     @NotBlank
     private String answerB;
+
+    @NotBlank
+    private String questioner;
 }
