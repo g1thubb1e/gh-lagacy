@@ -78,6 +78,7 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
         three: 0 // ACTION.NONE
       }}
       dollySpeed={0.5}
+      smoothTime={0.4} // Re More immediate stop when dragging
       smoothTime={0.4}
     />
   )

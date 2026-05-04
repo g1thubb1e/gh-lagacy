@@ -73,7 +73,22 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
 
   return (
     <group ref={groupRef}>
-      <instancedMesh ref={meshRef} args={[geometry, material || undefined, count]} frustumCulled={false} />
+      <instancedMesh 
+        ref={meshRef} 
+        args={[geometry, material || undefined, count]} 
+        frustumCulled={false} 
+        onClick={(e) => {
+          e.stopPropagation();
+          onCardClick?.();
+        }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
+      />
       {repPos && (
         <group position={repPos} name="issue-tracker">
           {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} />}

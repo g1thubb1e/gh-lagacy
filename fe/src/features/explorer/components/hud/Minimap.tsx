@@ -1,6 +1,13 @@
 import type { RepoData } from '../../../../types/github';
 
-export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: RepoData[], activeIdx: number, onWarp: (i: number) => void, selectedPart?: string | null, hue?: number }) {
+export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, hue = 220 }: { 
+  repos: RepoData[], 
+  activeIdx: number, 
+  onWarp: (i: number) => void, 
+  onSelectPart?: (p: any) => void,
+  selectedPart?: string | null, 
+  hue?: number 
+}) {
   const activeRepo = repos[activeIdx];
 
   // Proportional dot counts for radar based on real data
@@ -47,27 +54,52 @@ export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: 
             <circle
               cx="50" cy="50" r="5"
               fill={selectedPart === 'planet' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.6)`}
-              className={selectedPart === 'planet' ? 'animate-pulse' : ''}
+              className={`cursor-pointer transition-all hover:r-[7px] ${selectedPart === 'planet' ? 'animate-pulse' : ''}`}
               style={{ filter: `drop-shadow(0 0 4px oklch(0.78 0.14 ${hue} / 0.5))` }}
+              onClick={() => onWarp(activeIdx)} // Warp to current repo (re-focus)
+              onDoubleClick={() => onSelectPart?.('planet')}
             />
 
             {/* Rings (Commits) */}
             <circle
               cx="50" cy="50" r="12" fill="none"
               stroke={selectedPart === 'commits' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.2)`}
-              strokeWidth={selectedPart === 'commits' ? "1.5" : "1"}
+              strokeWidth={selectedPart === 'commits' ? "2.5" : "4"}
+              className="cursor-pointer transition-all hover:stroke-white/40"
+              style={{ pointerEvents: 'auto' }}
+              onClick={() => onSelectPart?.('commits')}
             />
 
             {/* PRs (Asteroids) - Reflecting actual count */}
             {Array.from({ length: prDots }).map((_, i) => {
               const a = (i * (360 / prDots) * Math.PI) / 180;
-              return <circle key={i} cx={50 + 24 * Math.cos(a)} cy={50 + 24 * Math.sin(a)} r="1.1" fill={selectedPart === 'prs' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.4)`} />;
+              return (
+                <circle 
+                  key={i} 
+                  cx={50 + 24 * Math.cos(a)} 
+                  cy={50 + 24 * Math.sin(a)} 
+                  r="1.8" 
+                  fill={selectedPart === 'prs' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.4)`} 
+                  className="cursor-pointer hover:fill-white transition-colors"
+                  onClick={() => onSelectPart?.('prs')}
+                />
+              );
             })}
 
             {/* Issues (Distant Asteroids) - Reflecting actual count */}
             {Array.from({ length: issueDots }).map((_, i) => {
               const a = (i * (360 / issueDots) * Math.PI) / 180;
-              return <circle key={i} cx={50 + 36 * Math.cos(a)} cy={50 + 36 * Math.sin(a)} r="0.9" fill={selectedPart === 'issues' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.3)`} />;
+              return (
+                <circle 
+                  key={i} 
+                  cx={50 + 36 * Math.cos(a)} 
+                  cy={50 + 36 * Math.sin(a)} 
+                  r="1.5" 
+                  fill={selectedPart === 'issues' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.3)`} 
+                  className="cursor-pointer hover:fill-white transition-colors"
+                  onClick={() => onSelectPart?.('issues')}
+                />
+              );
             })}
           </svg>
 

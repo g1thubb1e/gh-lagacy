@@ -46,7 +46,22 @@ export function PlanetAsteroidBelt({ count, radius, title, onCardClick }: { coun
 
   return (
     <>
-      <instancedMesh ref={meshRef} args={[geometry, material || undefined, count]} frustumCulled={false} />
+    <instancedMesh 
+      ref={meshRef} 
+      args={[geometry, material || undefined, count]} 
+      frustumCulled={false} 
+      onClick={(e) => {
+        e.stopPropagation();
+        onCardClick?.();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto';
+      }}
+    />
       {repPos && (
         <group position={repPos} name="pr-tracker">
           {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} />}

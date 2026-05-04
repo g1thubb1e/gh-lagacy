@@ -91,6 +91,7 @@ export default function ExplorerPage() {
             repos={repos}
             activeIdx={activeRepoIdx}
             onWarp={setActiveRepoIdx}
+            onSelectPart={setSelectedPart}
             selectedPart={selectedPart}
           />
 
