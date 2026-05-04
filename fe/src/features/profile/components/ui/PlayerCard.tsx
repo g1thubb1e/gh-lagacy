@@ -10,7 +10,6 @@ const GAUGE_MAX = 3000;
 
 export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
   const ratio = Math.min(100, (user.thisYearContributions / GAUGE_MAX) * 100);
-  const initials = user.login.slice(0, 2).toUpperCase();
 
   return (
     <div
