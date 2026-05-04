@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.profile.dto;
 
+import com.ssafy.githubble.domain.profile.domain.GithubProfile;
+
 import java.time.LocalDateTime;
 
 public record ProfileResponse(
@@ -19,4 +21,23 @@ public record ProfileResponse(
         Short commitYear,
         String gitprofileUuid
 ) {
+    public static ProfileResponse from(GithubProfile profile) {
+        return new ProfileResponse(
+                profile.getGitprofileId(),
+                profile.getAppuserId(),
+                profile.getGithubId(),
+                profile.getName(),
+                profile.getGithubAvatarUrl(),
+                profile.getType(),
+                profile.getCompany(),
+                profile.getBlog(),
+                profile.getLocation(),
+                profile.getEmail(),
+                profile.getBio(),
+                profile.getPublicReposCount(),
+                profile.getCreatedAt(),
+                profile.getCommitYear(),
+                profile.getGitprofileUuid()
+        );
+    }
 }
