@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 
-import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../constants/ui';
+import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../../constants/ui';
 
 interface RepoExplorerOverlayProps {
   onSearch: (query: string) => void;
@@ -62,7 +62,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     if (isSearching && uiState === 'hidden') {
       setLoadingName(externalSearchQuery || '...');
       setUiState('wiping-in'); // First cover the screen
-      
+
       // After wipe in, we switch to loading state so the spinner shows
       setTimeout(() => {
         setUiState('loading');

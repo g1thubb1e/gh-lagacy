@@ -11,7 +11,7 @@ import {
   WARP_RADIUS_MAX,
   WARP_Z_START,
   WARP_Z_END
-} from '../constants/scene';
+} from '../../constants/scene';
 
 interface BackgroundStarsProps {
   count: number
