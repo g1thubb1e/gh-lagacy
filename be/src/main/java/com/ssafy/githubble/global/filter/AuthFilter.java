@@ -40,7 +40,7 @@ public class AuthFilter extends OncePerRequestFilter {
             return false;
         }
 
-        return normalizedUri.startsWith("/auth")
+        return normalizedUri.startsWith("/v1/auth")
                 || normalizedUri.startsWith("/swagger")
                 || normalizedUri.startsWith("/v3/api-docs")
                 || normalizedUri.startsWith("/actuator/prometheus");
@@ -48,9 +48,9 @@ public class AuthFilter extends OncePerRequestFilter {
 
     private boolean isProtectedAuthEndpoint(String method, String normalizedUri) {
         return ("DELETE".equalsIgnoreCase(method)
-                && normalizedUri.equals("/auth/logout"))
+                && normalizedUri.equals("/v1/auth/logout"))
                 || ("GET".equalsIgnoreCase(method)
-                && normalizedUri.equals("/auth/withdrawal"));
+                && normalizedUri.equals("/v1/auth/withdrawal"));
     }
 
     @Override

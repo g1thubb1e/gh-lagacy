@@ -71,7 +71,7 @@ public class OpenApiConfig {
         if (path.startsWith("/api/")) {
             return path;
         }
-        if (path.startsWith("/auth") || path.startsWith("/v1")) {
+        if (path.startsWith("/v1")) {
             return "/api" + path;
         }
         return path;

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/v1/auth")
 @RequiredArgsConstructor
 @Tag(name = "Auth", description = "GitHub OAuth 로그인, 토큰 재발급, 로그아웃, 회원 탈퇴 API")
 public class AuthController {
