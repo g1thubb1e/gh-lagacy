@@ -57,24 +57,8 @@ public class OpenApiConfig {
         }
 
         Paths normalizedPaths = new Paths();
-        paths.forEach((path, pathItem) -> normalizedPaths.addPathItem(normalizeApiPath(path), pathItem));
+        paths.forEach((path, pathItem) -> normalizedPaths.addPathItem("/api" + path, pathItem));
         openApi.setPaths(normalizedPaths);
-    }
-
-    private String normalizeApiPath(String path) {
-        if (path.startsWith("/api/api/")) {
-            return "/api/" + path.substring("/api/api/".length());
-        }
-        if (path.equals("/api/api")) {
-            return "/api";
-        }
-        if (path.startsWith("/api/")) {
-            return path;
-        }
-        if (path.startsWith("/v1")) {
-            return "/api" + path;
-        }
-        return path;
     }
 
     private void applySchemaExamples(OpenAPI openApi) {
