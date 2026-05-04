@@ -30,14 +30,10 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
   useEffect(() => {
     return () => {
       if (material) {
-        if (Array.isArray(material)) {
-          material.forEach(m => m.dispose())
-        } else {
-          material.dispose()
-        }
+        (material as THREE.Material).dispose();
       }
-    }
-  }, [material])
+    };
+  }, [material]);
 
   useEffect(() => {
     if (!meshRef.current || !geometry) return
@@ -73,10 +69,10 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
 
   return (
     <group ref={groupRef}>
-      <instancedMesh 
-        ref={meshRef} 
-        args={[geometry, material || undefined, count]} 
-        frustumCulled={false} 
+      <instancedMesh
+        ref={meshRef}
+        args={[geometry, material || undefined, count]}
+        frustumCulled={false}
         onClick={(e) => {
           e.stopPropagation();
           onCardClick?.();

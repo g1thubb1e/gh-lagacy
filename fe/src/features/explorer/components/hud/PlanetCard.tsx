@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { RepoData } from '../../../types/github';
+import type { RepoData } from '../../../../types/github';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
 

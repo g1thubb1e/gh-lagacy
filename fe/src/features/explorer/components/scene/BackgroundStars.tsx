@@ -18,6 +18,7 @@ interface BackgroundStarsProps {
   isWarping?: boolean
 }
 
+/*
 function StaticDust({ count, size, color, radiusMin, radiusMax, opacity, speedY, speedZ }: any) {
   const pointsRef = useRef<THREE.Points>(null);
 
@@ -77,6 +78,7 @@ function StaticDust({ count, size, color, radiusMin, radiusMax, opacity, speedY,
     </points>
   )
 }
+*/
 
 // Sub-component for the Warp effect
 function WarpStars({ active }: { active: boolean }) {

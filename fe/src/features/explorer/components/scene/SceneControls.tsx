@@ -11,49 +11,79 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
   const controlsRef = useRef<CameraControls>(null)
   const isTracking = useRef(false)
   const vec = useMemo(() => new THREE.Vector3(), [])
+  const currentPos = useMemo(() => new THREE.Vector3(), [])
+  const currentTarget = useMemo(() => new THREE.Vector3(), [])
+  const idealPos = useMemo(() => new THREE.Vector3(), [])
+  const idealTarget = useMemo(() => new THREE.Vector3(), [])
+  const offset = useMemo(() => new THREE.Vector3(), [])
+  const transitionTimeRemaining = useRef(0);
 
   useEffect(() => {
     if (controlsRef.current) {
       controlsRef.current.normalizeRotations()
     }
 
-    if (trackedObject && controlsRef.current && selectedPart) {
-      isTracking.current = true;
-      trackedObject.getWorldPosition(vec);
-
-      const offset = new THREE.Vector3(3, 2, 6);
-      if (selectedPart === 'commits') offset.set(0, 8, 10);
-      else if (selectedPart === 'prs') offset.set(4, 2, 4);
-      else if (selectedPart === 'issues') offset.set(-4, -1, 4);
-
-      // Perform an initial fly-in transition
-      controlsRef.current.setLookAt(
-        vec.x + offset.x, vec.y + offset.y, vec.z + offset.z,
-        vec.x, vec.y, vec.z,
-        true
-      );
-    } else if (!trackedObject && controlsRef.current) {
-      isTracking.current = false;
-      controlsRef.current.setLookAt(
-        CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2],
-        CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2],
-        true
-      )
-    }
+    // Always update tracking state when props change
+    isTracking.current = !!(trackedObject && selectedPart);
+    transitionTimeRemaining.current = 1.5;
   }, [trackedObject, selectedPart])
 
   useFrame((_, delta) => {
     if (!controlsRef.current) return;
 
     if (!isTracking.current) {
-      // Slow rotation when in overview mode
-      controlsRef.current.azimuthAngle += delta * 0.1
+      if (transitionTimeRemaining.current > 0) {
+        transitionTimeRemaining.current -= delta;
+        controlsRef.current.getPosition(currentPos);
+        controlsRef.current.getTarget(currentTarget);
+
+        idealPos.set(CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2]);
+        idealTarget.set(CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2]);
+
+        const alpha = 1 - Math.exp(-5 * delta);
+        currentPos.lerp(idealPos, alpha);
+        currentTarget.lerp(idealTarget, alpha);
+
+        controlsRef.current.setLookAt(
+          currentPos.x, currentPos.y, currentPos.z,
+          currentTarget.x, currentTarget.y, currentTarget.z,
+          false
+        );
+      } else {
+        // Slow rotation when in overview mode
+        controlsRef.current.azimuthAngle += delta * 0.1
+      }
     } else if (trackedObject) {
-      // If we are tracking, we just continuously update the target without a smooth transition
-      // But only if the user is not actively dragging the camera to look around
-      if (!controlsRef.current.active) {
-        trackedObject.getWorldPosition(vec);
-        controlsRef.current.setTarget(vec.x, vec.y, vec.z, false);
+      trackedObject.getWorldPosition(vec);
+
+      if (transitionTimeRemaining.current > 0) {
+        transitionTimeRemaining.current -= delta;
+        
+        offset.set(3, 2, 6);
+        if (selectedPart === 'commits') offset.set(0, 8, 10);
+        else if (selectedPart === 'prs') offset.set(4, 2, 4);
+        else if (selectedPart === 'issues') offset.set(-4, -1, 4);
+
+        idealPos.copy(vec).add(offset);
+        
+        controlsRef.current.getPosition(currentPos);
+        controlsRef.current.getTarget(currentTarget);
+
+        const alpha = 1 - Math.exp(-5 * delta);
+        currentPos.lerp(idealPos, alpha);
+        currentTarget.lerp(vec, alpha);
+
+        controlsRef.current.setLookAt(
+          currentPos.x, currentPos.y, currentPos.z,
+          currentTarget.x, currentTarget.y, currentTarget.z,
+          false
+        );
+      } else {
+        // If we are tracking, we just continuously update the target without a smooth transition
+        // But only if the user is not actively dragging the camera to look around
+        if (!controlsRef.current.active) {
+          controlsRef.current.setTarget(vec.x, vec.y, vec.z, false);
+        }
       }
     }
   })
@@ -78,7 +108,6 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
         three: 0 // ACTION.NONE
       }}
       dollySpeed={0.5}
-      smoothTime={0.4} // Re More immediate stop when dragging
       smoothTime={0.4}
     />
   )

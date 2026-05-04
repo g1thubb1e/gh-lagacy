@@ -1,8 +1,18 @@
 import { useMemo } from 'react';
 import type { RepoData } from '../../../../types/github';
 
+interface PRItem { id: number; title: string; author: string; state: string; age: string; }
+interface IssueItem { id: number; severity: string; title: string; }
+interface LangItem { name: string; pct: number; }
+
+type AnalyzerData =
+  | { kind: 'commits'; series: number[] }
+  | { kind: 'prs'; items: PRItem[] }
+  | { kind: 'issues'; items: IssueItem[] }
+  | { kind: 'planet'; languages: LangItem[] };
+
 export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, selectedPart: string | null, hue?: number }) {
-  const data = useMemo(() => {
+  const data = useMemo<AnalyzerData | null>(() => {
     if (selectedPart === "commits") {
       const arr = [];
       let seed = 1;
@@ -45,7 +55,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
       };
     }
     return null;
-  }, [selectedPart, repo.id]);
+  }, [selectedPart, repo.id, repo.language]);
 
   const fmt = (n: number | undefined) => {
     if (n == null) return "0";
