@@ -30,7 +30,7 @@ useGLTF.preload('/star.glb');
 export default function StarObject({
   position, // ← 기본값 제거
   repo = MOCK_TOP_REPO,
-  characterRef,
+  characterRef: _characterRef,
 }: StarObjectProps) {
   // leva 컨트롤 — 위치 튜닝용
   const dev = useDevControls('StarObject', {

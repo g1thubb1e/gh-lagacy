@@ -12,6 +12,7 @@ export const R3F_FONTS = {
   pixelMono: '/fonts/galmuri/GalmuriMono11.ttf',
   textKr: '/fonts/mona/Mona12.ttf',
   textKrBold: '/fonts/mona/Mona12-Bold.ttf',
+  pixelEng: '/fonts/rounded-fixedsys/RoundedFixedsys.ttf',
   pixelEmoji: '/fonts/mona/Mona12.ttf',
   pixelEmojiBlack: '/fonts/mona/Mona12emoji.ttf',
 } as const;
