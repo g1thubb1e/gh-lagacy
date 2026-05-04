@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 
 // Background Stars
 export const BACKGROUND_STAR_COUNT = 3000;

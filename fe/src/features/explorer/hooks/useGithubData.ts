@@ -37,11 +37,12 @@ const fetchMockData = async (_query: string): Promise<RepoData[]> => {
 };
 
 export function useGithubData(searchQuery: string) {
-  const { data = [], isLoading, isFetching } = useQuery({
+  const { data = [], isLoading } = useQuery({
     queryKey: ['github-repos', searchQuery],
     queryFn: () => fetchMockData(searchQuery),
     enabled: !!searchQuery,
+    refetchOnWindowFocus: false,
   });
 
-  return { data, loading: isLoading || isFetching };
+  return { data, loading: isLoading };
 }

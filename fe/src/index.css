@@ -1,4 +1,6 @@
 @import './styles/fonts.css';
+@import './styles/codex.css';
+@import './styles/hud.css';
 @import 'tailwindcss';
 
 /* ────────────────────────────────────────────────────────────

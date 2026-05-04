@@ -10,9 +10,10 @@ interface RepoExplorerOverlayProps {
   onReveal: () => void;
   isReturning?: boolean;
   onReturnComplete?: () => void;
+  externalSearchQuery?: string;
 }
 
-export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete }: RepoExplorerOverlayProps) {
+export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching }: RepoExplorerOverlayProps) {
   const [query, setQuery] = useState('');
   const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>('search');
   const [loadingName, setLoadingName] = useState('');
@@ -55,6 +56,19 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
       return () => clearTimeout(timer);
     }
   }, [uiState, searchComplete, onReveal]);
+
+  // Handle external search triggers (e.g. from TopHUD)
+  useEffect(() => {
+    if (isSearching && uiState === 'hidden') {
+      setLoadingName(externalSearchQuery || '...');
+      setUiState('wiping-in'); // First cover the screen
+      
+      // After wipe in, we switch to loading state so the spinner shows
+      setTimeout(() => {
+        setUiState('loading');
+      }, WIPE_IN_DURATION);
+    }
+  }, [isSearching, uiState, externalSearchQuery]);
 
   const returnSequenceRef = useRef(false);
 
