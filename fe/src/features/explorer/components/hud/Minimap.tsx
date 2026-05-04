@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { RepoData } from '../../../../types/github';
 
 export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: RepoData[], activeIdx: number, onWarp: (i: number) => void, selectedPart?: string | null, hue?: number }) {
@@ -10,14 +9,13 @@ export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: 
 
   return (
     <div className="fixed top-[92px] right-6 z-10 w-[240px] flex flex-col pointer-events-none">
-      
-      <div className="bg-(--surface) backdrop-blur-[24px] rounded-[24px] shadow-(--shadow-card) p-[18px] pointer-events-auto border border-[oklch(1_0_0/0.05)] overflow-hidden">
-        
+
+      <div className="bg-(--surface) backdrop-blur-xl rounded-[24px] shadow-(--shadow-card) p-[18px] pointer-events-auto border border-[oklch(1_0_0/0.05)] overflow-hidden">
+
         <div className="flex justify-between items-center mb-3">
           <span className="font-jetbrains text-[10px] tracking-[0.2em] text-(--text-muted) uppercase">Local Radar</span>
           <div className="flex gap-1">
-             <div className="w-1.5 h-1.5 rounded-full bg-(--accent) animate-pulse shadow-[0_0_8px_var(--accent-glow)]" />
-             <div className="w-1.5 h-1.5 rounded-full bg-(--accent) opacity-20" />
+            <div className="w-1.5 h-1.5 rounded-full bg-(--accent) animate-pulse shadow-[0_0_8px_var(--accent-glow)]" />
           </div>
         </div>
 
@@ -29,7 +27,7 @@ export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: 
                 <stop offset="100%" stopColor={`oklch(0.78 0.14 ${hue})`} stopOpacity="0" />
               </radialGradient>
             </defs>
-            
+
             <circle cx="50%" cy="50%" r="48" fill="url(#radar-glow)" />
 
             {/* Grid Lines */}
@@ -46,41 +44,41 @@ export function Minimap({ repos, activeIdx, selectedPart, hue = 220 }: { repos: 
 
             {/* Elements */}
             {/* Core (Planet) */}
-            <circle 
-              cx="50" cy="50" r="5" 
+            <circle
+              cx="50" cy="50" r="5"
               fill={selectedPart === 'planet' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.6)`}
               className={selectedPart === 'planet' ? 'animate-pulse' : ''}
               style={{ filter: `drop-shadow(0 0 4px oklch(0.78 0.14 ${hue} / 0.5))` }}
             />
 
             {/* Rings (Commits) */}
-            <circle 
-              cx="50" cy="50" r="12" fill="none" 
+            <circle
+              cx="50" cy="50" r="12" fill="none"
               stroke={selectedPart === 'commits' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.2)`}
               strokeWidth={selectedPart === 'commits' ? "1.5" : "1"}
             />
-            
+
             {/* PRs (Asteroids) - Reflecting actual count */}
             {Array.from({ length: prDots }).map((_, i) => {
               const a = (i * (360 / prDots) * Math.PI) / 180;
               return <circle key={i} cx={50 + 24 * Math.cos(a)} cy={50 + 24 * Math.sin(a)} r="1.1" fill={selectedPart === 'prs' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.4)`} />;
             })}
-            
+
             {/* Issues (Distant Asteroids) - Reflecting actual count */}
             {Array.from({ length: issueDots }).map((_, i) => {
               const a = (i * (360 / issueDots) * Math.PI) / 180;
               return <circle key={i} cx={50 + 36 * Math.cos(a)} cy={50 + 36 * Math.sin(a)} r="0.9" fill={selectedPart === 'issues' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.3)`} />;
             })}
           </svg>
-          
+
           {/* Label Overlays */}
           <div className="absolute bottom-3 left-3 flex flex-col gap-0.5 pointer-events-none">
-             <div className="font-jetbrains text-[8px] text-(--text-muted) tracking-tighter uppercase">
-               System: <span className="text-(--text)">{activeRepo?.name || 'Unknown'}</span>
-             </div>
-             <div className="font-jetbrains text-[7px] text-(--accent) tracking-tighter opacity-80">
-               {selectedPart ? `Targeting: ${selectedPart.toUpperCase()}` : 'Sector Clear'}
-             </div>
+            <div className="font-jetbrains text-[8px] text-(--text-muted) tracking-tighter uppercase">
+              System: <span className="text-(--text)">{activeRepo?.name || 'Unknown'}</span>
+            </div>
+            <div className="font-jetbrains text-[7px] text-(--accent) tracking-tighter opacity-80">
+              {selectedPart ? `Targeting: ${selectedPart.toUpperCase()}` : 'Sector Clear'}
+            </div>
           </div>
         </div>
       </div>
