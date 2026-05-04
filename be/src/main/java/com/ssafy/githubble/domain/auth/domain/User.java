@@ -18,11 +18,11 @@ import java.util.UUID;
 @EntityListeners(AuditingEntityListener.class)
 public class User {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "app_user_id")
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long appUserId;
 
-    @Column(name = "appuser_uuid", nullable = false, unique = true)
+    @Column(name = "app_user_uuid", nullable = false, unique = true)
     UUID appUserUuid;
 
     @Column(name = "github_id", nullable = false, unique = true)
@@ -40,8 +40,7 @@ public class User {
     @Column(name = "avatar_url")
     String avatarUrl;
 
-
-    @Column(name="is_deleted",nullable=false)
+    @Column(name = "is_deleted", nullable = false)
     Boolean isDeleted;
 
     @CreatedDate
@@ -54,12 +53,11 @@ public class User {
 
     @PrePersist
     public void generateId() {
+        if (this.isDeleted == null) {
+            this.isDeleted = false;
+        }
         if (this.appUserUuid == null) {
             this.appUserUuid = UUID.randomUUID();
-        }
-
-        if(this.isDeleted == null) {
-            this.isDeleted=false;
         }
     }
 
@@ -70,7 +68,7 @@ public class User {
         this.avatarUrl = avatarUrl;
     }
 
-    public void softDelete() {
-        this.isDeleted=true;
+    public void softDelete(){
+        this.isDeleted = true;
     }
 }
