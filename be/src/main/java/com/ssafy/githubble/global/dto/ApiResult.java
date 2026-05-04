@@ -32,12 +32,12 @@ public record ApiResult<T>(
         return ResponseEntity.status(code.getStatus()).body(new ApiResult<>(code.name(), code.getMessage(), null));
     }
 
-    public static <T> ResponseEntity<ApiResult<T>> success(SuccessCode code, HttpHeaders headers) {
-        return ResponseEntity.status(code.getStatus()).headers(headers).body(new ApiResult<>(code.name(), code.getMessage(), null));
-    }
-
     public static <T> ResponseEntity<ApiResult<T>> success(SuccessCode code, T data) {
         return ResponseEntity.status(code.getStatus()).body(new ApiResult<>(code.name(), code.getMessage(), data));
+    }
+
+    public static <T> ResponseEntity<ApiResult<T>> success(SuccessCode code, HttpHeaders headers) {
+        return ResponseEntity.status(code.getStatus()).headers(headers).body(new ApiResult<>(code.name(), code.getMessage(), null));
     }
 
     public static <T> ResponseEntity<ApiResult<T>> success(SuccessCode code, T data, HttpHeaders headers) {
@@ -50,12 +50,12 @@ public record ApiResult<T>(
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiResult<>("ERROR","요청이 실패", null));
     }
 
-    public static <T> ResponseEntity<ApiResult<T>> error(HttpHeaders headers) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers).body(new ApiResult<>("ERROR","요청이 실패", null));
-    }
-
     public static <T> ResponseEntity<ApiResult<T>> error(T data) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ApiResult<>("ERROR","요청이 실패", data));
+    }
+
+    public static <T> ResponseEntity<ApiResult<T>> error(HttpHeaders headers) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers).body(new ApiResult<>("ERROR","요청이 실패", null));
     }
 
     public static <T> ResponseEntity<ApiResult<T>> error(T data, HttpHeaders headers) {
