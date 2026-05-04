@@ -53,9 +53,8 @@ public class AuthController {
                     .build();
         }
         // 탈퇴인 경우
-        authService.recertification(code);
         Long userId = authService.getUserIdFromAccessToken(request.getCookies());
-        authService.withdrawal(userId);
+        authService.withdrawal(userId, code);
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header(HttpHeaders.SET_COOKIE, authService.createCookieString("accessToken", "", 0))
                 .header(HttpHeaders.SET_COOKIE, authService.createCookieString("refreshToken", "", 0))

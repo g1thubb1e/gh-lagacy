@@ -60,10 +60,6 @@ public class AuthService {
         return cookie.toString();
     }
 
-    public String expireCookieString(String cookieName) {
-        return createCookieString(cookieName, "", 0);
-    }
-
     protected User saveUser(String code){
         String githubAccessToken = githubOAuthClient.exchangeCodeForAccessToken(code);
         GithubUserResponse githubUser = githubOAuthClient.fetchUser(githubAccessToken);
@@ -117,11 +113,6 @@ public class AuthService {
         );
     }
 
-    @Transactional(transactionManager = "jpaTransactionManager")
-    public void recertification(String code){
-        saveUser(code);
-    }
-
     public String refreshAccessToken(Cookie[] cookies) {
         if (cookies == null)
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요.");
@@ -157,10 +148,16 @@ public class AuthService {
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
-    public void withdrawal(Long userId){
+    public void withdrawal(Long userId, String code){
+        String githubAccessTokenFromApi = githubOAuthClient.exchangeCodeForAccessToken(code);
+        GithubUserResponse githubUser = githubOAuthClient.fetchUser(githubAccessTokenFromApi);
+        Long githubIdFromApi = githubUser.id();
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "존재하지 않는 사용자입니다."));
-        githubOAuthClient.revokeAuthorization(user.getAccessToken());
+        if(!user.getGithubId().equals(githubIdFromApi)) throw new BusinessException(ErrorCode.FAIL, "사용자 정보가 일치하지 않습니다.");
+
+        githubOAuthClient.revokeAuthorization(githubAccessTokenFromApi);
         user.softDelete();
     }
 }
