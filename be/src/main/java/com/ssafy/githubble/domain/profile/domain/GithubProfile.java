@@ -73,6 +73,36 @@ public class GithubProfile {
 
     @PrePersist
     public void generateId() {
-        this.gitprofileUuid = UUID.randomUUID().toString();
+        if (this.gitprofileUuid == null) {
+            this.gitprofileUuid = UUID.randomUUID().toString();
+        }
+    }
+
+    public void updateGithubProfile(
+            Long appuserId,
+            String githubId,
+            String name,
+            String githubAvatarUrl,
+            String type,
+            String company,
+            String blog,
+            String location,
+            String email,
+            String bio,
+            Integer publicReposCount,
+            LocalDateTime createdAt
+    ) {
+        this.appuserId = appuserId;
+        this.githubId = githubId;
+        this.name = name;
+        this.githubAvatarUrl = githubAvatarUrl;
+        this.type = type;
+        this.company = company;
+        this.blog = blog;
+        this.location = location;
+        this.email = email;
+        this.bio = bio;
+        this.publicReposCount = publicReposCount;
+        this.createdAt = createdAt;
     }
 }
