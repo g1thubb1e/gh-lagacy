@@ -76,7 +76,7 @@ public class AuthService {
                         .githubId(githubUser.id())
                         .username(githubUser.login())
                         .email(email)
-                        .accessToken(githubAccessToken)
+                        .githubAccessToken(githubAccessToken)
                         .avatarUrl(githubUser.avatarUrl())
                         .build()));
         return user;

@@ -26,7 +26,7 @@ public class User {
     UUID appUserUuid;
 
     @Column(name = "github_id", nullable = false, unique = true)
-    String githubId;
+    Long githubId;
 
     @Column
     String username;
