@@ -41,7 +41,7 @@ public class ProfileService {
 
     @Transactional
     public ProfileResponse getProfile(Long appuserId, String username) {
-        return profileRepository.findByGithubId(username)
+        return profileRepository.findByUsername(username)
                 .filter(this::isFresh)
                 .map(ProfileResponse::from)
                 .orElseGet(() -> refreshProfile(appuserId, username));
@@ -56,7 +56,7 @@ public class ProfileService {
         String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
         GithubUserApiResponse githubUser = githubProfileClient.getUser(githubAccessToken, username);
 
-        GithubProfile profile = profileRepository.findByGithubId(githubUser.login())
+        GithubProfile profile = profileRepository.findByUsername(githubUser.login())
                 .orElseGet(() -> GithubProfile.builder().build());
         Long profileAppuserId = userRepository.findByUsername(githubUser.login())
                 .map(User::getAppUserId)
@@ -64,6 +64,7 @@ public class ProfileService {
 
         profile.updateGithubProfile(
                 profileAppuserId,
+                githubUser.id(),
                 githubUser.login(),
                 githubUser.name(),
                 githubUser.avatarUrl(),

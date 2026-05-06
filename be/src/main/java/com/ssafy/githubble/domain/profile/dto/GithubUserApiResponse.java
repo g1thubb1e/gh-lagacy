@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 // TODO: commit_year 구현 필요
 public record GithubUserApiResponse(
-        String login, // github_id
+        String login, // username
+        Long id,
         String name,
         @JsonProperty("avatar_url")
         String avatarUrl, // github_avatar_url

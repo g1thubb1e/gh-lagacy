@@ -7,5 +7,5 @@ import java.util.Optional;
 
 public interface ProfileRepository extends JpaRepository<GithubProfile, Long> {
 
-    Optional<GithubProfile> findByGithubId(String githubId);
+    Optional<GithubProfile> findByUsername(String username);
 }

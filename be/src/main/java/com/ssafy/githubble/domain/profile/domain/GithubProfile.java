@@ -33,7 +33,10 @@ public class GithubProfile {
     private Long appuserId;
 
     @Column(name = "github_id")
-    private String githubId;
+    private Long githubId;
+
+    @Column
+    private String username;
 
     @Column
     private String name;
@@ -83,7 +86,8 @@ public class GithubProfile {
 
     public void updateGithubProfile(
             Long appuserId,
-            String githubId,
+            Long githubId,
+            String username,
             String name,
             String githubAvatarUrl,
             String type,
@@ -97,6 +101,7 @@ public class GithubProfile {
     ) {
         this.appuserId = appuserId;
         this.githubId = githubId;
+        this.username = username;
         this.name = name;
         this.githubAvatarUrl = githubAvatarUrl;
         this.type = type;
@@ -108,5 +113,9 @@ public class GithubProfile {
         this.publicReposCount = publicReposCount;
         this.createdAt = createdAt;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void assignAppuserId(Long appuserId) {
+        this.appuserId = appuserId;
     }
 }
