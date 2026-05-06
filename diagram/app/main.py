@@ -2,6 +2,7 @@ import os
 
 from api_analytics.fastapi import Analytics
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.errors import HealthResponse, RootResponse, api_success
 from app.core.observability import log_event
@@ -29,6 +30,14 @@ app = FastAPI(
 api_analytics_key = os.getenv("API_ANALYTICS_KEY")
 if api_analytics_key:
     app.add_middleware(Analytics, api_key=api_analytics_key)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 app.include_router(generate_controller.router)
 
