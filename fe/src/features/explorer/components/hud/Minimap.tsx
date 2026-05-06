@@ -34,12 +34,8 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
 
   // Helper to check if a dot at a specific angle (in degrees) is within the 45-degree radar sweep
   const isTargeted = (dotAngle: number) => {
-    // The sweep sector in the SVG is defined from -90 to -45 degrees relative to its rotation
-    // So in absolute terms: (radarAngle - 90) to (radarAngle - 45)
     const start = (radarAngle + 270) % 360;
     const end = (radarAngle + 315) % 360;
-
-    // Normalize dotAngle to [0, 360)
     const normalizedDot = (dotAngle + 360) % 360;
 
     if (start < end) {
@@ -69,20 +65,20 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
               </radialGradient>
             </defs>
 
-            <circle cx="50%" cy="50%" r="48" fill="url(#radar-glow)" />
+            <circle cx="50" cy="50" r="48" fill="url(#radar-glow)" />
 
             {/* Grid Lines */}
-            <circle cx="50" cy="50" r="12" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} strokeWidth="0.5" />
-            <circle cx="50" cy="50" r="24" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} strokeWidth="0.5" />
-            <circle cx="50" cy="50" r="36" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} strokeWidth="0.5" strokeDasharray="2 3" />
-            <circle cx="50" cy="50" r="46" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.05)`} strokeWidth="0.5" />
+            <circle cx="50" cy="50" r="12" className="fill-none stroke-width-[0.5]" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} />
+            <circle cx="50" cy="50" r="24" className="fill-none stroke-width-[0.5]" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} />
+            <circle cx="50" cy="50" r="36" className="fill-none stroke-width-[0.5] stroke-dash-2-3" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} style={{ strokeDasharray: '2 3' }} />
+            <circle cx="50" cy="50" r="46" className="fill-none stroke-width-[0.5]" stroke={`oklch(0.78 0.14 ${hue} / 0.05)`} />
 
-            {/* Sweep - Controlled by React State for synchronization */}
+            {/* Sweep - High-frequency transform kept inline for performance */}
             <g
-              style={{ transform: `rotate(${radarAngle}deg)`, transformOrigin: '50px 50px' }}
-              className="opacity-60"
+              style={{ transform: `rotate(${radarAngle}deg)` }}
+              className="origin-[50px_50px] opacity-60"
             >
-              <line x1="50" y1="50" x2="50" y2="4" stroke={`oklch(0.78 0.14 ${hue} / 0.3)`} strokeWidth="0.8" />
+              <line x1="50" y1="50" x2="50" y2="4" className="stroke-width-[0.8]" stroke={`oklch(0.78 0.14 ${hue} / 0.3)`} />
               <path d="M 50 50 L 50 4 A 46 46 0 0 1 82 17 Z" fill={`oklch(0.78 0.14 ${hue} / 0.06)`} />
             </g>
 
@@ -93,17 +89,19 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
               fill={selectedPart === 'planet' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.6)`}
               className={`cursor-pointer transition-all hover:r-[7px] ${selectedPart === 'planet' ? 'animate-pulse' : ''}`}
               style={{ filter: `drop-shadow(0 0 4px oklch(0.78 0.14 ${hue} / 0.5))` }}
-              onClick={() => onWarp(activeIdx)}
-              onDoubleClick={() => onSelectPart?.('planet')}
+              onClick={() => {
+                onWarp(activeIdx);
+                onSelectPart?.('planet');
+              }}
             />
 
             {/* Rings (Commits) */}
             <circle
-              cx="50" cy="50" r="12" fill="none"
+              cx="50" cy="50" r="12"
+              fill="none"
               stroke={selectedPart === 'commits' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.2)`}
               strokeWidth={selectedPart === 'commits' ? "2.5" : "4"}
-              className="cursor-pointer transition-all hover:stroke-white/40"
-              style={{ pointerEvents: 'auto' }}
+              className="cursor-pointer transition-all hover:stroke-white/40 pointer-events-auto"
               onClick={() => onSelectPart?.('commits')}
             />
 
@@ -120,12 +118,12 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
                   cy={50 + 24 * Math.sin(rad)}
                   r={highlighted ? "2.0" : "1.8"}
                   fill={selectedPart === 'prs' || highlighted
-                    ? `oklch(0.78 0.14 ${hue} / 0.7)`
+                    ? `oklch(0.95 0.14 ${hue} / 0.7)`
                     : `oklch(0.78 0.14 ${hue} / 0.4)`
                   }
-                  className="cursor-pointer hover:fill-white transition-all duration-300 ease-out"
+                  className="cursor-pointer hover:fill-white transition-all duration-500 ease-out"
                   style={{
-                    filter: highlighted ? `drop-shadow(0 0 3px oklch(0.85 0.18 ${hue} / 0.8))` : 'none'
+                    filter: highlighted ? `drop-shadow(0 0 2px oklch(0.70 0.14 ${hue} / 0.5))` : 'none'
                   }}
                   onClick={() => onSelectPart?.('prs')}
                 />
@@ -145,12 +143,12 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
                   cy={50 + 36 * Math.sin(rad)}
                   r={highlighted ? "1.6" : "1.5"}
                   fill={selectedPart === 'issues' || highlighted
-                    ? `oklch(0.78 0.14 ${hue} / 0.6)`
+                    ? `oklch(0.90 0.14 ${hue} / 0.6)`
                     : `oklch(0.78 0.14 ${hue} / 0.3)`
                   }
-                  className="cursor-pointer hover:fill-white transition-all duration-300 ease-out"
+                  className="cursor-pointer hover:fill-white transition-all duration-500 ease-out"
                   style={{
-                    filter: highlighted ? `drop-shadow(0 0 3px oklch(0.85 0.18 ${hue} / 0.8))` : 'none'
+                    filter: highlighted ? `drop-shadow(0 0 2px oklch(0.70 0.14 ${hue} / 0.4))` : 'none'
                   }}
                   onClick={() => onSelectPart?.('issues')}
                 />
