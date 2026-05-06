@@ -27,6 +27,36 @@ def _repo_key(username: str, repo: str) -> str:
     return f"{username.strip().lower()}/{repo.strip().lower()}"
 
 
+def build_successful_diagram_state_payload(
+    *,
+    username: str,
+    repo: str,
+    explanation: str,
+    graph: dict[str, Any],
+    diagram: str,
+    audit: dict[str, Any],
+    used_own_key: bool,
+    stargazer_count: int | None,
+    visibility: ArtifactVisibility,
+    slim_audit: dict[str, Any],
+) -> dict[str, Any]:
+    updated_at = str(audit.get("updatedAt") or audit.get("createdAt") or "")
+    return {
+        "version": 1,
+        "visibility": visibility,
+        "username": username,
+        "repo": repo,
+        "stargazerCount": stargazer_count,
+        "diagram": diagram,
+        "explanation": explanation,
+        "graph": graph,
+        "generatedAt": updated_at,
+        "usedOwnKey": used_own_key,
+        "latestSessionSummary": slim_audit,
+        "lastSuccessfulAt": updated_at,
+    }
+
+
 class _ArtifactLocator:
     def __init__(
         self,
@@ -282,21 +312,18 @@ class _R2ArtifactStore:
             visibility=visibility,
             github_pat=github_pat,
         )
-        updated_at = str(audit.get("updatedAt") or audit.get("createdAt") or "")
-        payload = {
-            "version": 1,
-            "visibility": visibility,
-            "username": username,
-            "repo": repo,
-            "stargazerCount": stargazer_count,
-            "diagram": diagram,
-            "explanation": explanation,
-            "graph": graph,
-            "generatedAt": updated_at,
-            "usedOwnKey": used_own_key,
-            "latestSessionSummary": slim_audit,
-            "lastSuccessfulAt": updated_at,
-        }
+        payload = build_successful_diagram_state_payload(
+            username=username,
+            repo=repo,
+            explanation=explanation,
+            graph=graph,
+            diagram=diagram,
+            audit=audit,
+            used_own_key=used_own_key,
+            stargazer_count=stargazer_count,
+            visibility=visibility,
+            slim_audit=slim_audit,
+        )
         self.put_json_object(bucket, artifact_key, payload)
         return bucket, artifact_key
 
@@ -399,6 +426,32 @@ class DiagramStateRepository:
             visibility=visibility,
             github_pat=github_pat,
             slim_audit=slim_audit,
+        )
+
+    def build_successful_diagram_state_payload(
+        self,
+        *,
+        username: str,
+        repo: str,
+        explanation: str,
+        graph: dict[str, Any],
+        diagram: str,
+        audit: dict[str, Any],
+        used_own_key: bool,
+        stargazer_count: int | None,
+        visibility: ArtifactVisibility = "public",
+    ) -> dict[str, Any]:
+        return build_successful_diagram_state_payload(
+            username=username,
+            repo=repo,
+            explanation=explanation,
+            graph=graph,
+            diagram=diagram,
+            audit=audit,
+            used_own_key=used_own_key,
+            stargazer_count=stargazer_count,
+            visibility=visibility,
+            slim_audit=self._slim_audit(audit),
         )
 
     def upsert_public_browse_index_entry(

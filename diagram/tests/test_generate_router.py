@@ -292,6 +292,22 @@ def test_generate_stream_completes_without_storage(monkeypatch):
         "save_successful_diagram_state",
         lambda **kwargs: (_ for _ in ()).throw(AssertionError("state persistence should be skipped")),
     )
+    posted_payloads = []
+    monkeypatch.setattr(
+        generate,
+        "post_generated_diagram_json",
+        lambda payload: posted_payloads.append(payload)
+        or {
+            "ok": False,
+            "status": "failed",
+            "url": "https://example.com/ingest/test",
+            "status_code": 500,
+            "response_text": "boom",
+            "file_field": "file",
+            "file_name": "acme-demo-diagram.json",
+            "error": "Ingest request failed with HTTP 500.",
+        },
+    )
 
     async def fake_estimate_generation_cost(**kwargs):
         return {
@@ -352,6 +368,20 @@ def test_generate_stream_completes_without_storage(monkeypatch):
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
     assert payloads[-1]["status"] == "complete"
+    assert posted_payloads[0]["username"] == "acme"
+    assert posted_payloads[0]["repo"] == "demo"
+    assert posted_payloads[0]["diagram"] == payloads[-1]["diagram"]
+    assert posted_payloads[0]["graph"] == payloads[-1]["graph"]
+    assert payloads[-1]["ingest_result"] == {
+        "ok": False,
+        "status": "failed",
+        "url": "https://example.com/ingest/test",
+        "status_code": 500,
+        "response_text": "boom",
+        "file_field": "file",
+        "file_name": "acme-demo-diagram.json",
+        "error": "Ingest request failed with HTTP 500.",
+    }
 
 
 def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):

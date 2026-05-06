@@ -19,6 +19,7 @@ from app.ai.ai_config import (
 from app.ai.ai_service import OpenAIService
 from app.generate.generate_dto import GenerateRequest
 from app.generate.generate_gateway import GitHubService
+from app.generate.generate_ingest import post_generated_diagram_json
 from app.generate.generate_repository import DiagramStateRepository
 from app.graph.graph_dto import DiagramGraph
 from app.graph.graph_service import (
@@ -329,6 +330,48 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     session_id=audit["sessionId"],
                     error=str(exc),
                 )
+
+        async def post_successful_state(payload: dict[str, Any]) -> dict[str, Any]:
+            try:
+                result = await asyncio.to_thread(post_generated_diagram_json, payload)
+                if result.get("ok"):
+                    log_event(
+                        "generate.ingest.success",
+                        username=parsed.username,
+                        repo=parsed.repo,
+                        session_id=audit["sessionId"],
+                    )
+                elif result.get("status") == "skipped":
+                    log_event(
+                        "generate.ingest.skipped",
+                        username=parsed.username,
+                        repo=parsed.repo,
+                        session_id=audit["sessionId"],
+                        error=result.get("error"),
+                    )
+                else:
+                    log_event(
+                        "generate.ingest.failed",
+                        username=parsed.username,
+                        repo=parsed.repo,
+                        session_id=audit["sessionId"],
+                        error=result.get("error"),
+                        status_code=result.get("status_code"),
+                    )
+                return result
+            except Exception as exc:
+                log_event(
+                    "generate.ingest.failed",
+                    username=parsed.username,
+                    repo=parsed.repo,
+                    session_id=audit["sessionId"],
+                    error=str(exc),
+                )
+                return {
+                    "ok": False,
+                    "status": "failed",
+                    "error": str(exc),
+                }
 
         def schedule_public_browse_index_update(
             *,
@@ -687,6 +730,17 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             audit = _set_final_cost(audit, final_cost)
             audit = _set_success(_timeline(audit, "complete", "Diagram generation complete."))
             await _ensure_client_connected(request)
+            successful_state_payload = diagram_state_repository.build_successful_diagram_state_payload(
+                username=parsed.username,
+                repo=parsed.repo,
+                explanation=explanation,
+                graph=valid_graph.model_dump(by_alias=True),
+                diagram=diagram,
+                audit=audit,
+                used_own_key=bool(parsed.api_key),
+                stargazer_count=getattr(github_data, "stargazer_count", None),
+                visibility=storage_visibility,
+            )
             await persist_successful_state(
                 explanation=explanation,
                 graph=valid_graph.model_dump(by_alias=True),
@@ -694,6 +748,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 used_own_key=bool(parsed.api_key),
                 stargazer_count=getattr(github_data, "stargazer_count", None),
             )
+            ingest_result = await post_successful_state(successful_state_payload)
 
             if storage_visibility == "public":
                 schedule_public_browse_index_update(
@@ -714,6 +769,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "graph_attempts": audit["graphAttempts"],
                     "latest_session_audit": audit,
                     "generated_at": audit["updatedAt"],
+                    "ingest_result": ingest_result,
                 }
             )
         except _ClientDisconnectedError:
