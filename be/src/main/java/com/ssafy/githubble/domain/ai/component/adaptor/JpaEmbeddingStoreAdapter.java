@@ -15,7 +15,7 @@ import dev.langchain4j.store.embedding.filter.logical.And;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -49,7 +49,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
         if (embeddings.size() != segments.size()) {
             throw new IllegalArgumentException("embeddings/segments size mismatch");
         }
-        Instant now = Instant.now();
+        LocalDateTime now = LocalDateTime.now();
         List<EmbeddingEntity> entities = new ArrayList<>(segments.size());
         for (int i = 0; i < segments.size(); i++) {
             TextSegment seg = segments.get(i);

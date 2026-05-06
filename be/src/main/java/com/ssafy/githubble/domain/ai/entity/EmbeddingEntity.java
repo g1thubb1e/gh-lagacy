@@ -7,7 +7,7 @@ import lombok.Setter;
 import org.hibernate.annotations.Type;
 import org.springframework.data.domain.Persistable;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -63,7 +63,7 @@ public class EmbeddingEntity implements Persistable<UUID> {
     private float[] embedding;
 
     @Column(name = "created_at", nullable = false)
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 
     @Transient
     private boolean newEntity = true;
