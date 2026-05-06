@@ -28,43 +28,48 @@ public class ProfileService {
     private final GithubAccessTokenProvider githubAccessTokenProvider;
     private final UserRepository userRepository;
 
+    // 나의 프로필 조회
     @Transactional
     public ProfileResponse getMyProfile(Long appuserId) {
         User user = userRepository.findById(appuserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
-        String username = user.getUsername();
-        if (username == null || username.isBlank()) {
+        if (user.getUsername() == null || user.getUsername().isBlank()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub 재로그인이 필요합니다.");
         }
-        return getProfile(appuserId, username);
+        return getServiceUserProfile(appuserId, user);
     }
 
+    // 내가 아닌 다른 사용자 프로필 조회
     @Transactional
     public ProfileResponse getProfile(Long appuserId, String username) {
-        return profileRepository.findByUsername(username)
-                .filter(this::isFresh)
-                .map(ProfileResponse::from)
-                .orElseGet(() -> refreshProfile(appuserId, username));
+        return userRepository.findByUsername(username)
+                .map(user -> getServiceUserProfile(appuserId, user))
+                .orElseGet(() -> getExternalProfile(appuserId, username));
     }
 
+    // 서비스 사용자 프로필 조회
+    private ProfileResponse getServiceUserProfile(Long requesterAppuserId, User profileUser) {
+        return profileRepository.findByUsername(profileUser.getUsername())
+                .filter(this::isFresh)
+                .map(ProfileResponse::from)
+                .orElseGet(() -> refreshProfile(requesterAppuserId, profileUser));
+    }
+
+    // 24시간이 지나면 프로필 정보 업데이트
     private boolean isFresh(GithubProfile profile) {
         LocalDateTime updatedAt = profile.getUpdatedAt();
         return updatedAt != null && updatedAt.isAfter(LocalDateTime.now().minus(PROFILE_CACHE_TTL));
     }
 
-    private ProfileResponse refreshProfile(Long appuserId, String username) {
-        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
-        GithubUserApiResponse githubUser = githubProfileClient.getUser(githubAccessToken, username);
+    // 프로필 업데이트
+    private ProfileResponse refreshProfile(Long appuserId, User profileUser) {
+        GithubUserApiResponse githubUser = fetchGithubUser(appuserId, profileUser.getUsername());
 
         GithubProfile profile = profileRepository.findByUsername(githubUser.login())
                 .orElseGet(() -> GithubProfile.builder().build());
-        Long profileAppuserId = userRepository.findByUsername(githubUser.login())
-                .map(User::getAppUserId)
-                .orElse(null);
 
         profile.updateGithubProfile(
-                profileAppuserId,
-                githubUser.id(),
+                profileUser.getAppUserId(),
                 githubUser.login(),
                 githubUser.name(),
                 githubUser.avatarUrl(),
@@ -79,5 +84,17 @@ public class ProfileService {
         );
 
         return ProfileResponse.from(profileRepository.save(profile));
+    }
+
+    // 서비스 사용자가 아닌 프로필 조회
+    private ProfileResponse getExternalProfile(Long appuserId, String username) {
+        GithubUserApiResponse githubUser = fetchGithubUser(appuserId, username);
+        return ProfileResponse.from(githubUser);
+    }
+
+    // 깃허브 프로필 호출
+    private GithubUserApiResponse fetchGithubUser(Long appuserId, String username) {
+        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
+        return githubProfileClient.getUser(githubAccessToken, username);
     }
 }
