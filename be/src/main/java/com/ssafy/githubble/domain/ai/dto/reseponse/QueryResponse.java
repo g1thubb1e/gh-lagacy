@@ -15,4 +15,5 @@ public class QueryResponse {
     private final List<SourceRef> sources;
     private final boolean truncated;
     private final String resolvedArchId; // archId 생략 시 자동 채택된 값 (정보 제공용)
+    private final Long conversationId;
 }

@@ -3,6 +3,8 @@ package com.ssafy.githubble.domain.ai.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.dto.request.IngestRequest;
 import com.ssafy.githubble.domain.ai.service.IngestionService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -16,6 +18,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/v1/ingest")
 @RequiredArgsConstructor
+@Tag(name = "AI Ingestion", description = "아키텍처 그래프 데이터 적재 API")
 public class IngestionController {
 
     private final IngestionService ingestionService;
@@ -23,12 +26,14 @@ public class IngestionController {
     private final ObjectMapper objectMapper;
 
     @PostMapping
+    @Operation(summary = "아키텍처 데이터 적재", description = "요청 본문의 아키텍처 데이터를 Neo4j와 embedding 저장소에 적재합니다.")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
         return ingestionService.ingest(request);
     }
 
     @PostMapping("/test")
+    @Operation(summary = "아키텍처 테스트 데이터 적재", description = "docs/test-data/test_diagram.json 파일을 읽어 테스트용 아키텍처 데이터를 적재합니다.")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest() throws IOException {
         // 1. 프로젝트 루트의 test-data 폴더 내 파일을 Resource로 읽어옴
