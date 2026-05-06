@@ -31,16 +31,26 @@ public class AuthFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String normalizedUri = uri.startsWith("/api") ? uri.substring(4) : uri;
-        return true;
 
-//        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-//            return true;
-//        }
-//
-//        return normalizedUri.startsWith("/auth")
-//                || normalizedUri.startsWith("/swagger")
-//                || normalizedUri.startsWith("/v3/api-docs")
-//                || normalizedUri.startsWith("/actuator/prometheus");
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+
+        if (isProtectedAuthEndpoint(request.getMethod(), normalizedUri)) {
+            return false;
+        }
+
+        return normalizedUri.startsWith("/v1/auth")
+                || normalizedUri.startsWith("/swagger")
+                || normalizedUri.startsWith("/v3/api-docs")
+                || normalizedUri.startsWith("/actuator/prometheus");
+    }
+
+    private boolean isProtectedAuthEndpoint(String method, String normalizedUri) {
+        return ("DELETE".equalsIgnoreCase(method)
+                && normalizedUri.equals("/v1/auth/logout"))
+                || ("GET".equalsIgnoreCase(method)
+                && normalizedUri.equals("/v1/auth/withdrawal"));
     }
 
     @Override
@@ -58,7 +68,8 @@ public class AuthFilter extends OncePerRequestFilter {
             return;
         }
         String userId = jwtTokenProvider.getContent(token);
-        request.setAttribute("userId", userId);
+        Long appuserId = Long.valueOf(userId);
+        request.setAttribute("appuserId", appuserId);
         filterChain.doFilter(request, response);
     }
 }
