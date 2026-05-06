@@ -18,7 +18,7 @@ from app.ai.ai_config import (
 )
 from app.ai.ai_service import OpenAIService
 from app.generate.generate_dto import GenerateRequest
-from app.generate.generate_gateway import GitHubService
+from app.generate.generate_gateway import GitHubService, PrivateRepositoryUnsupportedError
 from app.generate.generate_ingest import post_generated_diagram_json
 from app.generate.generate_repository import DiagramStateRepository
 from app.graph.graph_dto import DiagramGraph
@@ -54,6 +54,9 @@ DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED_ERROR = (
 )
 FREE_GENERATION_INPUT_TOKEN_LIMIT = 100_000
 HARD_GENERATION_INPUT_TOKEN_LIMIT = 195_000
+PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
+    "Private repositories are not supported. Please use a public repository."
+)
 
 
 def _sse_message(payload: dict[str, Any]) -> str:
@@ -75,7 +78,7 @@ def _get_github_data(username: str, repo: str, github_pat: str):
         default_branch=github_data.default_branch,
         file_tree=github_data.file_tree,
         readme=github_data.readme,
-        is_private=github_data.is_private,
+        is_private=False,
         stargazer_count=github_data.stargazer_count,
     )
 
@@ -247,6 +250,16 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
             model=model,
         )
         return JSONResponse(response_payload)
+    except PrivateRepositoryUnsupportedError:
+        log_event("generate.cost.private_repo_blocked", elapsed_ms=timer.elapsed_ms())
+        return JSONResponse(
+            {
+                "ok": False,
+                "error": PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
+                "error_code": "PRIVATE_REPOSITORY_UNSUPPORTED",
+            },
+            status_code=400,
+        )
     except Exception as exc:
         log_event("generate.cost.failed", elapsed_ms=timer.elapsed_ms(), error=str(exc))
         return JSONResponse(
@@ -283,7 +296,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
         audit = _create_session_audit(session_id=str(uuid4()), model=model)
         actual_usages = []
         has_complete_measured_usage = True
-        storage_visibility = "private" if parsed.github_pat else "public"
+        storage_visibility = "public"
 
         async def persist_terminal_audit(next_audit: dict[str, Any] | None = None) -> None:
             if not diagram_state_repository.is_configured():
@@ -421,7 +434,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 parsed.repo,
                 parsed.github_pat,
             )
-            storage_visibility = "private" if getattr(github_data, "is_private", False) else "public"
+            storage_visibility = "public"
             estimate = await estimate_generation_cost(
                 model=model,
                 file_tree=github_data.file_tree,
@@ -799,6 +812,24 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             )
         except _ClientDisconnectedError:
             pass
+        except PrivateRepositoryUnsupportedError:
+            audit = _set_failure(
+                audit,
+                failure_stage=audit.get("stage", "started"),
+                validation_error=PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
+            )
+            yield send(
+                {
+                    "status": "error",
+                    "session_id": audit["sessionId"],
+                    "error": PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
+                    "error_code": "PRIVATE_REPOSITORY_UNSUPPORTED",
+                    "validation_error": PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
+                    "failure_stage": audit.get("failureStage"),
+                    "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
+                    "latest_session_audit": audit,
+                }
+            )
         except Exception as exc:
             has_complete_measured_usage = False
             error_message, error_code = _normalize_generation_error(

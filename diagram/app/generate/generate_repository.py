@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import os
 from typing import Any
@@ -63,25 +61,12 @@ class _ArtifactLocator:
     def __init__(
         self,
         *,
-        public_bucket: str | None,
-        private_bucket: str | None,
-        cache_key_secret: str | None,
+        bucket: str | None,
     ) -> None:
-        self.public_bucket = public_bucket
-        self.private_bucket = private_bucket
-        self.cache_key_secret = cache_key_secret
+        self.bucket = bucket
 
     def is_configured(self) -> bool:
-        return bool(self.public_bucket and self.private_bucket and self.cache_key_secret)
-
-    def _pat_namespace(self, github_pat: str) -> str:
-        if not self.cache_key_secret:
-            raise ValueError("Missing CACHE_KEY_SECRET.")
-        return hmac.new(
-            self.cache_key_secret.encode("utf-8"),
-            github_pat.strip().encode("utf-8"),
-            hashlib.sha256,
-        ).hexdigest()
+        return bool(self.bucket)
 
     def resolve_visibility(
         self,
@@ -89,9 +74,7 @@ class _ArtifactLocator:
         visibility: ArtifactVisibility | None,
         github_pat: str | None,
     ) -> ArtifactVisibility:
-        if visibility:
-            return visibility
-        return "private" if (github_pat or "").strip() else "public"
+        return "public"
 
     def resolve_location(
         self,
@@ -104,45 +87,37 @@ class _ArtifactLocator:
         normalized_username = _normalize_segment(username)
         normalized_repo = _normalize_segment(repo)
 
-        if visibility == "private":
-            if not github_pat:
-                raise ValueError("github_pat is required for private artifact keys.")
-            namespace = self._pat_namespace(github_pat)
-            if not self.private_bucket:
-                raise ValueError("Missing R2_PRIVATE_BUCKET.")
-            return (
-                self.private_bucket,
-                f"private/v1/{namespace}/{normalized_username}/{normalized_repo}.json",
-            )
-
-        if not self.public_bucket:
-            raise ValueError("Missing R2_PUBLIC_BUCKET.")
+        if not self.bucket:
+            raise ValueError("Missing S3_ARTIFACT_BUCKET.")
         return (
-            self.public_bucket,
+            self.bucket,
             f"public/v1/{normalized_username}/{normalized_repo}.json",
         )
 
 
-class _R2ArtifactStore:
+class _S3ArtifactStore:
     def __init__(
         self,
         *,
-        account_id: str | None,
+        bucket: str | None,
         access_key_id: str | None,
         secret_access_key: str | None,
+        region: str | None,
         locator: _ArtifactLocator,
     ) -> None:
-        self.account_id = account_id
+        self.bucket = bucket
         self.access_key_id = access_key_id
         self.secret_access_key = secret_access_key
+        self.region = region
         self.locator = locator
         self._s3_client = None
 
     def is_configured(self) -> bool:
         return bool(
-            self.account_id
+            self.bucket
             and self.access_key_id
             and self.secret_access_key
+            and self.region
             and self.locator.is_configured()
         )
 
@@ -150,13 +125,12 @@ class _R2ArtifactStore:
         if self._s3_client is not None:
             return self._s3_client
         if not self.is_configured():
-            raise ValueError("Missing R2 configuration.")
+            raise ValueError("Missing S3 configuration.")
         self._s3_client = boto3.client(
             "s3",
-            endpoint_url=f"https://{self.account_id}.r2.cloudflarestorage.com",
             aws_access_key_id=self.access_key_id,
             aws_secret_access_key=self.secret_access_key,
-            region_name="auto",
+            region_name=self.region,
         )
         return self._s3_client
 
@@ -237,10 +211,10 @@ class _R2ArtifactStore:
         last_successful_at: str,
         stargazer_count: int | None,
     ) -> None:
-        if not self.locator.public_bucket:
-            raise ValueError("Missing R2_PUBLIC_BUCKET.")
+        if not self.locator.bucket:
+            raise ValueError("Missing S3_ARTIFACT_BUCKET.")
 
-        existing_index = self.get_json_object(self.locator.public_bucket, PUBLIC_BROWSE_INDEX_KEY) or {
+        existing_index = self.get_json_object(self.locator.bucket, PUBLIC_BROWSE_INDEX_KEY) or {
             "version": 1,
             "entries": [],
         }
@@ -261,7 +235,7 @@ class _R2ArtifactStore:
         )
 
         self.put_json_object(
-            self.locator.public_bucket,
+            self.locator.bucket,
             PUBLIC_BROWSE_INDEX_KEY,
             {
                 "version": 1,
@@ -335,14 +309,13 @@ class _R2ArtifactStore:
 class DiagramStateRepository:
     def __init__(self) -> None:
         locator = _ArtifactLocator(
-            public_bucket=_read_env("R2_PUBLIC_BUCKET"),
-            private_bucket=_read_env("R2_PRIVATE_BUCKET"),
-            cache_key_secret=_read_env("CACHE_KEY_SECRET"),
+            bucket=_read_env("S3_ARTIFACT_BUCKET"),
         )
-        self.artifact_store = _R2ArtifactStore(
-            account_id=_read_env("R2_ACCOUNT_ID"),
-            access_key_id=_read_env("R2_ACCESS_KEY_ID"),
-            secret_access_key=_read_env("R2_SECRET_ACCESS_KEY"),
+        self.artifact_store = _S3ArtifactStore(
+            bucket=_read_env("S3_ARTIFACT_BUCKET"),
+            access_key_id=_read_env("AWS_ACCESS_KEY_ID"),
+            secret_access_key=_read_env("AWS_SECRET_ACCESS_KEY"),
+            region=_read_env("AWS_REGION"),
             locator=locator,
         )
         self.locator = locator
@@ -416,7 +389,7 @@ class DiagramStateRepository:
         github_pat: str | None = None,
     ) -> None:
         if not self.artifact_storage_is_configured():
-            raise ValueError("Missing R2 configuration.")
+            raise ValueError("Missing S3 configuration.")
 
         slim_audit = self._slim_audit(audit)
         self.artifact_store.save_successful_diagram_state(
@@ -471,7 +444,7 @@ class DiagramStateRepository:
         stargazer_count: int | None,
     ) -> None:
         if not self.artifact_storage_is_configured():
-            raise ValueError("Missing R2 configuration.")
+            raise ValueError("Missing S3 configuration.")
         self.artifact_store.upsert_browse_index_entry(
             username=username,
             repo=repo,

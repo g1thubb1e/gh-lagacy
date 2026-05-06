@@ -38,6 +38,10 @@ EXCLUDED_PATTERNS = [
 ]
 
 
+class PrivateRepositoryUnsupportedError(ValueError):
+    pass
+
+
 def _should_include_file(path: str) -> bool:
     lower_path = path.lower()
     return not any(pattern in lower_path for pattern in EXCLUDED_PATTERNS)
@@ -109,6 +113,8 @@ class GitHubService:
 
     def get_github_data(self, username: str, repo: str) -> GithubData:
         default_branch, is_private, stargazer_count = self.get_repo_metadata(username, repo)
+        if is_private:
+            raise PrivateRepositoryUnsupportedError("Private repositories are not supported.")
         with ThreadPoolExecutor(max_workers=2) as executor:
             file_tree_future = executor.submit(
                 self.get_github_file_paths_as_list, username, repo, default_branch

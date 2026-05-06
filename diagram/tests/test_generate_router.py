@@ -99,6 +99,26 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
     assert data["pricing_model"] == "gpt-5.4-mini"
 
 
+def test_generate_cost_rejects_private_repository(monkeypatch):
+    def private_repo(*args, **kwargs):
+        raise generate.PrivateRepositoryUnsupportedError("Private repositories are not supported.")
+
+    monkeypatch.setattr(generate, "_get_github_data", private_repo)
+
+    response = client.post(
+        "/generate/cost",
+        json={"username": "acme", "repo": "private-demo", "github_pat": "github_pat_test"},
+    )
+
+    assert response.status_code == 400
+    data = response.json()
+    assert data == {
+        "ok": False,
+        "error": "Private repositories are not supported. Please use a public repository.",
+        "error_code": "PRIVATE_REPOSITORY_UNSUPPORTED",
+    }
+
+
 def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     monkeypatch.setattr(
         generate,
@@ -273,6 +293,24 @@ def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
     assert payloads[-1]["status"] == "error"
     assert payloads[-1]["error_code"] == "API_KEY_REQUIRED"
     assert "100,000" in payloads[-1]["error"]
+
+
+def test_generate_stream_rejects_private_repository(monkeypatch):
+    def private_repo(*args, **kwargs):
+        raise generate.PrivateRepositoryUnsupportedError("Private repositories are not supported.")
+
+    monkeypatch.setattr(generate, "_get_github_data", private_repo)
+
+    response = client.post(
+        "/generate/stream",
+        json={"username": "acme", "repo": "private-demo", "github_pat": "github_pat_test"},
+    )
+
+    assert response.status_code == 200
+    payloads = parse_sse_payloads(response.text)
+    assert payloads[-1]["status"] == "error"
+    assert payloads[-1]["error_code"] == "PRIVATE_REPOSITORY_UNSUPPORTED"
+    assert payloads[-1]["error"] == "Private repositories are not supported. Please use a public repository."
 
 
 def test_generate_stream_completes_without_storage(monkeypatch):
