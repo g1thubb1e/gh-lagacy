@@ -7,7 +7,6 @@ import java.time.LocalDateTime;
 public record ProfileResponse(
         Long gitprofileId,
         Long appuserId,
-        Long githubId,
         String username,
         String name,
         String githubAvatarUrl,
@@ -26,7 +25,6 @@ public record ProfileResponse(
         return new ProfileResponse(
                 profile.getGitprofileId(),
                 profile.getAppuserId(),
-                profile.getGithubId(),
                 profile.getUsername(),
                 profile.getName(),
                 profile.getGithubAvatarUrl(),
@@ -40,6 +38,26 @@ public record ProfileResponse(
                 profile.getCreatedAt(),
                 profile.getCommitYear(),
                 profile.getGitprofileUuid()
+        );
+    }
+
+    public static ProfileResponse from(GithubUserApiResponse githubUser) {
+        return new ProfileResponse(
+                null,
+                null,
+                githubUser.login(),
+                githubUser.name(),
+                githubUser.avatarUrl(),
+                githubUser.type(),
+                githubUser.company(),
+                githubUser.blog(),
+                githubUser.location(),
+                githubUser.email(),
+                githubUser.bio(),
+                githubUser.publicRepos(),
+                githubUser.createdAt(),
+                null,
+                null
         );
     }
 }
