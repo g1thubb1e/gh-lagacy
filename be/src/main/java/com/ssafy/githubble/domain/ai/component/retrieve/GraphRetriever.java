@@ -23,11 +23,10 @@ public class GraphRetriever {
 
     public List<GraphResult> graphRetrieve(QueryIntent intent, String archId, String query) {
         return switch (intent) {
-            case STRUCTURE_TOPIC -> graphSearch(archId, query, 3, 3, 0.65);
             case GROUP_DESCRIBE  -> groupSearch(archId, query);
             case ARCH_COUNTS     -> archCounts(archId);
             case GROUP_NODE_COUNT-> groupNodeCount(archId, query);
-            case NODE_DESCRIBE   -> graphSearch(archId, query, 3, 1, 0.65);
+            case NODE_DESCRIBE   -> graphSearch(archId, query, 3, 2, 0.65);
             case EDGE_DESCRIBE   -> edgeSearch(archId, query, 3, 0.65);
             case NODE_LIST       -> nodeList(archId);
             case HUB_NODES       -> findHubNodes(archId, 3);

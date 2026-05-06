@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
+import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
 import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
@@ -12,6 +13,8 @@ import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
 import com.ssafy.githubble.domain.ai.dto.SourceRef;
 import com.ssafy.githubble.domain.ai.dto.reseponse.QueryResponse;
+import com.ssafy.githubble.domain.ai.entity.QaEvalEntity;
+import com.ssafy.githubble.domain.ai.repository.QaEvalRepository;
 import com.ssafy.githubble.neo4j.entity.Architecture;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -28,6 +32,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -35,13 +41,18 @@ import java.util.Map;
 public class QueryService {
 
     private final RuleBasedQueryClassifier classifier;
+    private final RoutingService routingService;
     private final GraphRetriever graphRetriever;
     private final VectorRetriever vectorRetriever;
     private final HybridRetriever hybridRetriever;
     private final GraphRagAssistant assistant;
     private final StreamingGraphRagAssistant streamingAssistant;
+    private final RagJudgeAssistant ragJudgeAssistant;
+    private final QaEvalRepository qaEvalRepository;
     private final ArchitectureRepository architectureRepository;
     private final ObjectMapper objectMapper;
+
+    private static final Pattern SCORE_PATTERN = Pattern.compile("\\b(10|[1-9])\\b");
 
     @Value("${graphrag.context.maxTokens:6000}")
     private int maxTokens;
@@ -49,11 +60,11 @@ public class QueryService {
     @Value("${graphrag.context.maxTokensLarge:20000}")
     private int maxTokensLarge;
 
-    private final String TEST_ANSWER = "1. **핵심 답변**  \\n이 프로젝트에서 GitHub 관련 기능은 **GitHub API로부터 저장소의 원시 데이터(메타데이터, 파일 트리, 브랜치, README 등)를 가져오는 “데이터 수집” 파트**로 구성되어 있습니다. 이를 담당하는 컴포넌트는 **GitHub Data Fetching**이며, **API 호출을 통해 GitHub API에서 필요한 정보를 조회**합니다.\\n\\n2. **관련 노드/엣지**  \\n- [N:github_fetcher] GitHub Data Fetching  \\n- [N:github_api] GitHub API  \\n- [E] github_fetcher -- API Call --> github_api  \\n- [E:ahmedkhaleel2004__gitdiagram:e999df0883d6e20e6f9103fad837a8f990cf5695] Fetch Raw Data  \\n\\n3. **주의사항**  \\n- 제공된 컨텍스트에는 **GitHub에서 가져온 데이터를 이후에 어떻게 가공/저장/프론트엔드에 전달하는지**(예: 백엔드 서비스, DB, 캐시, 인증 방식 등)에 대한 정보가 없습니다.";
+    private final String TEST_ANSWER = "### 1️⃣ 한눈에 보는 요약\n이 프로젝트는 **FastAPI 기반 백엔드가 전체 파이프라인을 오케스트레이션**하면서, GitHub에서 저장소 정보를 수집하고(`backend/app/services/github_service.py`), LLM(OpenAI)을 호출해 아키텍처 그래프/머메이드 결과를 생성한 뒤 검증까지 수행하는 구조입니다. 핵심은 `backend/app/main.py`의 **FastAPI Orchestrator**가 각 모듈을 연결해 “수집 → 프롬프트 구성 → LLM 호출 → 그래프 구성 → Mermaid 검증” 흐름을 완성한다는 점입니다.\n\n---\n\n### 2️⃣ 핵심 요소 (최대 3개)\n\n| 그룹 | 핵심 요소 | 위치 | 핵심 역할 |\n|------|---------|------|---------|\n| Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 요청 흐름을 조율하고 각 서비스(수집/프롬프트/생성/검증)를 연결하는 메인 엔트리포인트 |\n| Generation Backend Core (FastAPI) | Graph Structure Logic | `backend/app/services/graph_service.py` | LLM 출력과 원천 데이터를 바탕으로 최종 아키텍처 그래프 표현(예: JSON/Mermaid)을 구조화 |\n| Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법/형식을 검증해 최종 산출물 품질을 보장 |\n\n---\n\n### 3️⃣ 핵심 흐름 (최대 3개)\n\n| 핵심 흐름 | 설명 |\n|---------|------|\n| FastAPI Orchestrator -- Fetch Raw Data --> GitHub Data Fetching | `backend/app/main.py`가 `backend/app/services/github_service.py`를 통해 GitHub API에서 메타데이터/파일 트리/README 등을 수집 |\n| FastAPI Orchestrator -- Contextual Prompting --> Prompt Generation Logic -- Instructions & Context --> AI Service Orchestration -- LLM API Call --> AI Model Provider (OpenAI) | 수집된 정보를 바탕으로 `backend/app/prompts.py`에서 프롬프트를 구성하고, `backend/app/services/openai_service.py`가 OpenAI 호출을 수행 |\n| AI Model Provider (OpenAI) -- Raw Output Data --> Graph Structure Logic -- Code Validation --> Mermaid Validation Utility -- Validated Code --> FastAPI Orchestrator | LLM 결과를 `backend/app/services/graph_service.py`가 그래프 형태로 정리한 뒤 `backend/scripts/validate_mermaid.mjs`로 Mermaid를 검증하고, 검증된 결과를 오케스트레이터로 반환 |\n\n";
 
     public QueryResponse answer(String question, String archId, boolean testMode) {
         String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = classifier.classify(question);
+        QueryIntent intent = routingService.classify(question);
         log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
@@ -65,8 +76,37 @@ public class QueryService {
                 intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
 
         String answer = TEST_ANSWER;
-        if(!testMode)
+        if (!testMode) {
             answer = assistant.ask(wrappedContext, question);
+        }
+
+        return QueryResponse.builder()
+                .answer(answer)
+                .intent(intent)
+                .sources(ctx.sources())
+                .truncated(truncated)
+                .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
+                .build();
+    }
+
+    public QueryIntent route(String question) {
+        return routingService.classify(question);
+    }
+
+    public QueryResponse answerVector(String question, String archId) {
+        String resolvedArchId = resolveArchId(archId);
+
+        QueryIntent intent = QueryIntent.FALLBACK;
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+
+        int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
+        String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
+        boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+
+        String answer = assistant.ask(wrappedContext, question);
 
         return QueryResponse.builder()
                 .answer(answer)
@@ -95,7 +135,7 @@ public class QueryService {
 
     public Flux<ServerSentEvent<String>> answerFlux(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = classifier.classify(question);
+        QueryIntent intent = routingService.classify(question);
         log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
@@ -189,7 +229,7 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case NODE_DESCRIBE, EDGE_DESCRIBE, STRUCTURE_TOPIC, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
+            case NODE_DESCRIBE, EDGE_DESCRIBE, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
                 List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
                 yield buildFromGraphHits(hits);
             }
@@ -361,4 +401,51 @@ public class QueryService {
     }
 
     private record ContextResult(String rawContext, List<SourceRef> sources) {}
+
+    // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
+
+    @Transactional
+    public void evalAndSave(String question, String archId) {
+        try {
+            String resolvedArchId = resolveArchId(archId);
+
+            QueryIntent graphIntent = routingService.classify(question);
+            String graphContext = buildContext(graphIntent, resolvedArchId, question).rawContext();
+            String vectorContext = buildContext(QueryIntent.FALLBACK, resolvedArchId, question).rawContext();
+
+            String rawGraph = ragJudgeAssistant.judge(question, graphContext);
+            String rawVector = ragJudgeAssistant.judge(question, vectorContext);
+
+            Integer graphScore = parseScore(rawGraph);
+            Integer vectorScore = parseScore(rawVector);
+            if (graphScore < 1) {
+                log.warn("graph RAG judge 점수 파싱 실패 - raw='{}'", rawGraph);
+                graphScore = null;
+            }
+            if (vectorScore < 1) {
+                log.warn("vector RAG judge 점수 파싱 실패 - raw='{}'", rawVector);
+                vectorScore = null;
+            }
+            qaEvalRepository.save(
+                    QaEvalEntity.builder()
+                            .archId(resolvedArchId)
+                            .question(question)
+                            .graphScore(graphScore)
+                            .vectorScore(vectorScore)
+                            .build()
+            );
+            log.info("QA eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
+        } catch (Exception e) {
+            log.warn("QA eval 저장 실패: {}", e.getMessage());
+        }
+    }
+
+    private int parseScore(String raw) {
+        if (raw == null || raw.isBlank()) return -1;
+        Matcher matcher = SCORE_PATTERN.matcher(raw.strip());
+        if (matcher.find()) {
+            return Integer.parseInt(matcher.group());
+        }
+        return -1;
+    }
 }

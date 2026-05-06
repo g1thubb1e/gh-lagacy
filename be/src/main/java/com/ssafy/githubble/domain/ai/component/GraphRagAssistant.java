@@ -7,5 +7,6 @@ import dev.langchain4j.service.V;
 public interface GraphRagAssistant {
 
     @SystemMessage(fromResource = "prompts/graphrag-system.txt")
-    String ask(@V("context") String context, @UserMessage String question);
+    @UserMessage(fromResource = "prompts/graphrag-user.txt")
+    String ask(@V("context") String context, @V("question") String question);
 }
