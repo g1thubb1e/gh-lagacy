@@ -19,6 +19,7 @@ load_dotenv()
 class OpenAIService:
     def __init__(self):
         self.default_openai_api_key = os.getenv("OPENAI_API_KEY")
+        self.openai_base_url = (os.getenv("OPENAI_BASE_URL") or "").strip() or None
 
     def _resolve_api_key(
         self,
@@ -67,13 +68,14 @@ class OpenAIService:
         reason = getattr(incomplete_details, "reason", None)
         return has_visible_output and reason == "max_output_tokens"
 
-    @staticmethod
-    def _create_client(api_key: str) -> AsyncOpenAI:
+    def _create_client(self, api_key: str) -> AsyncOpenAI:
         client_kwargs: dict = {
             "api_key": api_key,
             "max_retries": 0,
             "timeout": 600,
         }
+        if self.openai_base_url:
+            client_kwargs["base_url"] = self.openai_base_url
         return AsyncOpenAI(**client_kwargs)
 
     async def stream_completion(
