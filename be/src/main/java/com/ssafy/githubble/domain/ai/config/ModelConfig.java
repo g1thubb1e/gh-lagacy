@@ -75,6 +75,24 @@ public class ModelConfig {
     }
 
     @Bean
+    public ChatModel judgeChatModel(
+            @Value("${langchain4j.open-ai.chat-model.base-url}") String baseUrl,
+            @Value("${langchain4j.open-ai.chat-model.api-key}") String apiKey,
+            @Value("${langchain4j.open-ai.chat-model.model-name}") String modelName,
+            @Value("${langchain4j.open-ai.chat-model.timeout-seconds:300}") int timeoutSeconds) {
+        return OpenAiChatModel.builder()
+                .baseUrl(baseUrl)
+                .apiKey(apiKey)
+                .modelName(modelName)
+                .temperature(0.0)
+                .maxCompletionTokens(16)
+                .timeout(Duration.ofSeconds(timeoutSeconds))
+                .logRequests(false)
+                .logResponses(false)
+                .build();
+    }
+
+    @Bean
     public EmbeddingModel embeddingModel(
             @Value("${langchain4j.open-ai.embedding-model.base-url}") String baseUrl,
             @Value("${langchain4j.open-ai.embedding-model.api-key}") String apiKey,

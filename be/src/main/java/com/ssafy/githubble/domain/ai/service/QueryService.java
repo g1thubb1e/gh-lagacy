@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
+import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
 import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
@@ -12,6 +13,8 @@ import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
 import com.ssafy.githubble.domain.ai.dto.SourceRef;
 import com.ssafy.githubble.domain.ai.dto.reseponse.QueryResponse;
+import com.ssafy.githubble.domain.ai.entity.QaEvalEntity;
+import com.ssafy.githubble.domain.ai.repository.QaEvalRepository;
 import com.ssafy.githubble.neo4j.entity.Architecture;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
@@ -28,6 +32,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
@@ -41,8 +47,12 @@ public class QueryService {
     private final HybridRetriever hybridRetriever;
     private final GraphRagAssistant assistant;
     private final StreamingGraphRagAssistant streamingAssistant;
+    private final RagJudgeAssistant ragJudgeAssistant;
+    private final QaEvalRepository qaEvalRepository;
     private final ArchitectureRepository architectureRepository;
     private final ObjectMapper objectMapper;
+
+    private static final Pattern SCORE_PATTERN = Pattern.compile("\\b(10|[1-9])\\b");
 
     @Value("${graphrag.context.maxTokens:6000}")
     private int maxTokens;
@@ -66,8 +76,9 @@ public class QueryService {
                 intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
 
         String answer = TEST_ANSWER;
-        if(!testMode)
+        if (!testMode) {
             answer = assistant.ask(wrappedContext, question);
+        }
 
         return QueryResponse.builder()
                 .answer(answer)
@@ -82,12 +93,10 @@ public class QueryService {
         return routingService.classify(question);
     }
 
-    public QueryResponse answerQa(String question, String archId, String type) {
+    public QueryResponse answerVector(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
 
-        QueryIntent intent = QueryIntent.NODE_DESCRIBE;
-        if("Vector".equals(type))
-            intent = QueryIntent.FALLBACK;
+        QueryIntent intent = QueryIntent.FALLBACK;
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
@@ -392,4 +401,51 @@ public class QueryService {
     }
 
     private record ContextResult(String rawContext, List<SourceRef> sources) {}
+
+    // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
+
+    @Transactional
+    public void evalAndSave(String question, String archId) {
+        try {
+            String resolvedArchId = resolveArchId(archId);
+
+            QueryIntent graphIntent = routingService.classify(question);
+            String graphContext = buildContext(graphIntent, resolvedArchId, question).rawContext();
+            String vectorContext = buildContext(QueryIntent.FALLBACK, resolvedArchId, question).rawContext();
+
+            String rawGraph = ragJudgeAssistant.judge(question, graphContext);
+            String rawVector = ragJudgeAssistant.judge(question, vectorContext);
+
+            Integer graphScore = parseScore(rawGraph);
+            Integer vectorScore = parseScore(rawVector);
+            if (graphScore < 1) {
+                log.warn("graph RAG judge 점수 파싱 실패 - raw='{}'", rawGraph);
+                graphScore = null;
+            }
+            if (vectorScore < 1) {
+                log.warn("vector RAG judge 점수 파싱 실패 - raw='{}'", rawVector);
+                vectorScore = null;
+            }
+            qaEvalRepository.save(
+                    QaEvalEntity.builder()
+                            .archId(resolvedArchId)
+                            .question(question)
+                            .graphScore(graphScore)
+                            .vectorScore(vectorScore)
+                            .build()
+            );
+            log.info("QA eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
+        } catch (Exception e) {
+            log.warn("QA eval 저장 실패: {}", e.getMessage());
+        }
+    }
+
+    private int parseScore(String raw) {
+        if (raw == null || raw.isBlank()) return -1;
+        Matcher matcher = SCORE_PATTERN.matcher(raw.strip());
+        if (matcher.find()) {
+            return Integer.parseInt(matcher.group());
+        }
+        return -1;
+    }
 }

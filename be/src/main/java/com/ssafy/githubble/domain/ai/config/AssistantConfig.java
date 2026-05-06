@@ -1,6 +1,7 @@
 package com.ssafy.githubble.domain.ai.config;
 
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
+import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
 import com.ssafy.githubble.domain.ai.component.RoutingAssistant;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import dev.langchain4j.model.chat.ChatModel;
@@ -29,6 +30,13 @@ public class AssistantConfig {
     public StreamingGraphRagAssistant streamingGraphRagAssistant() {
         return AiServices.builder(StreamingGraphRagAssistant.class)
                 .streamingChatModel(streamingChatModel)
+                .build();
+    }
+
+    @Bean
+    public RagJudgeAssistant ragJudgeAssistant(@Qualifier("judgeChatModel") ChatModel judgeChatModel) {
+        return AiServices.builder(RagJudgeAssistant.class)
+                .chatModel(judgeChatModel)
                 .build();
     }
 

@@ -14,7 +14,7 @@ import java.io.IOException;
 import java.util.Map;
 
 @RestController
-@RequestMapping("v1")
+@RequestMapping("v1/ingest")
 @RequiredArgsConstructor
 public class IngestionController {
 
@@ -22,13 +22,13 @@ public class IngestionController {
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper;
 
-    @PostMapping("/ingest")
+    @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
         return ingestionService.ingest(request);
     }
 
-    @PostMapping("/ingest/test")
+    @PostMapping("/test")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest() throws IOException {
         // 1. 프로젝트 루트의 test-data 폴더 내 파일을 Resource로 읽어옴
