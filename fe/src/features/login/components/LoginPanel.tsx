@@ -8,10 +8,9 @@ interface LoginPanelProps {
   viewPromptRef: RefObject<HTMLDivElement | null>;
   viewLoadingRef: RefObject<HTMLDivElement | null>;
   btnRef: RefObject<HTMLButtonElement | null>;
-  onAuth: () => void;
 }
 
-export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef, onAuth }: LoginPanelProps) {
+export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef }: LoginPanelProps) {
   const { loginWithGitHub } = useLogin();
 
   return (

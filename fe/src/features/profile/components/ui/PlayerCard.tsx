@@ -1,5 +1,6 @@
 import './PlayerCard.css';
 import type { UserProfile } from '../../types/profileMockData';
+import { LogoutButton } from './LogoutButton';
 
 interface PlayerCardProps {
   user: UserProfile;
@@ -18,6 +19,11 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
         boxShadow: '0 0 0 2px #0a0e1f, 0 0 0 4px #00d4ff, 0 0 0 6px #0a0e1f, 0 0 24px rgba(0, 212, 255, 0.3)',
       }}
     >
+      {/* 우상단 로그아웃 버튼 */}
+      <div className="absolute top-2.5 right-2.5 z-20">
+        <LogoutButton />
+      </div>
+
       {/* 상단 광택 라인 */}
       <div
         className="absolute inset-x-0 top-0 h-[3px]"
@@ -58,16 +64,9 @@ export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
               {user.login}
             </span>
             <span className="font-pixel text-[11px] text-cyan-neon/40">·</span>
-            <span className="font-pixel font-bold text-[12px] text-cyan-neon leading-none">{user.activeSince}</span>
-            {/* 상태 도트 */}
-            <div
-              className="ml-auto w-[7px] h-[7px] rounded-full"
-              style={{
-                background: isMoving ? '#ffd700' : '#00ff9d',
-                boxShadow: isMoving ? '0 0 5px #ffd700' : '0 0 5px #00ff9d',
-                animation: isMoving ? 'pulse-soft 1s infinite' : 'none',
-              }}
-            />
+            <span className="font-pixel font-bold text-[11px] text-cyan-neon leading-none">
+              since {user.activeSince}
+            </span>
           </div>
 
           {/* 역할 라벨 */}
