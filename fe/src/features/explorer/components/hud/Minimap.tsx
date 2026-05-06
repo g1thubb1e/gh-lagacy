@@ -1,18 +1,52 @@
+import { useState, useEffect } from 'react';
 import type { RepoData } from '../../../../types/github';
 
-export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, hue = 220 }: { 
-  repos: RepoData[], 
-  activeIdx: number, 
-  onWarp: (i: number) => void, 
+export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, hue = 220 }: {
+  repos: RepoData[],
+  activeIdx: number,
+  onWarp: (i: number) => void,
   onSelectPart?: (p: any) => void,
-  selectedPart?: string | null, 
-  hue?: number 
+  selectedPart?: string | null,
+  hue?: number
 }) {
   const activeRepo = repos[activeIdx];
+  const [radarAngle, setRadarAngle] = useState(0);
+
+  // Sync radar angle for both the sweep animation and the dot highlights
+  useEffect(() => {
+    let frameId: number;
+    const duration = 8000; // 8 seconds for a full rotation
+    const startTime = performance.now();
+
+    const update = (now: number) => {
+      const elapsed = now - startTime;
+      setRadarAngle((elapsed % duration) / duration * 360);
+      frameId = requestAnimationFrame(update);
+    };
+
+    frameId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(frameId);
+  }, []);
 
   // Proportional dot counts for radar based on real data
   const prDots = Math.min(Math.max(Math.ceil((activeRepo?.prs_count || 0) / 20), 3), 12);
   const issueDots = Math.min(Math.max(Math.ceil((activeRepo?.open_issues_count || 0) / 20), 4), 16);
+
+  // Helper to check if a dot at a specific angle (in degrees) is within the 45-degree radar sweep
+  const isTargeted = (dotAngle: number) => {
+    // The sweep sector in the SVG is defined from -90 to -45 degrees relative to its rotation
+    // So in absolute terms: (radarAngle - 90) to (radarAngle - 45)
+    const start = (radarAngle + 270) % 360;
+    const end = (radarAngle + 315) % 360;
+
+    // Normalize dotAngle to [0, 360)
+    const normalizedDot = (dotAngle + 360) % 360;
+
+    if (start < end) {
+      return normalizedDot >= start && normalizedDot <= end;
+    }
+    return normalizedDot >= start || normalizedDot <= end;
+  };
 
   return (
     <div className="fixed top-[92px] right-6 z-10 w-[240px] flex flex-col pointer-events-none">
@@ -43,8 +77,11 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
             <circle cx="50" cy="50" r="36" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.1)`} strokeWidth="0.5" strokeDasharray="2 3" />
             <circle cx="50" cy="50" r="46" fill="none" stroke={`oklch(0.78 0.14 ${hue} / 0.05)`} strokeWidth="0.5" />
 
-            {/* Sweep (Slowed down from 4s to 8s and reduced opacity) */}
-            <g className="origin-center animate-[ring-spin_8s_linear_infinite] opacity-60">
+            {/* Sweep - Controlled by React State for synchronization */}
+            <g
+              style={{ transform: `rotate(${radarAngle}deg)`, transformOrigin: '50px 50px' }}
+              className="opacity-60"
+            >
               <line x1="50" y1="50" x2="50" y2="4" stroke={`oklch(0.78 0.14 ${hue} / 0.3)`} strokeWidth="0.8" />
               <path d="M 50 50 L 50 4 A 46 46 0 0 1 82 17 Z" fill={`oklch(0.78 0.14 ${hue} / 0.06)`} />
             </g>
@@ -56,7 +93,7 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
               fill={selectedPart === 'planet' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.6)`}
               className={`cursor-pointer transition-all hover:r-[7px] ${selectedPart === 'planet' ? 'animate-pulse' : ''}`}
               style={{ filter: `drop-shadow(0 0 4px oklch(0.78 0.14 ${hue} / 0.5))` }}
-              onClick={() => onWarp(activeIdx)} // Warp to current repo (re-focus)
+              onClick={() => onWarp(activeIdx)}
               onDoubleClick={() => onSelectPart?.('planet')}
             />
 
@@ -70,33 +107,51 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
               onClick={() => onSelectPart?.('commits')}
             />
 
-            {/* PRs (Asteroids) - Reflecting actual count */}
+            {/* PRs (Asteroids) */}
             {Array.from({ length: prDots }).map((_, i) => {
-              const a = (i * (360 / prDots) * Math.PI) / 180;
+              const deg = i * (360 / prDots);
+              const rad = (deg * Math.PI) / 180;
+              const highlighted = isTargeted(deg);
+
               return (
-                <circle 
-                  key={i} 
-                  cx={50 + 24 * Math.cos(a)} 
-                  cy={50 + 24 * Math.sin(a)} 
-                  r="1.8" 
-                  fill={selectedPart === 'prs' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.4)`} 
-                  className="cursor-pointer hover:fill-white transition-colors"
+                <circle
+                  key={i}
+                  cx={50 + 24 * Math.cos(rad)}
+                  cy={50 + 24 * Math.sin(rad)}
+                  r={highlighted ? "2.0" : "1.8"}
+                  fill={selectedPart === 'prs' || highlighted
+                    ? `oklch(0.78 0.14 ${hue} / 0.7)`
+                    : `oklch(0.78 0.14 ${hue} / 0.4)`
+                  }
+                  className="cursor-pointer hover:fill-white transition-all duration-300 ease-out"
+                  style={{
+                    filter: highlighted ? `drop-shadow(0 0 3px oklch(0.85 0.18 ${hue} / 0.8))` : 'none'
+                  }}
                   onClick={() => onSelectPart?.('prs')}
                 />
               );
             })}
 
-            {/* Issues (Distant Asteroids) - Reflecting actual count */}
+            {/* Issues (Distant Asteroids) */}
             {Array.from({ length: issueDots }).map((_, i) => {
-              const a = (i * (360 / issueDots) * Math.PI) / 180;
+              const deg = i * (360 / issueDots);
+              const rad = (deg * Math.PI) / 180;
+              const highlighted = isTargeted(deg);
+
               return (
-                <circle 
-                  key={i} 
-                  cx={50 + 36 * Math.cos(a)} 
-                  cy={50 + 36 * Math.sin(a)} 
-                  r="1.5" 
-                  fill={selectedPart === 'issues' ? `oklch(0.78 0.14 ${hue})` : `oklch(0.78 0.14 ${hue} / 0.3)`} 
-                  className="cursor-pointer hover:fill-white transition-colors"
+                <circle
+                  key={i}
+                  cx={50 + 36 * Math.cos(rad)}
+                  cy={50 + 36 * Math.sin(rad)}
+                  r={highlighted ? "1.6" : "1.5"}
+                  fill={selectedPart === 'issues' || highlighted
+                    ? `oklch(0.78 0.14 ${hue} / 0.6)`
+                    : `oklch(0.78 0.14 ${hue} / 0.3)`
+                  }
+                  className="cursor-pointer hover:fill-white transition-all duration-300 ease-out"
+                  style={{
+                    filter: highlighted ? `drop-shadow(0 0 3px oklch(0.85 0.18 ${hue} / 0.8))` : 'none'
+                  }}
                   onClick={() => onSelectPart?.('issues')}
                 />
               );
@@ -118,3 +173,4 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
     </div>
   );
 }
+
