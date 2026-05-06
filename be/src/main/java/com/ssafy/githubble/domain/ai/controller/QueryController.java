@@ -32,6 +32,7 @@ public class QueryController {
                 queryService.evalAndSave(request.getQuestion(), request.getArchId()));
 
         return new QaResponse(answerA, answerB, route);
+        //return new QaResponse(null, null, route);
     }
 
     @PostMapping("/chat/http")
