@@ -328,9 +328,10 @@
                     <option value="이서영">이서영</option>
                     <option value="기타">기타</option>
                 </select>
-                <input type="text" id="custom-name-input" class="custom-name-input hidden" placeholder="이름 입력">
+                <!-- 엔터 키 입력을 위한 이벤트 핸들러 추가 -->
+                <input type="text" id="custom-name-input" class="custom-name-input hidden" placeholder="이름 입력" onkeydown="if(event.key === 'Enter') handleAsk()">
 
-                <input type="text" id="question-input" placeholder="질문을 입력하세요..." value="이 프로젝트의 주요 컴포넌트를 설명해주세요">
+                <input type="text" id="question-input" placeholder="질문을 입력하세요..." value="이 프로젝트의 주요 컴포넌트를 설명해주세요" onkeydown="if(event.key === 'Enter') handleAsk()">
                 <button class="btn btn-primary" onclick="handleAsk()">질문하기</button>
             </div>
             <div id="q-display" class="q-display-chip">
@@ -428,6 +429,7 @@
 
 <script>
     const ARCH_ID = 'ahmedkhaleel2004__gitdiagram';
+    // localhost 대신 요청하신 IP 주소로 수정되었습니다.
     const BASE_URL = 'http://70.12.246.38:8080/api';
 
     let state = {
