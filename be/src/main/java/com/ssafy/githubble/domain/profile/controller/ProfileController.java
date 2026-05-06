@@ -26,7 +26,20 @@ public class ProfileController {
     private final ProfileService profileService;
 
     @Operation(
-            summary = "GitHub 프로필 조회",
+            summary = "GitHub 나의 프로필 조회",
+            description = "username에 해당하는 GitHub 사용자 프로필을 GitHub API에서 조회하고, 프로필 정보를 저장 또는 갱신한 뒤 반환합니다."
+    )
+    @GetMapping("/me")
+    public ResponseEntity<ApiResult<ProfileResponse>> getMyProfile(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        ProfileResponse response = profileService.getMyProfile(appuserId);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "GitHub 사용자 프로필 조회",
             description = "username에 해당하는 GitHub 사용자 프로필을 GitHub API에서 조회하고, 프로필 정보를 저장 또는 갱신한 뒤 반환합니다."
     )
     @GetMapping("/{username}")
