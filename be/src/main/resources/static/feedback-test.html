@@ -328,7 +328,6 @@
                     <option value="이서영">이서영</option>
                     <option value="기타">기타</option>
                 </select>
-                <!-- 엔터 키 입력을 위한 이벤트 핸들러 추가 -->
                 <input type="text" id="custom-name-input" class="custom-name-input hidden" placeholder="이름 입력" onkeydown="if(event.key === 'Enter') handleAsk()">
 
                 <input type="text" id="question-input" placeholder="질문을 입력하세요..." value="이 프로젝트의 주요 컴포넌트를 설명해주세요" onkeydown="if(event.key === 'Enter') handleAsk()">
@@ -355,7 +354,6 @@
         <p style="font-size: 0.9rem; color: var(--text-muted);">AI가 답변을 구성하고 있습니다...</p>
     </div>
 
-    <!-- Step 2: 비교 -->
     <div id="compare-area" class="card hidden">
         <div class="compare-header">
             <div>
@@ -387,7 +385,6 @@
         </div>
     </div>
 
-    <!-- Step 3: 상세 평가 (A와 B 순차 진행) -->
     <div id="rating-area" class="card hidden">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
             <h2 id="eval-title">시스템 답변 평가 (1/2)</h2>
@@ -429,7 +426,6 @@
 
 <script>
     const ARCH_ID = 'ahmedkhaleel2004__gitdiagram';
-    // localhost 대신 요청하신 IP 주소로 수정되었습니다.
     const BASE_URL = 'http://70.12.246.38:8080/api';
 
     let state = {
@@ -526,7 +522,7 @@
       const startTime = performance.now();
 
       try {
-        const res = await fetch(`${BASE_URL}/v1/query/qa-answer`, {
+        const res = await fetch(`${BASE_URL}/v1/agent/qa-answer`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -608,6 +604,8 @@
       const target = state.currentEvaluating;
       const isA = target === 'A';
       const answerText = isA ? state.answerA?.answer : state.answerB?.answer;
+      // 요청하신 대로 A는 graph, B는 vector 타입을 추가합니다.
+      const feedbackType = isA ? "graph" : "vector";
 
       try {
         await fetch(`${BASE_URL}/v1/feedback/rate`, {
@@ -620,7 +618,8 @@
             answer: answerText,
             comment: document.getElementById('comment-input').value,
             questioner: state.questioner,
-            responseTime: state.responseTime
+            responseTime: state.responseTime,
+            type: feedbackType // 추가된 필드
           })
         });
 

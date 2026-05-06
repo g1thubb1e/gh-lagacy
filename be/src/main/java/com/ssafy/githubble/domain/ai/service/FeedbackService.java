@@ -33,7 +33,8 @@ public class FeedbackService {
 
     @Transactional
     public void saveRatingFeedback(String question, String archId, Integer score,
-                                   String answer, String comment, String questioner, Double responseTime) {
+                                   String answer, String comment, String type,
+                                   String questioner, Double responseTime) {
         ratingFeedbackRepository.save(
                 RatingFeedbackEntity.builder()
                         .question(question)
@@ -41,6 +42,7 @@ public class FeedbackService {
                         .score(score)
                         .answer(answer)
                         .comment(comment)
+                        .type(type)
                         .questioner(questioner)
                         .responseTime(responseTime)
                         .build()

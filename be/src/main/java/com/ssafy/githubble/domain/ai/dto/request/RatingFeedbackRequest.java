@@ -28,6 +28,9 @@ public class RatingFeedbackRequest {
     private String comment;
 
     @NotBlank
+    private String type;
+
+    @NotBlank
     private String questioner;
 
     private Double responseTime;

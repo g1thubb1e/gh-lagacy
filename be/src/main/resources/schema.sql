@@ -60,11 +60,14 @@ CREATE TABLE IF NOT EXISTS query_compare_feedback (
 
 -- 단일 응답 평가 피드백: 10점 만점 점수 + 자연어 코멘트
 CREATE TABLE IF NOT EXISTS query_rating_feedback (
-    id         uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
-    question   text         NOT NULL,
-    arch_id    varchar(255) NOT NULL,
-    score      smallint     NOT NULL CHECK (score BETWEEN 1 AND 10),
-    answer     text         NOT NULL,
-    comment    text,
-    created_at timestamptz  NOT NULL DEFAULT now()
+    id           uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
+    question     text         NOT NULL,
+    arch_id      varchar(255) NOT NULL,
+    score        smallint     NOT NULL CHECK (score BETWEEN 1 AND 10),
+    answer       text         NOT NULL,
+    comment      text,
+    type         varchar(32)  NOT NULL,
+    questioner   varchar(255) NOT NULL,
+    response_time double precision,
+    created_at   timestamptz  NOT NULL DEFAULT now()
 );

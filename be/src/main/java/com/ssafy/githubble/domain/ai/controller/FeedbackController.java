@@ -40,6 +40,7 @@ public class FeedbackController {
                 request.getScore(),
                 request.getAnswer(),
                 request.getComment(),
+                request.getType(),
                 request.getQuestioner(),
                 request.getResponseTime()
         );
