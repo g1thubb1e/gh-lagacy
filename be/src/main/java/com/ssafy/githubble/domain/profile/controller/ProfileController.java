@@ -4,6 +4,10 @@ import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -15,13 +19,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("v1/profiles")
 @RequiredArgsConstructor
+@Tag(name = "Profile", description = "GitHub 사용자 프로필 조회 API")
+@SecurityRequirement(name = "cookieAuth")
 public class ProfileController {
 
     private final ProfileService profileService;
 
+    @Operation(
+            summary = "GitHub 프로필 조회",
+            description = "username에 해당하는 GitHub 사용자 프로필을 GitHub API에서 조회하고, 프로필 정보를 저장 또는 갱신한 뒤 반환합니다."
+    )
     @GetMapping("/{username}")
     public ResponseEntity<ApiResult<ProfileResponse>> getProfile(
             HttpServletRequest request,
+            @Parameter(description = "조회할 GitHub 사용자명", example = "octocat")
             @PathVariable String username
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
@@ -29,9 +40,3 @@ public class ProfileController {
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }
-
-/**
- * 회원가입 후 랜딩 페이지 들어가면
- * 기술 스택 설정하는 Sth
- * 이후에 깃허브 내 랜딩 페이지 뜨기
- */
