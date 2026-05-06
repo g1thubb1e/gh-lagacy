@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect, useMemo, useLayoutEffect } from 'react';
+import { useRef, useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -8,91 +8,136 @@ import { R3F_FONTS } from '../../../../constants/font';
 interface StarLabelProps {
   starPosition: [number, number, number];
   repoName?: string;
-  active: boolean;
+  active: boolean; // ✅ 추가
 }
 
 const LABEL_PREFIX = 'STAR NAME:';
 const LINE_LENGTH = 3;
 const LINE_DRAW_SPEED = 4;
-const TYPING_INTERVAL_MS = 40;
+const TYPING_SPEED = 60; // 빠르게
+
+const PREFIX_CHAR_WIDTH = 0.072;
+const NAME_CHAR_WIDTH = 0.13;
 
 export default function StarLabel({ starPosition, repoName, active }: StarLabelProps) {
   const lineRef = useRef<Line2>(null);
   const dotRef = useRef<THREE.Mesh>(null);
-  const lineDoneRef = useRef(false);
+  const prefixTextRef = useRef<any>(null);
+  const nameTextRef = useRef<any>(null);
 
-  const [showElements, setShowElements] = useState(false);
-  const [charIndex, setCharIndex] = useState(0);
+  const lineDoneRef = useRef(false);
+  const showStartedAtRef = useRef<number | null>(null);
+  const showElementsRef = useRef(false);
+  const dotShownRef = useRef(false);
+  const prevActiveRef = useRef(false);
 
   const { p1, p2, p3 } = useMemo(() => {
     const _p1: [number, number, number] = [...starPosition];
-    const _p2: [number, number, number] = [starPosition[0] + 0.1, starPosition[1] + 1.1, starPosition[2] - 0.5];
-    const _p3: [number, number, number] = [_p2[0], _p2[1], _p2[2] - 0.7];
+    const _p2: [number, number, number] = [starPosition[0] + 0.1, starPosition[1] + 0.9, starPosition[2] - 0.4];
+    const _p3: [number, number, number] = [_p2[0], _p2[1], _p2[2] - 0.4];
     return { p1: _p1, p2: _p2, p3: _p3 };
   }, [starPosition]);
 
   const fullName = repoName || 'ANALYZING';
-  const totalChars = LABEL_PREFIX.length + fullName.length;
 
-  useLayoutEffect(() => {
-    if (!active) return;
+  // 초기 1회 세팅
+  useEffect(() => {
     if (lineRef.current) {
       (lineRef.current.material as LineMaterial).dashOffset = LINE_LENGTH;
     }
-    if (dotRef.current) {
-      dotRef.current.scale.set(0, 0, 0);
+    if (prefixTextRef.current) {
+      prefixTextRef.current.clipRect = [0, -1, 0, 1];
+      prefixTextRef.current.visible = false;
+      prefixTextRef.current.sync?.();
     }
-    lineDoneRef.current = false;
-    setShowElements(false);
-    setCharIndex(0);
-  }, [active]);
-
-  useLayoutEffect(() => {
-    if (lineRef.current) {
-      (lineRef.current.material as LineMaterial).dashOffset = LINE_LENGTH;
+    if (nameTextRef.current) {
+      nameTextRef.current.clipRect = [0, -1, 0, 1];
+      nameTextRef.current.visible = false;
+      nameTextRef.current.sync?.();
     }
   }, []);
 
-  useFrame((_, delta) => {
+  // active 변화 감지 → 리셋
+  useFrame((state, delta) => {
+    // active 변경 감지
+    if (active !== prevActiveRef.current) {
+      prevActiveRef.current = active;
+
+      if (active) {
+        // 진입: 모든 상태 초기화 (애니메이션 처음부터)
+        lineDoneRef.current = false;
+        showStartedAtRef.current = null;
+        showElementsRef.current = false;
+        dotShownRef.current = false;
+
+        if (lineRef.current) {
+          (lineRef.current.material as LineMaterial).dashOffset = LINE_LENGTH;
+        }
+        if (dotRef.current) {
+          dotRef.current.scale.set(0, 0, 0);
+        }
+        if (prefixTextRef.current) {
+          prefixTextRef.current.clipRect = [0, -1, 0, 1];
+          prefixTextRef.current.visible = false;
+          prefixTextRef.current.sync?.();
+        }
+        if (nameTextRef.current) {
+          nameTextRef.current.clipRect = [0, -1, 0, 1];
+          nameTextRef.current.visible = false;
+          nameTextRef.current.sync?.();
+        }
+      }
+      // 이탈 시엔 부모 group의 visible=false로 어차피 안 보이므로 추가 처리 불필요
+    }
+
+    // active=false면 애니메이션 진행 안 함
     if (!active) return;
+
     const line = lineRef.current;
-    if (!line || lineDoneRef.current) return;
+    if (!line) return;
 
     const mat = line.material as LineMaterial;
 
-    mat.dashOffset = Math.max(0, mat.dashOffset - delta * LINE_DRAW_SPEED);
+    // 선 그리기
+    if (!lineDoneRef.current) {
+      mat.dashOffset = Math.max(0, mat.dashOffset - delta * LINE_DRAW_SPEED);
 
-    if (mat.dashOffset <= 1.0 && !showElements) {
-      setShowElements(true);
+      if (mat.dashOffset <= 1.0 && !showElementsRef.current) {
+        showElementsRef.current = true;
+        showStartedAtRef.current = state.clock.elapsedTime;
+
+        if (prefixTextRef.current) prefixTextRef.current.visible = true;
+        if (nameTextRef.current) nameTextRef.current.visible = true;
+      }
+
+      if (showElementsRef.current && !dotShownRef.current && dotRef.current) {
+        dotRef.current.scale.set(1, 1, 1);
+        dotShownRef.current = true;
+      }
+
+      if (mat.dashOffset === 0) {
+        lineDoneRef.current = true;
+      }
     }
 
-    if (mat.dashOffset === 0) {
-      lineDoneRef.current = true;
+    // 타이핑
+    if (showElementsRef.current && showStartedAtRef.current !== null) {
+      const elapsed = state.clock.elapsedTime - showStartedAtRef.current;
+      const charsTotal = elapsed * TYPING_SPEED;
+
+      const prefixChars = Math.min(LABEL_PREFIX.length, charsTotal);
+      if (prefixTextRef.current) {
+        prefixTextRef.current.clipRect = [0, -1, prefixChars * PREFIX_CHAR_WIDTH, 1];
+        prefixTextRef.current.sync?.();
+      }
+
+      const nameChars = Math.min(fullName.length, Math.max(0, charsTotal - LABEL_PREFIX.length));
+      if (nameTextRef.current) {
+        nameTextRef.current.clipRect = [0, -1, nameChars * NAME_CHAR_WIDTH, 1];
+        nameTextRef.current.sync?.();
+      }
     }
   });
-
-  useFrame(() => {
-    if (active && showElements && dotRef.current) {
-      dotRef.current.scale.set(1, 1, 1);
-    }
-  });
-
-  useEffect(() => {
-    if (!active || !showElements) return;
-    const interval = setInterval(() => {
-      setCharIndex((prev) => {
-        if (prev >= totalChars) {
-          clearInterval(interval);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, TYPING_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [active, showElements, totalChars]);
-
-  const displayedLabel = LABEL_PREFIX.slice(0, charIndex);
-  const displayedName = fullName.slice(0, Math.max(0, charIndex - LABEL_PREFIX.length));
 
   return (
     <>
@@ -115,7 +160,7 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
         </mesh>
 
         <Text
-          visible={showElements}
+          ref={prefixTextRef}
           font={R3F_FONTS.pixelKrSmall}
           position={[0.15, 0.05, 0]}
           fontSize={0.12}
@@ -124,10 +169,10 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
           anchorY="bottom"
           fillOpacity={0.8}
         >
-          {displayedLabel}
+          {LABEL_PREFIX}
         </Text>
         <Text
-          visible={showElements}
+          ref={nameTextRef}
           font={R3F_FONTS.pixelKrSmall}
           position={[0.15, -0.05, 0]}
           fontSize={0.2}
@@ -136,7 +181,7 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
           anchorY="top"
           letterSpacing={0.05}
         >
-          {displayedName}
+          {fullName}
         </Text>
       </group>
     </>
