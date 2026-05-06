@@ -5,10 +5,10 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.routers import generate
-from app.services.complimentary_gate import ComplimentaryQuotaReservation
-from app.services.mermaid_service import MermaidValidationResult
-from app.services.pricing import GenerationTokenUsage
+from app.generate import generate_service as generate
+from app.generate.generate_dto import ComplimentaryQuotaReservation
+from app.mermaid.mermaid_dto import MermaidValidationResult
+from app.pricing.pricing_dto import GenerationTokenUsage
 
 client = TestClient(app)
 

@@ -2,16 +2,8 @@ from __future__ import annotations
 
 import json
 import subprocess
-from dataclasses import dataclass
 
-
-@dataclass(frozen=True)
-class MermaidValidationResult:
-    valid: bool
-    message: str | None = None
-    line: int | None = None
-    token: str | None = None
-    expected: list[str] | None = None
+from app.mermaid.mermaid_dto import MermaidValidationResult
 
 
 def normalize_parser_message(message: str | None) -> str:

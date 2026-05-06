@@ -1,26 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
+
+from app.pricing.pricing_dto import GenerationTokenUsage, ModelPricing
 
 DEFAULT_PRICING_MODEL = "gpt-5.4-mini"
 EXPLANATION_MAX_OUTPUT_TOKENS = 12000
 GRAPH_MAX_OUTPUT_TOKENS = 6000
-
-
-@dataclass(frozen=True)
-class ModelPricing:
-    input_per_million_usd: float
-    output_per_million_usd: float
-
-
-@dataclass(frozen=True)
-class GenerationTokenUsage:
-    input_tokens: int
-    output_tokens: int
-    total_tokens: int
-    reasoning_tokens: int | None = None
-    cached_input_tokens: int | None = None
 
 
 MODEL_PRICING: dict[str, ModelPricing] = {

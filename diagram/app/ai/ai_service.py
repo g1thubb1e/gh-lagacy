@@ -1,22 +1,20 @@
 from __future__ import annotations
 
 import asyncio
-from typing import AsyncGenerator, Literal, TypeVar
+from typing import AsyncGenerator
 import math
 import os
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
-from pydantic import BaseModel
 
-from app.services.model_config import AIProvider, get_provider_label
-from app.services.pricing import GenerationTokenUsage, normalize_generation_usage
+from app.ai.ai_config import get_provider_label
+from app.ai.ai_dto import AIProvider, ReasoningEffort, StructuredOutputModel
+from app.pricing.pricing_dto import GenerationTokenUsage
+from app.pricing.pricing_service import normalize_generation_usage
 from app.utils.format_message import format_user_message
 
 load_dotenv()
-
-ReasoningEffort = Literal["low", "medium", "high"]
-StructuredOutputModel = TypeVar("StructuredOutputModel", bound=BaseModel)
 
 
 class OpenAIService:

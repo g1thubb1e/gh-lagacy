@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from app.services.diagram_state_repository import DiagramStateRepository
-from app.services.graph_service import MAX_GRAPH_ATTEMPTS
-from app.services.model_config import AIProvider
-from app.services.pricing import (
+from app.ai.ai_dto import AIProvider
+from app.generate.generate_dto import ComplimentaryQuotaReservation
+from app.generate.generate_repository import DiagramStateRepository
+from app.graph.graph_service import MAX_GRAPH_ATTEMPTS
+from app.pricing.pricing_service import (
     EXPLANATION_MAX_OUTPUT_TOKENS,
     GRAPH_MAX_OUTPUT_TOKENS,
     resolve_pricing_model,
@@ -31,13 +31,6 @@ DEFAULT_MODEL_MISMATCH_MESSAGE = (
     "on the default server key. I'm a solo student engineer running this free and open "
     "source, so please switch the server back to OpenAI mini or use your own API key."
 )
-@dataclass(frozen=True)
-class ComplimentaryQuotaReservation:
-    quota_bucket: str
-    quota_date_utc: str
-    quota_reset_at: str
-
-
 def _read_flag(name: str) -> bool:
     value = (os.getenv(name) or "").strip().lower()
     return value in {"1", "true", "yes", "on"}

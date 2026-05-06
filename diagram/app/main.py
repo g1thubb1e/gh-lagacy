@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.errors import api_success
 from app.core.observability import log_event
-from app.routers import generate
+from app.generate import generate_controller
 
 app = FastAPI()
 
@@ -32,7 +32,7 @@ api_analytics_key = os.getenv("API_ANALYTICS_KEY")
 if api_analytics_key:
     app.add_middleware(Analytics, api_key=api_analytics_key)
 
-app.include_router(generate.router)
+app.include_router(generate_controller.router)
 
 
 @app.get("/")

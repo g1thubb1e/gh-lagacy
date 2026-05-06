@@ -4,15 +4,14 @@ import hashlib
 import hmac
 import json
 import os
-from typing import Any, Literal
+from typing import Any
 from urllib.parse import quote
 
 import boto3
 import requests
 from botocore.exceptions import ClientError
-from app.services.pricing import resolve_pricing_model
-
-ArtifactVisibility = Literal["public", "private"]
+from app.generate.generate_dto import ArtifactVisibility
+from app.pricing.pricing_service import resolve_pricing_model
 
 STATUS_TTL_SECONDS = 3 * 24 * 60 * 60
 QUOTA_TTL_SECONDS = 3 * 24 * 60 * 60

@@ -1,4 +1,4 @@
-from app.services.complimentary_gate import (
+from app.generate.generate_quota_service import (
     build_complimentary_admission_tokens,
     get_complimentary_model_family,
 )

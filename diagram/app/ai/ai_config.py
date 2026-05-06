@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import os
-from typing import Literal
 
-AIProvider = Literal["openai", "openrouter"]
+from app.ai.ai_dto import AIProvider
 
 DEFAULT_PROVIDER: AIProvider = "openai"
 DEFAULT_OPENAI_MODEL = "gpt-5.4-mini"

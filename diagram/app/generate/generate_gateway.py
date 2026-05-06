@@ -4,11 +4,12 @@ import base64
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from dataclasses import dataclass
 from threading import Lock
 
 import jwt
 import requests
+
+from app.generate.generate_dto import GithubData
 
 EXCLUDED_PATTERNS = [
     "node_modules/",
@@ -39,15 +40,6 @@ EXCLUDED_PATTERNS = [
     ".vscode/",
     ".idea/",
 ]
-
-
-@dataclass(frozen=True)
-class GithubData:
-    default_branch: str
-    file_tree: str
-    readme: str
-    is_private: bool
-    stargazer_count: int | None
 
 
 def _should_include_file(path: str) -> bool:

@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from app.services.pricing import (
+from app.pricing.pricing_service import (
     create_estimate_cost_summary,
     estimate_text_token_cost_usd,
     normalize_generation_usage,

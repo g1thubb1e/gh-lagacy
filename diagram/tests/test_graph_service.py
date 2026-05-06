@@ -1,8 +1,8 @@
-from app.services.graph_service import (
-    DiagramGraph,
+from app.graph.graph_dto import DiagramGraph
+from app.graph.graph_service import (
     compile_diagram_graph,
 )
-from app.services.mermaid_service import validate_mermaid_syntax
+from app.mermaid.mermaid_service import validate_mermaid_syntax
 
 
 def test_compile_diagram_graph_uses_mermaid_safe_ids():

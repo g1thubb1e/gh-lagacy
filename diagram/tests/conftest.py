@@ -25,20 +25,20 @@ if str(BACKEND_ROOT) not in sys.path:
 
 @pytest.fixture(autouse=True)
 def block_live_diagram_storage(monkeypatch):
-    from app.routers import generate
+    from app.generate import generate_service
 
     monkeypatch.setattr(
-        generate.diagram_state_repository,
+        generate_service.diagram_state_repository,
         "persist_terminal_session_audit",
         lambda **kwargs: None,
     )
     monkeypatch.setattr(
-        generate.diagram_state_repository,
+        generate_service.diagram_state_repository,
         "save_successful_diagram_state",
         lambda **kwargs: None,
     )
     monkeypatch.setattr(
-        generate.diagram_state_repository,
+        generate_service.diagram_state_repository,
         "upsert_public_browse_index_entry",
         lambda **kwargs: None,
     )

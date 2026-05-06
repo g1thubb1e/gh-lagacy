@@ -7,13 +7,21 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import Request
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import ValidationError
 
 from app.core.observability import Timer, log_event
-from app.prompts import SYSTEM_FIRST_PROMPT, SYSTEM_GRAPH_PROMPT
-from app.services.complimentary_gate import (
+from app.ai.ai_config import (
+    get_model,
+    get_provider,
+    get_provider_label,
+    should_use_exact_input_token_count,
+)
+from app.ai.ai_service import OpenAIService
+from app.generate.generate_dto import GenerateRequest
+from app.generate.generate_gateway import GitHubService
+from app.generate.generate_quota_service import (
     admit_complimentary_quota,
     build_complimentary_admission_tokens,
     finalize_complimentary_quota,
@@ -24,43 +32,27 @@ from app.services.complimentary_gate import (
     model_matches_complimentary_family,
     should_apply_complimentary_gate,
 )
-from app.services.cost_estimator import estimate_generation_cost
-from app.services.diagram_state_repository import DiagramStateRepository
-from app.services.github_service import GitHubService
-from app.services.graph_service import (
+from app.generate.generate_repository import DiagramStateRepository
+from app.graph.graph_dto import DiagramGraph
+from app.graph.graph_service import (
     MAX_GRAPH_ATTEMPTS,
-    DiagramGraph,
     build_file_tree_lookup,
     compile_diagram_graph,
     format_graph_validation_feedback,
     validate_diagram_graph,
 )
-from app.services.mermaid_service import validate_mermaid_syntax
-from app.services.model_config import (
-    get_model,
-    get_provider,
-    get_provider_label,
-    should_use_exact_input_token_count,
-)
-from app.services.openai_service import OpenAIService
-from app.services.pricing import (
+from app.mermaid.mermaid_service import validate_mermaid_syntax
+from app.prompts import SYSTEM_FIRST_PROMPT, SYSTEM_GRAPH_PROMPT
+from app.pricing.pricing_estimator import estimate_generation_cost
+from app.pricing.pricing_service import (
     EXPLANATION_MAX_OUTPUT_TOKENS,
     GRAPH_MAX_OUTPUT_TOKENS,
     create_cost_summary,
     sum_generation_usage,
 )
 
-router = APIRouter(prefix="/generate", tags=["AI"])
-
 openai_service = OpenAIService()
 diagram_state_repository = DiagramStateRepository()
-
-
-class GenerateRequest(BaseModel):
-    username: str = Field(min_length=1)
-    repo: str = Field(min_length=1)
-    api_key: str | None = Field(default=None, min_length=1)
-    github_pat: str | None = Field(default=None, min_length=1)
 
 
 class _ClientDisconnectedError(Exception):
@@ -212,7 +204,6 @@ def _append_stage_usage(audit: dict[str, Any], stage_usage: dict[str, Any]) -> d
     return next_audit
 
 
-@router.post("/cost")
 async def get_generation_cost(request: Request):
     timer = Timer()
     try:
@@ -293,7 +284,6 @@ async def get_generation_cost(request: Request):
         )
 
 
-@router.post("/stream")
 async def generate_stream(request: Request):
     try:
         payload = await request.json()

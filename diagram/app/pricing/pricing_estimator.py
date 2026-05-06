@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from app.prompts import SYSTEM_FIRST_PROMPT, SYSTEM_GRAPH_PROMPT
-from app.services.model_config import AIProvider, supports_exact_input_token_count
-from app.services.openai_service import OpenAIService
-from app.services.pricing import (
+from app.ai.ai_config import supports_exact_input_token_count
+from app.ai.ai_dto import AIProvider
+from app.ai.ai_service import OpenAIService
+from app.pricing.pricing_service import (
     EXPLANATION_MAX_OUTPUT_TOKENS,
     GRAPH_MAX_OUTPUT_TOKENS,
     create_estimate_cost_summary,
