@@ -44,7 +44,10 @@ def test_generate_cost_success(monkeypatch):
 
     monkeypatch.setattr(generate.openai_service, "count_input_tokens", unexpected_count_input_tokens)
 
-    response = client.post("/generate/cost", json={"username": "acme", "repo": "demo"})
+    response = client.post(
+        "/generate/cost",
+        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+    )
 
     assert response.status_code == 200
     data = response.json()
@@ -82,7 +85,12 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
 
     response = client.post(
         "/generate/cost",
-        json={"username": "acme", "repo": "demo", "api_key": "sk-user"},
+        json={
+            "username": "acme",
+            "repo": "demo",
+            "api_key": "sk-user",
+            "github_pat": "github_pat_test",
+        },
     )
 
     assert response.status_code == 200
@@ -199,7 +207,10 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
         lambda diagram: MermaidValidationResult(valid=True),
     )
 
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
+    response = client.post(
+        "/generate/stream",
+        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+    )
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
@@ -247,7 +258,10 @@ def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
     monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
     monkeypatch.setattr(generate.openai_service, "stream_completion", unexpected_stream_completion)
 
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
+    response = client.post(
+        "/generate/stream",
+        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+    )
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
@@ -330,7 +344,10 @@ def test_generate_stream_completes_without_storage(monkeypatch):
         lambda diagram: MermaidValidationResult(valid=True),
     )
 
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
+    response = client.post(
+        "/generate/stream",
+        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+    )
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
@@ -375,7 +392,10 @@ def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
     monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
     monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
 
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
+    response = client.post(
+        "/generate/stream",
+        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+    )
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)

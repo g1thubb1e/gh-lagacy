@@ -2,7 +2,6 @@ import os
 
 from api_analytics.fastapi import Analytics
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.errors import HealthResponse, RootResponse, api_success
 from app.core.observability import log_event
@@ -25,24 +24,6 @@ app = FastAPI(
             "description": "서비스 상태 확인용 엔드포인트입니다.",
         },
     ],
-)
-
-cors_origins = os.getenv("CORS_ORIGINS")
-if cors_origins:
-    origins = [origin.strip() for origin in cors_origins.split(",") if origin.strip()]
-else:
-    origins = [
-        "http://localhost:3000",
-        "https://gitdiagram.com",
-        "https://www.gitdiagram.com",
-    ]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
 )
 
 api_analytics_key = os.getenv("API_ANALYTICS_KEY")

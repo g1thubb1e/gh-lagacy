@@ -25,10 +25,9 @@ class GenerateRequest(BaseModel):
         description="사용자 개인 AI API 키입니다. 없으면 서버 기본 키를 사용합니다.",
         examples=["sk-..."],
     )
-    github_pat: str | None = Field(
-        default=None,
+    github_pat: str = Field(
         min_length=1,
-        description="private 저장소 접근에 사용할 GitHub Personal Access Token입니다.",
+        description="GitHub 저장소 접근에 사용할 Personal Access Token입니다. 모든 생성/비용 조회 요청에서 필수입니다.",
         examples=["github_pat_..."],
     )
 
@@ -92,4 +91,3 @@ class GithubData:
     readme: str
     is_private: bool
     stargazer_count: int | None
-

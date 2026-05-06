@@ -67,7 +67,7 @@ def _parse_request_payload(payload: Any) -> tuple[GenerateRequest | None, str | 
         return None, "Invalid request payload."
 
 
-def _get_github_data(username: str, repo: str, github_pat: str | None):
+def _get_github_data(username: str, repo: str, github_pat: str):
     github_service = GitHubService(pat=github_pat)
     github_data = github_service.get_github_data(username, repo)
     return SimpleNamespace(

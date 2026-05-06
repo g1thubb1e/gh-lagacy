@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 import base64
-import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
-from threading import Lock
 
-import jwt
 import requests
 
 from app.generate.generate_dto import GithubData
@@ -57,101 +53,16 @@ def _fetch_json(url: str, headers: dict[str, str], not_found_message: str) -> di
 
 
 class GitHubService:
-    _shared_installation_token: str | None = None
-    _shared_token_expires_at: datetime | None = None
-    _shared_token_lock = Lock()
-
-    def __init__(self, pat: str | None = None):
-        # Request-provided PAT (or env PAT) has top priority.
-        self.github_token = (pat or os.getenv("GITHUB_PAT") or "").strip() or None
-
-        # GitHub App credentials are used when PAT is unavailable.
-        self.client_id = (os.getenv("GITHUB_CLIENT_ID") or "").strip() or None
-        self.private_key = (os.getenv("GITHUB_PRIVATE_KEY") or "").strip() or None
-        self.installation_id = (os.getenv("GITHUB_INSTALLATION_ID") or "").strip() or None
-
-    def _normalize_private_key(self) -> str:
-        if not self.private_key:
-            raise ValueError("Missing GITHUB_PRIVATE_KEY.")
-        # Supports both literal newlines and escaped \\n forms.
-        return self.private_key.replace("\\n", "\n")
-
-    def _can_use_app_auth(self) -> bool:
-        return bool(self.client_id and self.private_key and self.installation_id)
-
-    def _generate_jwt(self) -> str:
-        if not self.client_id:
-            raise ValueError("Missing GITHUB_CLIENT_ID.")
-        now = int(datetime.now(UTC).timestamp())
-        payload = {
-            "iat": now,
-            "exp": now + (10 * 60),
-            "iss": self.client_id,
-        }
-        return jwt.encode(payload, self._normalize_private_key(), algorithm="RS256")
-
-    def _get_installation_token(self) -> str:
-        cls = type(self)
-        with cls._shared_token_lock:
-            if (
-                cls._shared_installation_token
-                and cls._shared_token_expires_at
-                and cls._shared_token_expires_at > datetime.now(UTC) + timedelta(minutes=1)
-            ):
-                return cls._shared_installation_token
-
-            if not self.installation_id:
-                raise ValueError("Missing GITHUB_INSTALLATION_ID.")
-
-            jwt_token = self._generate_jwt()
-            response = requests.post(
-                f"https://api.github.com/app/installations/{self.installation_id}/access_tokens",
-                headers={
-                    "Authorization": f"Bearer {jwt_token}",
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                },
-                timeout=30,
-            )
-            if not response.ok:
-                raise ValueError(
-                    f"GitHub app token request failed ({response.status_code}): {response.text}"
-                )
-
-            payload = response.json()
-            token = payload.get("token")
-            if not isinstance(token, str) or not token:
-                raise ValueError("GitHub app token response missing token.")
-
-            expires_at_raw = payload.get("expires_at")
-            if isinstance(expires_at_raw, str):
-                try:
-                    expires_at = datetime.fromisoformat(expires_at_raw.replace("Z", "+00:00"))
-                except ValueError:
-                    expires_at = datetime.now(UTC) + timedelta(minutes=50)
-            else:
-                expires_at = datetime.now(UTC) + timedelta(minutes=50)
-
-            cls._shared_installation_token = token
-            cls._shared_token_expires_at = expires_at
-            return token
+    def __init__(self, pat: str):
+        self.github_token = pat.strip()
+        if not self.github_token:
+            raise ValueError("github_pat is required.")
 
     def _get_headers(self) -> dict[str, str]:
-        if self.github_token:
-            return {
-                "Authorization": f"token {self.github_token}",
-                "Accept": "application/vnd.github+json",
-            }
-
-        if self._can_use_app_auth():
-            token = self._get_installation_token()
-            return {
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/vnd.github+json",
-                "X-GitHub-Api-Version": "2022-11-28",
-            }
-
-        return {"Accept": "application/vnd.github+json"}
+        return {
+            "Authorization": f"token {self.github_token}",
+            "Accept": "application/vnd.github+json",
+        }
 
     def get_repo_metadata(self, username: str, repo: str) -> tuple[str, bool, int | None]:
         data = _fetch_json(
