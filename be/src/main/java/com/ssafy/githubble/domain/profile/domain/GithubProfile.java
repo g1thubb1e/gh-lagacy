@@ -65,6 +65,9 @@ public class GithubProfile {
     @Column
     private LocalDateTime createdAt;
 
+    @Column
+    private LocalDateTime updatedAt;
+
     @Column(name = "commit_year")
     private Short commitYear;
 
@@ -104,5 +107,6 @@ public class GithubProfile {
         this.bio = bio;
         this.publicReposCount = publicReposCount;
         this.createdAt = createdAt;
+        this.updatedAt = LocalDateTime.now();
     }
 }
