@@ -14,24 +14,11 @@ from pydantic import ValidationError
 from app.core.observability import Timer, log_event
 from app.ai.ai_config import (
     get_model,
-    get_provider,
-    get_provider_label,
     should_use_exact_input_token_count,
 )
 from app.ai.ai_service import OpenAIService
 from app.generate.generate_dto import GenerateRequest
 from app.generate.generate_gateway import GitHubService
-from app.generate.generate_quota_service import (
-    admit_complimentary_quota,
-    build_complimentary_admission_tokens,
-    finalize_complimentary_quota,
-    get_complimentary_denial_message,
-    get_complimentary_model_mismatch_message,
-    get_complimentary_provider_mismatch_message,
-    is_complimentary_gate_enabled,
-    model_matches_complimentary_family,
-    should_apply_complimentary_gate,
-)
 from app.generate.generate_repository import DiagramStateRepository
 from app.graph.graph_dto import DiagramGraph
 from app.graph.graph_service import (
@@ -123,13 +110,11 @@ def _is_openai_quota_exhausted_error(message: str) -> bool:
 
 def _normalize_generation_error(
     *,
-    provider: str,
     api_key: str | None,
     message: str,
 ) -> tuple[str, str]:
     if (
-        provider == "openai"
-        and not api_key
+        not api_key
         and _is_openai_quota_exhausted_error(message)
     ):
         return (
@@ -140,13 +125,12 @@ def _normalize_generation_error(
     return message, "STREAM_FAILED"
 
 
-def _create_session_audit(*, session_id: str, provider: str, model: str) -> dict[str, Any]:
+def _create_session_audit(*, session_id: str, model: str) -> dict[str, Any]:
     created_at = _now_iso()
     return {
         "sessionId": session_id,
         "status": "running",
         "stage": "started",
-        "provider": provider,
         "model": model,
         "stageUsages": [],
         "graph": None,
@@ -204,33 +188,18 @@ def _append_stage_usage(audit: dict[str, Any], stage_usage: dict[str, Any]) -> d
     return next_audit
 
 
-async def get_generation_cost(request: Request):
+async def get_generation_cost(request: Request, parsed_request: GenerateRequest | None = None):
     timer = Timer()
     try:
-        payload = await request.json()
-        parsed, error = _parse_request_payload(payload)
-        if not parsed:
-            return JSONResponse({"ok": False, "error": error, "error_code": "VALIDATION_ERROR"})
+        if parsed_request is None:
+            payload = await request.json()
+            parsed, error = _parse_request_payload(payload)
+            if not parsed:
+                return JSONResponse({"ok": False, "error": error, "error_code": "VALIDATION_ERROR"})
+        else:
+            parsed = parsed_request
 
-        provider = get_provider()
-        model = get_model(provider)
-        if is_complimentary_gate_enabled() and not parsed.api_key:
-            if provider != "openai":
-                return JSONResponse(
-                    {
-                        "ok": False,
-                        "error": get_complimentary_provider_mismatch_message(),
-                        "error_code": "COMPLIMENTARY_GATE_PROVIDER_MISMATCH",
-                    }
-                )
-            if not model_matches_complimentary_family(model):
-                return JSONResponse(
-                    {
-                        "ok": False,
-                        "error": get_complimentary_model_mismatch_message(),
-                        "error_code": "COMPLIMENTARY_GATE_MODEL_MISMATCH",
-                    }
-                )
+        model = get_model()
         github_data = await asyncio.to_thread(
             _get_github_data,
             parsed.username,
@@ -238,17 +207,13 @@ async def get_generation_cost(request: Request):
             parsed.github_pat,
         )
         estimate = await estimate_generation_cost(
-            provider=provider,
             model=model,
             file_tree=github_data.file_tree,
             readme=github_data.readme,
             username=parsed.username,
             repo=parsed.repo,
             api_key=parsed.api_key,
-            prefer_exact_input_token_count=should_use_exact_input_token_count(
-                provider,
-                parsed.api_key,
-            ),
+            prefer_exact_input_token_count=should_use_exact_input_token_count(parsed.api_key),
         )
         pricing = estimate["pricing"]
 
@@ -284,32 +249,32 @@ async def get_generation_cost(request: Request):
         )
 
 
-async def generate_stream(request: Request):
-    try:
-        payload = await request.json()
-    except Exception:
-        return JSONResponse(
-            {"ok": False, "error": "Invalid request payload.", "error_code": "VALIDATION_ERROR"},
-            status_code=400,
-        )
+async def generate_stream(request: Request, parsed_request: GenerateRequest | None = None):
+    if parsed_request is None:
+        try:
+            payload = await request.json()
+        except Exception:
+            return JSONResponse(
+                {"ok": False, "error": "Invalid request payload.", "error_code": "VALIDATION_ERROR"},
+                status_code=400,
+            )
 
-    parsed, error = _parse_request_payload(payload)
-    if not parsed:
-        return JSONResponse(
-            {"ok": False, "error": error, "error_code": "VALIDATION_ERROR"},
-            status_code=400,
-        )
+        parsed, error = _parse_request_payload(payload)
+        if not parsed:
+            return JSONResponse(
+                {"ok": False, "error": error, "error_code": "VALIDATION_ERROR"},
+                status_code=400,
+            )
+    else:
+        parsed = parsed_request
 
     async def event_generator():
         timer = Timer()
-        provider = get_provider()
-        model = get_model(provider)
-        audit = _create_session_audit(session_id=str(uuid4()), provider=provider, model=model)
-        quota_reservation = None
+        model = get_model()
+        audit = _create_session_audit(session_id=str(uuid4()), model=model)
         actual_usages = []
         has_complete_measured_usage = True
         storage_visibility = "private" if parsed.github_pat else "public"
-        was_cancelled = False
 
         async def persist_terminal_audit(next_audit: dict[str, Any] | None = None) -> None:
             if not diagram_state_repository.is_configured():
@@ -397,57 +362,6 @@ async def generate_stream(request: Request):
 
         try:
             await _ensure_client_connected(request)
-            if is_complimentary_gate_enabled() and not parsed.api_key:
-                if provider != "openai":
-                    error_message = get_complimentary_provider_mismatch_message()
-                    audit = _set_failure(
-                        {
-                            **audit,
-                            "quotaStatus": "denied",
-                        },
-                        failure_stage="started",
-                        validation_error=error_message,
-                    )
-                    await persist_terminal_audit()
-                    yield send(
-                        {
-                            "status": "error",
-                            "session_id": audit["sessionId"],
-                            "error": error_message,
-                            "error_code": "COMPLIMENTARY_GATE_PROVIDER_MISMATCH",
-                            "validation_error": error_message,
-                            "failure_stage": "started",
-                            "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
-                            "latest_session_audit": audit,
-                        }
-                    )
-                    return
-
-                if not model_matches_complimentary_family(model):
-                    error_message = get_complimentary_model_mismatch_message()
-                    audit = _set_failure(
-                        {
-                            **audit,
-                            "quotaStatus": "denied",
-                        },
-                        failure_stage="started",
-                        validation_error=error_message,
-                    )
-                    await persist_terminal_audit()
-                    yield send(
-                        {
-                            "status": "error",
-                            "session_id": audit["sessionId"],
-                            "error": error_message,
-                            "error_code": "COMPLIMENTARY_GATE_MODEL_MISMATCH",
-                            "validation_error": error_message,
-                            "failure_stage": "started",
-                            "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
-                            "latest_session_audit": audit,
-                        }
-                    )
-                    return
-
             github_data = await asyncio.to_thread(
                 _get_github_data,
                 parsed.username,
@@ -455,19 +369,14 @@ async def generate_stream(request: Request):
                 parsed.github_pat,
             )
             storage_visibility = "private" if getattr(github_data, "is_private", False) else "public"
-            provider_label = get_provider_label(provider)
             estimate = await estimate_generation_cost(
-                provider=provider,
                 model=model,
                 file_tree=github_data.file_tree,
                 readme=github_data.readme,
                 username=parsed.username,
                 repo=parsed.repo,
                 api_key=parsed.api_key,
-                prefer_exact_input_token_count=should_use_exact_input_token_count(
-                    provider,
-                    parsed.api_key,
-                ),
+                prefer_exact_input_token_count=should_use_exact_input_token_count(parsed.api_key),
             )
             token_count = estimate["explanation_input_tokens"]
 
@@ -490,84 +399,6 @@ async def generate_stream(request: Request):
             )
 
             await _ensure_client_connected(request)
-            if should_apply_complimentary_gate(
-                provider=provider,
-                model=model,
-                api_key=parsed.api_key,
-            ):
-                if not diagram_state_repository.quota_is_configured():
-                    error_message = (
-                        "OPENAI_COMPLIMENTARY_GATE_ENABLED requires a quota backend "
-                        "(Upstash Redis REST configuration)."
-                    )
-                    audit = _set_failure(
-                        {
-                            **audit,
-                            "quotaStatus": "storage_unavailable",
-                        },
-                        failure_stage="started",
-                        validation_error=error_message,
-                    )
-                    await persist_terminal_audit()
-                    yield send(
-                        {
-                            "status": "error",
-                            "session_id": audit["sessionId"],
-                            "error": error_message,
-                            "error_code": "COMPLIMENTARY_GATE_STORAGE_UNAVAILABLE",
-                            "validation_error": error_message,
-                            "failure_stage": "started",
-                            "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
-                            "latest_session_audit": audit,
-                        }
-                    )
-                    return
-
-                requested_tokens = build_complimentary_admission_tokens(
-                    explanation_input_tokens=estimate["explanation_input_tokens"],
-                    graph_static_input_tokens=estimate["graph_static_input_tokens"],
-                )
-                admitted, quota_reservation, quota_reset_at = await asyncio.to_thread(
-                    admit_complimentary_quota,
-                    repository=diagram_state_repository,
-                    model=model,
-                    requested_tokens=requested_tokens,
-                )
-                if not admitted or quota_reservation is None:
-                    error_message = get_complimentary_denial_message()
-                    audit = _set_failure(
-                        {
-                            **audit,
-                            "quotaStatus": "denied",
-                            "quotaResetAt": quota_reset_at,
-                        },
-                        failure_stage="started",
-                        validation_error=error_message,
-                    )
-                    await persist_terminal_audit()
-                    yield send(
-                        {
-                            "status": "error",
-                            "session_id": audit["sessionId"],
-                            "error": error_message,
-                            "error_code": "DAILY_FREE_TOKEN_LIMIT_REACHED",
-                            "validation_error": error_message,
-                            "failure_stage": "started",
-                            "quota_reset_at": quota_reset_at,
-                            "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
-                            "latest_session_audit": audit,
-                        }
-                    )
-                    return
-
-                audit = {
-                    **audit,
-                    "quotaStatus": "admitted",
-                    "quotaBucket": quota_reservation.quota_bucket,
-                    "quotaDateUtc": quota_reservation.quota_date_utc,
-                    "quotaResetAt": quota_reservation.quota_reset_at,
-                }
-
             if (
                 token_count > FREE_GENERATION_INPUT_TOKEN_LIMIT
                 and token_count < HARD_GENERATION_INPUT_TOKEN_LIMIT
@@ -576,7 +407,7 @@ async def generate_stream(request: Request):
                 error_message = (
                     "File tree and README combined exceeds token limit "
                     f"({FREE_GENERATION_INPUT_TOKEN_LIMIT:,}). "
-                    f"This repository is too large for free generation. Provide your own {provider_label} API key to continue."
+                    "This repository is too large for free generation. Provide your own OpenAI API key to continue."
                 )
                 audit = _set_failure(audit, failure_stage="started", validation_error=error_message)
                 await persist_terminal_audit()
@@ -628,7 +459,6 @@ async def generate_stream(request: Request):
 
             explanation_response = ""
             explanation_stream, explanation_usage_future = await openai_service.stream_completion(
-                provider=provider,
                 model=model,
                 system_prompt=SYSTEM_FIRST_PROMPT,
                 data={"file_tree": github_data.file_tree, "readme": github_data.readme},
@@ -702,7 +532,6 @@ async def generate_stream(request: Request):
                 )
 
                 graph, raw_output, usage = await openai_service.generate_structured_output(
-                    provider=provider,
                     model=model,
                     system_prompt=SYSTEM_GRAPH_PROMPT,
                     data={
@@ -888,11 +717,10 @@ async def generate_stream(request: Request):
                 }
             )
         except _ClientDisconnectedError:
-            was_cancelled = True
+            pass
         except Exception as exc:
             has_complete_measured_usage = False
             error_message, error_code = _normalize_generation_error(
-                provider=provider,
                 api_key=parsed.api_key,
                 message=str(exc),
             )
@@ -921,27 +749,5 @@ async def generate_stream(request: Request):
                 elapsed_ms=timer.elapsed_ms(),
                 model=model,
             )
-            if quota_reservation is not None:
-                measured_committed_tokens = sum_generation_usage(*actual_usages).total_tokens
-                actual_committed_tokens = measured_committed_tokens
-                audit = {
-                    **audit,
-                    "quotaStatus": "finalized",
-                    "quotaBucket": quota_reservation.quota_bucket,
-                    "quotaDateUtc": quota_reservation.quota_date_utc,
-                    "actualCommittedTokens": actual_committed_tokens,
-                    "quotaResetAt": quota_reservation.quota_reset_at,
-                }
-                try:
-                    await asyncio.to_thread(
-                        finalize_complimentary_quota,
-                        repository=diagram_state_repository,
-                        reservation=quota_reservation,
-                        committed_tokens=actual_committed_tokens,
-                    )
-                    if not was_cancelled:
-                        await persist_terminal_audit()
-                except Exception:
-                    pass
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")

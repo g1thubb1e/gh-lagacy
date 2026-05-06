@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 from app.prompts import SYSTEM_FIRST_PROMPT, SYSTEM_GRAPH_PROMPT
-from app.ai.ai_config import supports_exact_input_token_count
-from app.ai.ai_dto import AIProvider
 from app.ai.ai_service import OpenAIService
 from app.pricing.pricing_service import (
     EXPLANATION_MAX_OUTPUT_TOKENS,
@@ -17,7 +15,6 @@ openai_service = OpenAIService()
 
 async def _count_prompt_input_tokens(
     *,
-    provider: AIProvider,
     model: str,
     system_prompt: str,
     data: dict[str, str | None],
@@ -26,12 +23,11 @@ async def _count_prompt_input_tokens(
     prefer_exact_input_token_count: bool = True,
 ) -> tuple[int, bool]:
     user_prompt = format_user_message(data)
-    if not prefer_exact_input_token_count or not supports_exact_input_token_count(provider):
+    if not prefer_exact_input_token_count:
         return openai_service.estimate_tokens(f"{system_prompt}\n{user_prompt}"), True
 
     try:
         count = await openai_service.count_input_tokens(
-            provider=provider,
             model=model,
             system_prompt=system_prompt,
             data=data,
@@ -45,7 +41,6 @@ async def _count_prompt_input_tokens(
 
 async def estimate_generation_cost(
     *,
-    provider: AIProvider,
     model: str,
     file_tree: str,
     readme: str,
@@ -55,7 +50,6 @@ async def estimate_generation_cost(
     prefer_exact_input_token_count: bool = True,
 ) -> dict[str, object]:
     explanation_count, explanation_used_fallback = await _count_prompt_input_tokens(
-        provider=provider,
         model=model,
         system_prompt=SYSTEM_FIRST_PROMPT,
         data={
@@ -67,7 +61,6 @@ async def estimate_generation_cost(
         prefer_exact_input_token_count=prefer_exact_input_token_count,
     )
     graph_static_count, graph_used_fallback = await _count_prompt_input_tokens(
-        provider=provider,
         model=model,
         system_prompt=SYSTEM_GRAPH_PROMPT,
         data={

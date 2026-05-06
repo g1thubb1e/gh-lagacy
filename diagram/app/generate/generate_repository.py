@@ -8,43 +8,10 @@ from typing import Any
 from urllib.parse import quote
 
 import boto3
-import requests
 from botocore.exceptions import ClientError
 from app.generate.generate_dto import ArtifactVisibility
-from app.pricing.pricing_service import resolve_pricing_model
 
-STATUS_TTL_SECONDS = 3 * 24 * 60 * 60
-QUOTA_TTL_SECONDS = 3 * 24 * 60 * 60
 PUBLIC_BROWSE_INDEX_KEY = "public/v1/_meta/browse-index.json"
-
-CHECK_QUOTA_SCRIPT = """
-local key = KEYS[1]
-local token_limit = tonumber(ARGV[1])
-local requested_tokens = tonumber(ARGV[2])
-
-local used_tokens = tonumber(redis.call("HGET", key, "used_tokens") or "0")
-
-if used_tokens + requested_tokens > token_limit then
-  return {0, used_tokens}
-end
-
-return {1, used_tokens}
-"""
-
-FINALIZE_QUOTA_SCRIPT = """
-local key = KEYS[1]
-local committed_tokens = tonumber(ARGV[1])
-local ttl = tonumber(ARGV[2])
-
-local used_tokens = tonumber(redis.call("HGET", key, "used_tokens") or "0")
-
-local next_used_tokens = used_tokens + math.max(committed_tokens, 0)
-redis.call("HSET", key, "used_tokens", next_used_tokens)
-redis.call("HDEL", key, "reserved_tokens")
-redis.call("EXPIRE", key, ttl)
-
-return next_used_tokens
-"""
 
 
 def _read_env(name: str) -> str | None:
@@ -101,7 +68,7 @@ class _ArtifactLocator:
         repo: str,
         visibility: ArtifactVisibility,
         github_pat: str | None = None,
-    ) -> tuple[str, str, str]:
+    ) -> tuple[str, str]:
         normalized_username = _normalize_segment(username)
         normalized_repo = _normalize_segment(repo)
 
@@ -114,7 +81,6 @@ class _ArtifactLocator:
             return (
                 self.private_bucket,
                 f"private/v1/{namespace}/{normalized_username}/{normalized_repo}.json",
-                f"status:v1:private:{namespace}:{normalized_username}:{normalized_repo}",
             )
 
         if not self.public_bucket:
@@ -122,7 +88,6 @@ class _ArtifactLocator:
         return (
             self.public_bucket,
             f"public/v1/{normalized_username}/{normalized_repo}.json",
-            f"status:v1:public:{normalized_username}:{normalized_repo}",
         )
 
 
@@ -282,7 +247,7 @@ class _R2ArtifactStore:
         latest_session_summary: dict[str, Any],
         github_pat: str | None = None,
     ) -> bool:
-        bucket, artifact_key, _status_key = self.locator.resolve_location(
+        bucket, artifact_key = self.locator.resolve_location(
             username=username,
             repo=repo,
             visibility=visibility,
@@ -310,8 +275,8 @@ class _R2ArtifactStore:
         visibility: ArtifactVisibility,
         github_pat: str | None = None,
         slim_audit: dict[str, Any],
-    ) -> tuple[str, str, str]:
-        bucket, artifact_key, status_key = self.locator.resolve_location(
+    ) -> tuple[str, str]:
+        bucket, artifact_key = self.locator.resolve_location(
             username=username,
             repo=repo,
             visibility=visibility,
@@ -333,151 +298,7 @@ class _R2ArtifactStore:
             "lastSuccessfulAt": updated_at,
         }
         self.put_json_object(bucket, artifact_key, payload)
-        return bucket, artifact_key, status_key
-
-
-class _UpstashClient:
-    def __init__(self, *, url: str | None, token: str | None) -> None:
-        self.upstash_url = url
-        self.upstash_token = token
-
-    def is_configured(self) -> bool:
-        return bool(self.upstash_url and self.upstash_token)
-
-    def headers(self) -> dict[str, str]:
-        if not self.is_configured():
-            raise ValueError("Missing Upstash configuration.")
-        return {
-            "Authorization": f"Bearer {self.upstash_token}",
-            "Content-Type": "application/json",
-        }
-
-    def command(self, command: list[Any]) -> Any:
-        if not self.upstash_url:
-            raise ValueError("Missing Upstash configuration.")
-        response = requests.post(
-            self.upstash_url.rstrip("/"),
-            headers=self.headers(),
-            json=command,
-            timeout=30,
-        )
-        response.raise_for_status()
-        payload = response.json()
-        if payload.get("error"):
-            raise ValueError(f"Upstash command failed: {payload['error']}")
-        return payload.get("result")
-
-    def eval(self, *, script: str, keys: list[str], args: list[Any]) -> Any:
-        if not self.upstash_url:
-            raise ValueError("Missing Upstash configuration.")
-        response = requests.post(
-            self.upstash_url.rstrip("/"),
-            headers=self.headers(),
-            json=["EVAL", script, len(keys), *keys, *args],
-            timeout=30,
-        )
-        response.raise_for_status()
-        payload = response.json()
-        if payload.get("error"):
-            raise ValueError(f"Upstash eval failed: {payload['error']}")
-        return payload.get("result")
-
-
-class _FailureStatusStore:
-    def __init__(self, *, redis: _UpstashClient, locator: _ArtifactLocator) -> None:
-        self.redis = redis
-        self.locator = locator
-
-    def is_configured(self) -> bool:
-        return self.redis.is_configured()
-
-    def clear(
-        self,
-        *,
-        username: str,
-        repo: str,
-        visibility: ArtifactVisibility,
-        github_pat: str | None = None,
-    ) -> None:
-        _bucket, _artifact_key, status_key = self.locator.resolve_location(
-            username=username,
-            repo=repo,
-            visibility=visibility,
-            github_pat=github_pat,
-        )
-        self.redis.command(["DEL", status_key])
-
-    def write(
-        self,
-        *,
-        username: str,
-        repo: str,
-        visibility: ArtifactVisibility,
-        latest_session_summary: dict[str, Any],
-        github_pat: str | None = None,
-    ) -> None:
-        _bucket, _artifact_key, status_key = self.locator.resolve_location(
-            username=username,
-            repo=repo,
-            visibility=visibility,
-            github_pat=github_pat,
-        )
-        payload = {
-            "version": 1,
-            "visibility": visibility,
-            "username": username,
-            "repo": repo,
-            "latestSessionSummary": latest_session_summary,
-        }
-        self.redis.command([
-            "SET",
-            status_key,
-            json.dumps(payload),
-            "EX",
-            STATUS_TTL_SECONDS,
-        ])
-
-
-class _QuotaStore:
-    def __init__(self, *, redis: _UpstashClient) -> None:
-        self.redis = redis
-
-    def is_configured(self) -> bool:
-        return self.redis.is_configured()
-
-    def _quota_key(self, quota_date_utc: str, quota_bucket: str) -> str:
-        raw_pricing_model = quota_bucket.split(":")[1] if ":" in quota_bucket else quota_bucket
-        pricing_model = resolve_pricing_model(raw_pricing_model)
-        return f"quota:v1:{quota_date_utc}:{pricing_model}"
-
-    def reserve(
-        self,
-        *,
-        quota_date_utc: str,
-        quota_bucket: str,
-        token_limit: int,
-        requested_tokens: int,
-    ) -> tuple[bool, int]:
-        result = self.redis.eval(
-            script=CHECK_QUOTA_SCRIPT,
-            keys=[self._quota_key(quota_date_utc, quota_bucket)],
-            args=[token_limit, requested_tokens],
-        )
-        return bool(result[0] == 1), int(result[1] or 0)
-
-    def finalize(
-        self,
-        *,
-        quota_date_utc: str,
-        quota_bucket: str,
-        committed_tokens: int,
-    ) -> int:
-        result = self.redis.eval(
-            script=FINALIZE_QUOTA_SCRIPT,
-            keys=[self._quota_key(quota_date_utc, quota_bucket)],
-            args=[committed_tokens, QUOTA_TTL_SECONDS],
-        )
-        return int(result or 0)
+        return bucket, artifact_key
 
 
 class DiagramStateRepository:
@@ -493,12 +314,6 @@ class DiagramStateRepository:
             secret_access_key=_read_env("R2_SECRET_ACCESS_KEY"),
             locator=locator,
         )
-        self.redis = _UpstashClient(
-            url=_read_env("UPSTASH_REDIS_REST_URL"),
-            token=_read_env("UPSTASH_REDIS_REST_TOKEN"),
-        )
-        self.status_store = _FailureStatusStore(redis=self.redis, locator=locator)
-        self.quota_store = _QuotaStore(redis=self.redis)
         self.locator = locator
 
     def _slim_audit(self, audit: dict[str, Any]) -> dict[str, Any]:
@@ -506,13 +321,7 @@ class DiagramStateRepository:
             "sessionId": audit.get("sessionId"),
             "status": audit.get("status"),
             "stage": audit.get("stage"),
-            "provider": audit.get("provider"),
             "model": audit.get("model"),
-            "quotaStatus": audit.get("quotaStatus"),
-            "quotaBucket": audit.get("quotaBucket"),
-            "quotaDateUtc": audit.get("quotaDateUtc"),
-            "actualCommittedTokens": audit.get("actualCommittedTokens"),
-            "quotaResetAt": audit.get("quotaResetAt"),
             "estimatedCost": audit.get("estimatedCost"),
             "finalCost": audit.get("finalCost"),
             "graph": audit.get("graph"),
@@ -530,14 +339,8 @@ class DiagramStateRepository:
     def artifact_storage_is_configured(self) -> bool:
         return self.artifact_store.is_configured()
 
-    def status_store_is_configured(self) -> bool:
-        return self.status_store.is_configured()
-
     def is_configured(self) -> bool:
-        return self.artifact_storage_is_configured() or self.status_store_is_configured()
-
-    def quota_is_configured(self) -> bool:
-        return self.quota_store.is_configured()
+        return self.artifact_storage_is_configured()
 
     def persist_terminal_session_audit(
         self,
@@ -557,32 +360,13 @@ class DiagramStateRepository:
         )
         latest_session_summary = self._slim_audit(audit)
 
-        artifact_updated = False
         if self.artifact_storage_is_configured():
-            artifact_updated = self.artifact_store.update_artifact_latest_session_summary(
+            self.artifact_store.update_artifact_latest_session_summary(
                 username=username,
                 repo=repo,
                 visibility=resolved_visibility,
                 github_pat=github_pat,
                 latest_session_summary=latest_session_summary,
-            )
-
-        if audit.get("status") == "failed" and not artifact_updated and self.status_store_is_configured():
-            self.status_store.write(
-                username=username,
-                repo=repo,
-                visibility=resolved_visibility,
-                github_pat=github_pat,
-                latest_session_summary=latest_session_summary,
-            )
-            return
-
-        if self.status_store_is_configured():
-            self.status_store.clear(
-                username=username,
-                repo=repo,
-                visibility=resolved_visibility,
-                github_pat=github_pat,
             )
 
     def save_successful_diagram_state(
@@ -616,13 +400,6 @@ class DiagramStateRepository:
             github_pat=github_pat,
             slim_audit=slim_audit,
         )
-        if self.status_store_is_configured():
-            self.status_store.clear(
-                username=username,
-                repo=repo,
-                visibility=visibility,
-                github_pat=github_pat,
-            )
 
     def upsert_public_browse_index_entry(
         self,
@@ -641,30 +418,3 @@ class DiagramStateRepository:
             stargazer_count=stargazer_count,
         )
 
-    def reserve_complimentary_quota(
-        self,
-        *,
-        quota_date_utc: str,
-        quota_bucket: str,
-        token_limit: int,
-        requested_tokens: int,
-    ) -> tuple[bool, int]:
-        return self.quota_store.reserve(
-            quota_date_utc=quota_date_utc,
-            quota_bucket=quota_bucket,
-            token_limit=token_limit,
-            requested_tokens=requested_tokens,
-        )
-
-    def finalize_complimentary_quota(
-        self,
-        *,
-        quota_date_utc: str,
-        quota_bucket: str,
-        committed_tokens: int,
-    ) -> int:
-        return self.quota_store.finalize(
-            quota_date_utc=quota_date_utc,
-            quota_bucket=quota_bucket,
-            committed_tokens=committed_tokens,
-        )

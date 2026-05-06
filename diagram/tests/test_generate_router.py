@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.generate import generate_service as generate
-from app.generate.generate_dto import ComplimentaryQuotaReservation
 from app.mermaid.mermaid_dto import MermaidValidationResult
 from app.pricing.pricing_dto import GenerationTokenUsage
 
@@ -38,8 +37,7 @@ def test_generate_cost_success(monkeypatch):
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
 
     async def unexpected_count_input_tokens(**kwargs):
         raise AssertionError("default-key cost estimates should use the conservative local fallback")
@@ -67,19 +65,16 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
 
     async def fake_count_input_tokens(
         *,
-        provider,
         model,
         system_prompt,
         data,
         api_key=None,
         reasoning_effort=None,
     ):
-        assert provider == "openai"
         assert api_key == "sk-user"
         return 100
 
@@ -96,24 +91,6 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
     assert data["pricing_model"] == "gpt-5.4-mini"
 
 
-def test_generate_cost_blocks_provider_mismatch_when_complimentary_gate_is_enabled(monkeypatch):
-    monkeypatch.setattr(generate, "get_provider", lambda: "openrouter")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "openai/gpt-5.4")
-    monkeypatch.setattr(generate, "is_complimentary_gate_enabled", lambda: True)
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda **kwargs: (_ for _ in ()).throw(AssertionError("github data should not be fetched")),
-    )
-
-    response = client.post("/generate/cost", json={"username": "acme", "repo": "demo"})
-
-    assert response.status_code == 200
-    data = response.json()
-    assert data["ok"] is False
-    assert data["error_code"] == "COMPLIMENTARY_GATE_PROVIDER_MISMATCH"
-
-
 def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     monkeypatch.setattr(
         generate,
@@ -124,8 +101,7 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
     monkeypatch.setattr(
         generate.diagram_state_repository,
         "persist_terminal_session_audit",
@@ -150,7 +126,6 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
 
     async def fake_stream_completion(
         *,
-        provider,
         model,
         system_prompt,
         data,
@@ -216,7 +191,6 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
         return next(graph_outputs)
 
     monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: False)
     monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
     monkeypatch.setattr(generate.openai_service, "generate_structured_output", fake_generate_structured_output)
     monkeypatch.setattr(
@@ -244,149 +218,6 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     assert payloads[-1]["cost_summary"]["kind"] == "actual"
 
 
-def test_generate_stream_blocks_when_daily_free_quota_is_exhausted(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(generate.diagram_state_repository, "is_configured", lambda: True)
-    monkeypatch.setattr(generate.diagram_state_repository, "quota_is_configured", lambda: True)
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "persist_terminal_session_audit",
-        lambda **kwargs: None,
-    )
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100,
-            "graph_static_input_tokens": 200,
-        }
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: True)
-    monkeypatch.setattr(generate, "model_matches_complimentary_family", lambda model: True)
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (False, None, "2026-03-29T00:00:00+00:00"),
-    )
-
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
-
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "DAILY_FREE_TOKEN_LIMIT_REACHED"
-    assert payloads[-1]["quota_reset_at"] == "2026-03-29T00:00:00+00:00"
-
-
-def test_generate_stream_bypasses_quota_gate_for_user_api_keys(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "persist_terminal_session_audit",
-        lambda **kwargs: None,
-    )
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "save_successful_diagram_state",
-        lambda **kwargs: None,
-    )
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100,
-            "graph_static_input_tokens": 200,
-        }
-
-    async def fake_stream_completion(**kwargs):
-        async def generator():
-            yield "<explanation>Repo explanation</explanation>"
-
-        future = asyncio.get_running_loop().create_future()
-        future.set_result(
-            GenerationTokenUsage(input_tokens=100, output_tokens=50, total_tokens=150)
-        )
-        return generator(), future
-
-    async def fake_generate_structured_output(**kwargs):
-        return (
-            generate.DiagramGraph.model_validate(
-                {
-                    "groups": [],
-                    "nodes": [{
-                        "id": "api",
-                        "label": "API",
-                        "type": "service",
-                        "description": None,
-                        "groupId": None,
-                        "path": "src/main.py",
-                        "shape": None,
-                    }],
-                    "edges": [],
-                }
-            ),
-            '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"src/main.py"}],"edges":[]}',
-            GenerationTokenUsage(input_tokens=60, output_tokens=30, total_tokens=90),
-        )
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(
-        generate,
-        "should_apply_complimentary_gate",
-        lambda **kwargs: not kwargs.get("api_key"),
-    )
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (_ for _ in ()).throw(AssertionError("quota gate should be bypassed")),
-    )
-    monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
-    monkeypatch.setattr(generate.openai_service, "generate_structured_output", fake_generate_structured_output)
-    monkeypatch.setattr(
-        generate,
-        "validate_mermaid_syntax",
-        lambda diagram: MermaidValidationResult(valid=True),
-    )
-
-    response = client.post(
-        "/generate/stream",
-        json={"username": "acme", "repo": "demo", "api_key": "sk-user"},
-    )
-
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "complete"
-
-
 def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
     monkeypatch.setattr(
         generate,
@@ -397,10 +228,7 @@ def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_provider_label", lambda provider: "OpenAI")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: False)
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
 
     async def fake_estimate_generation_cost(**kwargs):
         return {
@@ -428,7 +256,7 @@ def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
     assert "100,000" in payloads[-1]["error"]
 
 
-def test_generate_stream_completes_without_storage_when_quota_gate_disabled(monkeypatch):
+def test_generate_stream_completes_without_storage(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
@@ -438,8 +266,7 @@ def test_generate_stream_completes_without_storage_when_quota_gate_disabled(monk
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
     monkeypatch.setattr(generate.diagram_state_repository, "is_configured", lambda: False)
     monkeypatch.setattr(
         generate.diagram_state_repository,
@@ -495,7 +322,6 @@ def test_generate_stream_completes_without_storage_when_quota_gate_disabled(monk
         )
 
     monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: False)
     monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
     monkeypatch.setattr(generate.openai_service, "generate_structured_output", fake_generate_structured_output)
     monkeypatch.setattr(
@@ -511,7 +337,7 @@ def test_generate_stream_completes_without_storage_when_quota_gate_disabled(monk
     assert payloads[-1]["status"] == "complete"
 
 
-def test_generate_stream_errors_when_quota_gate_enabled_without_upstash(monkeypatch):
+def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
@@ -521,262 +347,8 @@ def test_generate_stream_errors_when_quota_gate_enabled_without_upstash(monkeypa
             readme="# readme",
         ),
     )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(generate.diagram_state_repository, "quota_is_configured", lambda: False)
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (_ for _ in ()).throw(AssertionError("quota reservation should not run")),
-    )
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100,
-            "graph_static_input_tokens": 200,
-        }
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: True)
-
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
-
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "COMPLIMENTARY_GATE_STORAGE_UNAVAILABLE"
-    assert "Upstash Redis REST configuration" in payloads[-1]["error"]
-
-
-def test_generate_stream_finalizes_quota_with_exact_usage(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
+    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
     monkeypatch.setattr(generate.diagram_state_repository, "is_configured", lambda: True)
-    monkeypatch.setattr(generate.diagram_state_repository, "quota_is_configured", lambda: True)
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "persist_terminal_session_audit",
-        lambda **kwargs: None,
-    )
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "save_successful_diagram_state",
-        lambda **kwargs: None,
-    )
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100,
-            "graph_static_input_tokens": 200,
-        }
-
-    async def fake_stream_completion(**kwargs):
-        async def generator():
-            yield "<explanation>Repo explanation</explanation>"
-
-        future = asyncio.get_running_loop().create_future()
-        future.set_result(
-            GenerationTokenUsage(input_tokens=100, output_tokens=50, total_tokens=150)
-        )
-        return generator(), future
-
-    graph_outputs = iter(
-        [
-            (
-                generate.DiagramGraph.model_validate(
-                    {
-                        "groups": [],
-                        "nodes": [{
-                            "id": "api",
-                            "label": "API",
-                            "type": "service",
-                            "description": None,
-                            "groupId": None,
-                            "path": "missing.py",
-                            "shape": None,
-                        }],
-                        "edges": [],
-                    }
-                ),
-                '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"missing.py"}],"edges":[]}',
-                GenerationTokenUsage(input_tokens=60, output_tokens=30, total_tokens=90),
-            ),
-            (
-                generate.DiagramGraph.model_validate(
-                    {
-                        "groups": [],
-                        "nodes": [{
-                            "id": "api",
-                            "label": "API",
-                            "type": "service",
-                            "description": None,
-                            "groupId": None,
-                            "path": "src/main.py",
-                            "shape": None,
-                        }],
-                        "edges": [],
-                    }
-                ),
-                '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"src/main.py"}],"edges":[]}',
-                GenerationTokenUsage(input_tokens=70, output_tokens=35, total_tokens=105),
-            ),
-        ]
-    )
-
-    finalized = {}
-
-    async def fake_generate_structured_output(**kwargs):
-        return next(graph_outputs)
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: True)
-    monkeypatch.setattr(generate, "model_matches_complimentary_family", lambda model: True)
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (
-            True,
-            ComplimentaryQuotaReservation(
-                quota_bucket="openai:gpt-5.4-mini:complimentary",
-                quota_date_utc="2026-03-28",
-                quota_reset_at="2026-03-29T00:00:00+00:00",
-            ),
-            "2026-03-29T00:00:00+00:00",
-        ),
-    )
-    monkeypatch.setattr(
-        generate,
-        "finalize_complimentary_quota",
-        lambda **kwargs: finalized.update(kwargs),
-    )
-    monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
-    monkeypatch.setattr(generate.openai_service, "generate_structured_output", fake_generate_structured_output)
-    monkeypatch.setattr(
-        generate,
-        "validate_mermaid_syntax",
-        lambda diagram: MermaidValidationResult(valid=True),
-    )
-
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
-
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "complete"
-    assert finalized["committed_tokens"] == 345
-
-
-def test_generate_stream_finalizes_with_measured_usage_after_failure(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(generate.diagram_state_repository, "is_configured", lambda: True)
-    monkeypatch.setattr(generate.diagram_state_repository, "quota_is_configured", lambda: True)
-    monkeypatch.setattr(
-        generate.diagram_state_repository,
-        "persist_terminal_session_audit",
-        lambda **kwargs: None,
-    )
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100,
-            "graph_static_input_tokens": 200,
-        }
-
-    async def fake_stream_completion(**kwargs):
-        async def generator():
-            yield "<explanation>Repo explanation</explanation>"
-
-        future = asyncio.get_running_loop().create_future()
-        future.set_result(
-            GenerationTokenUsage(input_tokens=100, output_tokens=50, total_tokens=150)
-        )
-        return generator(), future
-
-    finalized = {}
-
-    async def fake_generate_structured_output(**kwargs):
-        raise RuntimeError("graph planning blew up")
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: True)
-    monkeypatch.setattr(generate, "model_matches_complimentary_family", lambda model: True)
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (
-            True,
-            ComplimentaryQuotaReservation(
-                quota_bucket="openai:gpt-5.4-mini:complimentary",
-                quota_date_utc="2026-03-28",
-                quota_reset_at="2026-03-29T00:00:00+00:00",
-            ),
-            "2026-03-29T00:00:00+00:00",
-        ),
-    )
-    monkeypatch.setattr(
-        generate,
-        "finalize_complimentary_quota",
-        lambda **kwargs: finalized.update(kwargs),
-    )
-    monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
-    monkeypatch.setattr(generate.openai_service, "generate_structured_output", fake_generate_structured_output)
-
-    response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
-
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "STREAM_FAILED"
-    assert finalized["committed_tokens"] == 150
-
-
-def test_generate_stream_rewrites_default_key_quota_errors_without_burning_reservation(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_provider", lambda: "openai")
-    monkeypatch.setattr(generate, "get_model", lambda provider=None: "gpt-5.4-mini")
-    monkeypatch.setattr(generate.diagram_state_repository, "is_configured", lambda: True)
-    monkeypatch.setattr(generate.diagram_state_repository, "quota_is_configured", lambda: True)
     monkeypatch.setattr(
         generate.diagram_state_repository,
         "persist_terminal_session_audit",
@@ -800,29 +372,7 @@ def test_generate_stream_rewrites_default_key_quota_errors_without_burning_reser
             "please check your plan and billing details.', 'type': 'insufficient_quota'}}"
         )
 
-    finalized = {}
-
     monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate, "should_apply_complimentary_gate", lambda **kwargs: True)
-    monkeypatch.setattr(generate, "model_matches_complimentary_family", lambda model: True)
-    monkeypatch.setattr(
-        generate,
-        "admit_complimentary_quota",
-        lambda **kwargs: (
-            True,
-            ComplimentaryQuotaReservation(
-                quota_bucket="openai:gpt-5.4-mini:complimentary",
-                quota_date_utc="2026-03-28",
-                quota_reset_at="2026-03-29T00:00:00+00:00",
-            ),
-            "2026-03-29T00:00:00+00:00",
-        ),
-    )
-    monkeypatch.setattr(
-        generate,
-        "finalize_complimentary_quota",
-        lambda **kwargs: finalized.update(kwargs),
-    )
     monkeypatch.setattr(generate.openai_service, "stream_completion", fake_stream_completion)
 
     response = client.post("/generate/stream", json={"username": "acme", "repo": "demo"})
@@ -832,4 +382,3 @@ def test_generate_stream_rewrites_default_key_quota_errors_without_burning_reser
     assert payloads[-1]["status"] == "error"
     assert payloads[-1]["error_code"] == "DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED"
     assert "default OpenAI key is temporarily unavailable" in payloads[-1]["error"]
-    assert finalized["committed_tokens"] == 0
