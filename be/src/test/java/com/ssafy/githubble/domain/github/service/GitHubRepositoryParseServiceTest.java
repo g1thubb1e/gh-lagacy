@@ -24,6 +24,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+// GitHub 레포지토리 파싱 서비스의 정상/예외 흐름을 검증하는 테스트
 class GitHubRepositoryParseServiceTest {
 
     private static final Long APPUSER_ID = 1L;
@@ -40,6 +41,7 @@ class GitHubRepositoryParseServiceTest {
         service = new GitHubRepositoryParseService(gitHubApiClient, userRepository);
     }
 
+    // 로그인 사용자의 GitHub 토큰으로 레포지토리 파싱
     @Test
     void parseRepositoryWithLoginUserGithubAccessToken() {
         givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
@@ -71,6 +73,7 @@ class GitHubRepositoryParseServiceTest {
         verify(gitHubApiClient).getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
     }
 
+    // README 없는 레포지토리 파싱
     @Test
     void parseRepositoryWithoutReadme() {
         givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
@@ -85,6 +88,7 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.warnings()).contains("README 파일을 찾을 수 없습니다.");
     }
 
+    // GitHub 파일 트리가 잘린 레포지토리 파싱
     @Test
     void parseRepositoryWithTruncatedTree() {
         givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
@@ -98,6 +102,7 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.treeTruncated()).isTrue();
     }
 
+    // README 내용 디코딩 실패 시 경고 포함 파싱
     @Test
     void parseRepositoryWithInvalidReadmeContent() {
         givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
@@ -123,6 +128,7 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.warnings()).contains("README 파일을 디코딩하지 못했습니다.");
     }
 
+    // owner 값이 비어 있을 때 입력 오류 검증
     @Test
     void parseRepositoryWithBlankOwner() {
         assertThatThrownBy(() -> service.parse(APPUSER_ID, " ", "repo"))
@@ -131,6 +137,7 @@ class GitHubRepositoryParseServiceTest {
                 .isEqualTo(ErrorCode.INVALID_INPUT);
     }
 
+    // 인증 사용자 ID가 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutAuthenticatedUserId() {
         assertThatThrownBy(() -> service.parse(null, "owner", "repo"))
@@ -139,6 +146,7 @@ class GitHubRepositoryParseServiceTest {
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
+    // 저장된 사용자가 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutSavedUser() {
         when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.empty());
@@ -149,6 +157,7 @@ class GitHubRepositoryParseServiceTest {
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
+    // GitHub access token이 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutGithubAccessToken() {
         givenUserWithGithubAccessToken(" ");
@@ -161,7 +170,7 @@ class GitHubRepositoryParseServiceTest {
 
     private void givenUserWithGithubAccessToken(String githubAccessToken) {
         User user = User.builder()
-                .githubId("1")
+                .githubId(1L)
                 .username("octocat")
                 .email("octocat@example.com")
                 .githubAccessToken(githubAccessToken)
