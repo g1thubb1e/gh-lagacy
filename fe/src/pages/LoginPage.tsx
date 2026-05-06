@@ -65,9 +65,7 @@ export default function LoginPage() {
             textShadow: '0 0 30px rgba(0,212,255,0.5), 0 0 60px rgba(0,212,255,0.2)',
           }}
         >
-          <span className="text-[50px] inline-block font-sans animate-login-orbit">
-            🛰
-          </span>
+          <span className="text-[50px] inline-block font-sans animate-login-orbit">🛰</span>
           GitHubble
         </div>
 
