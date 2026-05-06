@@ -94,7 +94,7 @@ public class AuthService {
                 .toUri();
     }
 
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public TokenCookieResponse loginWithGithub(String code) {
         User user = saveUser(code);
 
@@ -147,7 +147,7 @@ public class AuthService {
         return Long.parseLong(jwtTokenProvider.getContent(accessToken));
     }
 
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public void withdrawal(Long userId, String code){
         String githubAccessTokenFromApi = githubOAuthClient.exchangeCodeForAccessToken(code);
         GithubUserResponse githubUser = githubOAuthClient.fetchUser(githubAccessTokenFromApi);

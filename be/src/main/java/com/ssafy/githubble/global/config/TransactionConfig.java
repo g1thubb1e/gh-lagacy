@@ -19,17 +19,36 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 사용하는 경우 각 저장소에 맞는 트랜잭션 매니저를 제공하도록 구성합니다.
  *
  * 주요 제공 빈:
- * - Neo4jTransactionManager: Neo4j 드라이버와 DatabaseSelectionProvider를 사용하여 그래프 DB 트랜잭션을 처리합니다.
- *   이 빈은 @Primary로 표시되어 기본 PlatformTransactionManager로 선택됩니다.
  * - JpaTransactionManager: JPA(EntityManagerFactory)를 사용해 관계형 DB 트랜잭션을 처리합니다.
- * - TransactionTemplate: 지정된 PlatformTransactionManager를 래핑해 프로그래매틱 트랜잭션 템플릿을 제공합니다.
+ *   이 빈은 @Primary로 표시되어 기본 PlatformTransactionManager로 선택됩니다.
+ * - Neo4jTransactionManager: Neo4j 드라이버와 DatabaseSelectionProvider를 사용하여 그래프 DB 트랜잭션을 처리합니다.
+ * - TransactionTemplate: Neo4j 트랜잭션 매니저를 래핑해 프로그래매틱 트랜잭션 템플릿을 제공합니다.
  *
  * 주의사항:
- * - 여러 트랜잭션 매니저가 존재하므로, 필요한 경우 @Transactional 어노테이션에
- *   transactionManager 속성을 지정해 올바른 매니저를 참조해야 합니다.
+ * - Neo4j를 사용하는 서비스에서는 @Transactional(transactionManager = "neo4jTransactionManager")를 명시해야 합니다.
+ * - JPA를 사용하는 서비스에서는 @Transactional만 사용하면 기본(Primary) JPA 매니저가 선택됩니다.
  */
 @Configuration
 public class TransactionConfig {
+
+    /**
+     * JPA (관계형 DB) 전용 트랜잭션 매니저를 생성합니다.
+     *
+     * 파라미터:
+     * - EntityManagerFactory: JPA 엔티티 매니저 팩토리. 이 팩토리를 통해 EntityManager와 트랜잭션을 관리합니다.
+     *
+     * 반환값:
+     * - JpaTransactionManager: Spring의 JPA 트랜잭션 매니저 구현체
+     *
+     * 추가 설명:
+     * - 이 빈에 @Primary를 붙여 PlatformTransactionManager 타입으로 주입될 때 기본값으로 사용되게 했습니다.
+     *   JPA 기반 서비스에서 @Transactional만 사용하면 이 매니저가 선택됩니다.
+     */
+    @Bean
+    @Primary
+    public JpaTransactionManager jpaTransactionManager(EntityManagerFactory emf) {
+        return new JpaTransactionManager(emf);
+    }
 
     /**
      * Neo4j 전용 트랜잭션 매니저를 생성합니다.
@@ -41,34 +60,13 @@ public class TransactionConfig {
      * 반환값:
      * - Neo4jTransactionManager: Spring Data Neo4j에서 사용되는 트랜잭션 매니저
      *
-     * 추가 설명:
-     * - 이 빈에 @Primary를 붙여 PlatformTransactionManager 타입으로 주입될 때 기본값으로 사용되게 했습니다.
-     *   만약 특정 서비스나 리포지토리가 JPA 트랜잭션을 사용해야 한다면 @Transactional에
-     *   transactionManager="jpaTransactionManager"를 명시해야 합니다.
+     * 사용 예:
+     * - Neo4j 기반 서비스에서 @Transactional(transactionManager = "neo4jTransactionManager")로 지정하여 사용합니다.
      */
     @Bean
-    @Primary
     public Neo4jTransactionManager neo4jTransactionManager(Driver driver,
                                                             DatabaseSelectionProvider dbProvider) {
-        // Neo4j 드라이버와 DB 선택 provider를 이용해 Neo4j 트랜잭션 매니저를 생성
         return new Neo4jTransactionManager(driver, dbProvider);
-    }
-
-    /**
-     * JPA (관계형 DB) 전용 트랜잭션 매니저를 생성합니다.
-     *
-     * 파라미터:
-     * - EntityManagerFactory: JPA 엔티티 매니저 팩토리. 이 팩토리를 통해 EntityManager와 트랜잭션을 관리합니다.
-     *
-     * 반환값:
-     * - JpaTransactionManager: Spring의 JPA 트랜잭션 매니저 구현체
-     *
-     * 사용 예:
-     * - JPA 기반 서비스에서 @Transactional(transactionManager = "jpaTransactionManager")로 지정하여 사용합니다.
-     */
-    @Bean
-    public JpaTransactionManager jpaTransactionManager(EntityManagerFactory emf) {
-        return new JpaTransactionManager(emf);
     }
 
     /**

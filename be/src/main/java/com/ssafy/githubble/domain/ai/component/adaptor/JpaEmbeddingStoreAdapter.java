@@ -44,7 +44,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public List<String> addAll(List<Embedding> embeddings, List<TextSegment> segments) {
         if (embeddings.size() != segments.size()) {
             throw new IllegalArgumentException("embeddings/segments size mismatch");
@@ -76,7 +76,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager", readOnly = true)
+    @Transactional(readOnly = true)
     public EmbeddingSearchResult<TextSegment> search(EmbeddingSearchRequest req) {
         FilterKeys keys = parseEqualFilters(req.filter());
         if (keys.archId() == null || keys.kind() == null) {
@@ -110,7 +110,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public void removeAll(Filter filter) {
         FilterKeys keys = parseEqualFilters(filter);
         if (keys.archId() == null) {
