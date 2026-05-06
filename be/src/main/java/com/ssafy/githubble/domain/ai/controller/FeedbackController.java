@@ -21,13 +21,13 @@ public class FeedbackController {
     @PostMapping("/compare")
     public ResponseEntity<Void> compareAnswers(@Valid @RequestBody CompareFeedbackRequest request) {
         feedbackService.saveCompareFeedback(
-                request.getQuestion(),
-                request.getArchId(),
-                request.getSelectedAnswer(),
-                request.getAnswerA(),
-                request.getAnswerB(),
-                request.getQuestioner(),
-                request.getResponseTime()
+                request.question(),
+                request.archId(),
+                request.selectedAnswer(),
+                request.answerA(),
+                request.answerB(),
+                request.questioner(),
+                request.responseTime()
         );
         return ResponseEntity.noContent().build();
     }
@@ -35,14 +35,14 @@ public class FeedbackController {
     @PostMapping("/rate")
     public ResponseEntity<Void> rateAnswer(@Valid @RequestBody RatingFeedbackRequest request) {
         feedbackService.saveRatingFeedback(
-                request.getQuestion(),
-                request.getArchId(),
-                request.getScore(),
-                request.getAnswer(),
-                request.getComment(),
-                request.getType(),
-                request.getQuestioner(),
-                request.getResponseTime()
+                request.question(),
+                request.archId(),
+                request.score(),
+                request.answer(),
+                request.comment(),
+                request.type(),
+                request.questioner(),
+                request.responseTime()
         );
         return ResponseEntity.noContent().build();
     }

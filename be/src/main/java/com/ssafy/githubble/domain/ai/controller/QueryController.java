@@ -24,12 +24,12 @@ public class QueryController {
 
     @PostMapping("/qa-answer")
     public QaResponse queryQaAnswer(@Valid @RequestBody QueryRequest request) {
-        QueryIntent route = routingService.classify(request.getQuestion());
-        QueryResponse answerA = queryService.answer(request.getQuestion(), request.getArchId(), false);
-        QueryResponse answerB = queryService.answerVector(request.getQuestion(), request.getArchId());
+        QueryIntent route = routingService.classify(request.question());
+        QueryResponse answerA = queryService.answer(request.question(), request.archId(), false);
+        QueryResponse answerB = queryService.answerVector(request.question(), request.archId());
 
         CompletableFuture.runAsync(() ->
-                queryService.evalAndSave(request.getQuestion(), request.getArchId()));
+                queryService.evalAndSave(request.question(), request.archId()));
 
         return new QaResponse(answerA, answerB, route);
         //return new QaResponse(null, null, route);
@@ -37,30 +37,30 @@ public class QueryController {
 
     @PostMapping("/chat/http")
     public QueryResponse queryHttp(@Valid @RequestBody QueryRequest request) {
-        return queryService.answer(request.getQuestion(), request.getArchId(), false);
+        return queryService.answer(request.question(), request.archId(), false);
     }
 
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> query(@Valid @RequestBody QueryRequest request) {
-        return queryService.answerFlux(request.getQuestion(), request.getArchId());
+        return queryService.answerFlux(request.question(), request.archId());
     }
 
     @PostMapping(value = "/retrieve")
     public QueryResponse queryRetrieve(@Valid @RequestBody QueryRequest request) {
-        return queryService.retrieve(request.getQuestion(), request.getArchId());
+        return queryService.retrieve(request.question(), request.archId());
     }
 
     @PostMapping("/chat/test")
     public QueryResponse queryTest(@Valid @RequestBody QueryRequest request) {
-        request.setQuestion("이 프로젝트의 github 관련된 부분 설명해주세요");
-        request.setArchId("ahmedkhaleel2004__gitdiagram");
-        return queryService.answer(request.getQuestion(), request.getArchId(), true);
+        String question = "이 프로젝트의 github 관련된 부분 설명해주세요";
+        String archId = "ahmedkhaleel2004__gitdiagram";
+        return queryService.answer(question, archId, true);
     }
 
     @PostMapping("/route")
     public QueryIntent routeTest(@Valid @RequestBody QueryRequest request) {
-        routingService.classify(request.getQuestion());
-        return routingService.classify(request.getQuestion());
+        routingService.classify(request.question());
+        return routingService.classify(request.question());
     }
 
     record QaResponse(QueryResponse answerA, QueryResponse answerB, QueryIntent route) {}
