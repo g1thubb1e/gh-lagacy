@@ -35,7 +35,7 @@ public class GitHubRepositoryController {
 
     @Operation(
             summary = "GitHub 저장소 파싱",
-            description = "owner/repo를 입력받아 로그인 사용자의 GitHub access token으로 public 저장소 메타데이터, 언어, 트리, README, 설정 파일 목록을 수집합니다."
+            description = "owner/repo를 입력받아 로그인 사용자의 GitHub access token으로 public 저장소 메타데이터, 언어, 트리, README, 설정 파일 목록을 수집합니다. 요청 필드: owner 필수, repo 필수."
     )
     @PostMapping("/repositories/parse")
     public ResponseEntity<ApiResult<ParsedRepositoryResponse>> parseRepository(
