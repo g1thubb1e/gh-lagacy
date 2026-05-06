@@ -46,28 +46,40 @@ export function PlanetCard({
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-jetbrains mb-2">◈ 코어 분석</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">이 행성의 중심핵은 {repo.stargazers_count}개의 별과 {repo.forks_count}번의 분기로 구성되어 있습니다. 주 사용 언어는 {repo.language || '알 수 없음'}입니다.</p>
+            <p className="text-[13px] text-text-dim leading-relaxed mb-2">
+              이 행성의 중심핵은 {formatNum(repo.stargazers_count)}개의 별과 {formatNum(repo.forks_count)}번의 분기로 구성되어 있습니다.
+              주 사용 언어는 {repo.language || '알 수 없음'}이며, {repo.parseData?.defaultBranch || 'main'} 브랜치가 표준 궤도를 유지하고 있습니다.
+            </p>
           </div>
         );
       case 'commits':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-jetbrains mb-2">◎ 고리 분석</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">행성을 둘러싼 거대한 고리는 {repo.commits_count}번의 커밋 기록이 쌓여 형성되었습니다. 오랫동안 축적된 지층을 보여줍니다.</p>
+            <p className="text-[13px] text-text-dim leading-relaxed mb-2">
+              행성을 둘러싼 거대한 고리는 {formatNum(repo.commits_count)}번의 커밋 기록이 쌓여 형성되었습니다.
+              {repo.parseData?.parsedAt ? `${new Date(repo.parseData.parsedAt).toLocaleDateString()} 기준` : '최근'} 관측된 지층입니다.
+            </p>
           </div>
         );
       case 'prs':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-jetbrains mb-2">☄ 소행성대 분석</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">{repo.prs_count || 0}개의 Pull Request들이 소행성대를 이루며 공전하고 있습니다. 행성의 질량을 키우는 주요 자원입니다.</p>
+            <p className="text-[13px] text-text-dim leading-relaxed mb-2">
+              {formatNum(repo.prs_count || 0)}개의 Pull Request들이 소행성대를 이루며 공전하고 있습니다.
+              이 중 일부는 {repo.parseData?.owner}의 검토를 기다리고 있습니다.
+            </p>
           </div>
         );
       case 'issues':
         return (
           <div className="mt-4 p-4 bg-[rgba(255,50,50,0.05)] rounded-2xl border border-[rgba(255,50,50,0.2)] animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-[#ff5555] text-sm font-jetbrains mb-2">◐ 붉은 소행성 군락</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">{repo.open_issues_count}개의 미해결 Issue들이 하얀 빛을 내며 궤도를 돌고 있습니다. 행성의 안정성을 위해 처리가 필요합니다.</p>
+            <p className="text-[13px] text-text-dim leading-relaxed mb-2">
+              {formatNum(repo.open_issues_count)}개의 미해결 Issue들이 붉은 빛을 내며 궤도를 돌고 있습니다.
+              행성 {repo.name}의 안정성을 위해 정밀한 수리가 필요합니다.
+            </p>
           </div>
         );
       default:

@@ -15,47 +15,63 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
   const data = useMemo<AnalyzerData | null>(() => {
     if (selectedPart === "commits") {
       const arr = [];
-      let seed = 1;
+      // Use repo.id as seed for consistent look per repo
+      let seed = repo.id * 10000;
       for (let i = 0; i < 26; i++) {
         seed = (seed * 9301 + 49297) % 233280;
         arr.push(0.2 + (seed / 233280) * 0.8);
       }
       return { kind: "commits", series: arr };
     }
+    
     if (selectedPart === "prs") {
-      return {
-        kind: "prs",
-        items: [
-          { id: 9821, title: "feat(router): partial prerendering for nested routes", author: "lila", state: "open", age: "2h" },
-          { id: 9819, title: "fix(turbopack): chunk dedupe regression", author: "minho", state: "review", age: "8h" },
-          { id: 9817, title: "perf(image): switch to AVIF when supported", author: "rio", state: "open", age: "1d" },
-          { id: 9803, title: "docs: clarify ISR + on-demand revalidation", author: "june", state: "review", age: "2d" },
-        ],
-      };
+      // Generate some dynamic looking PRs based on repo name
+      const prefixes = ["feat", "fix", "chore", "perf", "refactor"];
+      const items: PRItem[] = Array.from({ length: 4 }).map((_, i) => ({
+        id: 1000 + i + Math.floor(repo.id % 500),
+        title: `${prefixes[i % prefixes.length]}(${repo.name.toLowerCase()}): dynamic update ${i + 1}`,
+        author: ["user1", "dev_star", "astro_coder", "nebula"][i % 4],
+        state: i === 1 || i === 3 ? "review" : "open",
+        age: `${i + 1}h`,
+      }));
+      return { kind: "prs", items };
     }
+    
     if (selectedPart === "issues") {
-      return {
-        kind: "issues",
-        items: [
-          { id: 71203, severity: "high", title: "Hydration mismatch on streaming with intercepting routes" },
-          { id: 71198, severity: "med", title: "App router: layout segment caching loses headers" },
-          { id: 71190, severity: "low", title: "next/font: variable font weight axis ignored" },
-        ],
-      };
+      const items: IssueItem[] = Array.from({ length: 3 }).map((_, i) => ({
+        id: 5000 + i + Math.floor(repo.id % 200),
+        severity: ["high", "med", "low"][i % 3],
+        title: `Issue with ${repo.name} ${["deployment", "rendering", "api layer"][i % 3]}`,
+      }));
+      return { kind: "issues", items };
     }
+    
     if (selectedPart === "planet") {
+      if (repo.parseData?.languages) {
+        const langs = repo.parseData.languages;
+        const totalBytes = Object.values(langs).reduce((a, b) => a + b, 0);
+        const languageItems: LangItem[] = Object.entries(langs)
+          .map(([name, bytes]) => ({
+            name,
+            pct: Math.round((bytes / totalBytes) * 100),
+          }))
+          .sort((a, b) => b.pct - a.pct)
+          .slice(0, 5); // Show top 5
+          
+        return { kind: "planet", languages: languageItems };
+      }
+      
+      // Fallback
       return {
         kind: "planet",
         languages: [
           { name: repo.language || "TypeScript", pct: 78 },
-          { name: "JavaScript", pct: 14 },
-          { name: "MDX", pct: 5 },
-          { name: "Other", pct: 3 },
+          { name: "Other", pct: 22 },
         ],
       };
     }
     return null;
-  }, [selectedPart, repo.id, repo.language]);
+  }, [selectedPart, repo.id, repo.name, repo.language, repo.parseData]);
 
   const fmt = (n: number | undefined) => {
     if (n == null) return "0";

@@ -133,7 +133,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           {/* Headline */}
           <div className="text-center">
-            <div className="font-jetbrains text-[11px] tracking-[0.25em] text-(--accent) mb-3.5 opacity-85">
+            <div className="font-pixel-eng text-[11px] tracking-[0.25em] text-(--accent) mb-3.5 opacity-85">
               레포 탐험 · v1.0
             </div>
             <h1 className="text-[40px] font-light tracking-[-0.02em] leading-[1.15] text-balance">
