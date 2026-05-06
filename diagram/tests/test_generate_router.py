@@ -168,6 +168,7 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
                             "shape": None,
                         }],
                         "edges": [],
+                        "techStacks": ["Python"],
                     }
                 ),
                 '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"missing.py"}],"edges":[]}',
@@ -187,6 +188,7 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
                             "shape": None,
                         }],
                         "edges": [],
+                        "techStacks": ["Python", "FastAPI"],
                     }
                 ),
                 '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"src/main.py"}],"edges":[]}',
@@ -225,6 +227,9 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     assert "diagram_compiling" in events
     assert events[-1] == "complete"
     assert payloads[-1]["graph"]["nodes"][0]["path"] == "src/main.py"
+    assert payloads[-1]["tech_stacks"] == ["Python", "FastAPI"]
+    assert "techStacks" not in payloads[-1]["graph"]
+    assert all("techStacks" not in payload["graph"] for payload in payloads if "graph" in payload)
     assert payloads[0]["cost_summary"]["kind"] == "estimate"
     assert payloads[-1]["cost_summary"]["kind"] == "actual"
 
@@ -345,6 +350,7 @@ def test_generate_stream_completes_without_storage(monkeypatch):
                         "shape": None,
                     }],
                     "edges": [],
+                    "techStacks": ["Python"],
                 }
             ),
             '{"groups":[],"nodes":[{"id":"api","label":"API","type":"service","path":"src/main.py"}],"edges":[]}',
@@ -372,6 +378,8 @@ def test_generate_stream_completes_without_storage(monkeypatch):
     assert posted_payloads[0]["repo"] == "demo"
     assert posted_payloads[0]["diagram"] == payloads[-1]["diagram"]
     assert posted_payloads[0]["graph"] == payloads[-1]["graph"]
+    assert "techStacks" not in posted_payloads[0]
+    assert "techStacks" not in posted_payloads[0]["graph"]
     assert payloads[-1]["ingest_result"] == {
         "ok": False,
         "status": "failed",

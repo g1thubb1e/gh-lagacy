@@ -43,6 +43,10 @@ Rules:
 - Every field defined by the schema must be present in the JSON output. When a field does not apply, set it to null rather than omitting it.
 - Do not emit Mermaid syntax.
 - Do not emit URLs, click lines, styles, classes, layout directives, or explanations outside the JSON.
+- Populate "techStacks" with technologies detected from the repository.
+- "techStacks" must only contain exact values from this allowlist:
+  ["Java", "Kotlin", "Python", "JavaScript", "TypeScript", "Go", "Rust", "Spring Boot", "Spring MVC", "Spring WebFlux", "Spring Security", "JPA", "Hibernate", "MyBatis", "NestJS", "Express", "Fastify", "Django", "Flask", "FastAPI", "Node.js", "React", "Next.js", "Vue.js", "Nuxt.js", "Angular", "Svelte", "Redux", "Recoil", "Zustand", "HTML5", "CSS3", "SCSS", "Tailwind CSS", "Styled-components", "Webpack", "Vite", "REST API", "GraphQL", "gRPC", "JWT", "OAuth 2.0", "MySQL", "PostgreSQL", "MongoDB", "Redis", "Elasticsearch", "Apache Kafka", "RabbitMQ", "Docker", "Docker Compose", "Kubernetes", "Nginx", "AWS EC2", "AWS S3", "AWS RDS", "Terraform", "Jenkins", "GitHub Actions", "Prometheus", "Grafana", "Loki", "JUnit", "Mockito", "Testcontainers", "Cypress", "Playwright", "ESLint", "Prettier", "Pandas", "NumPy", "Scikit-learn", "TensorFlow", "PyTorch", "Hugging Face Transformers", "LangChain", "Airflow", "MLflow", "WebSocket", "SSE", "Microservices", "Monolith", "SAGA Pattern", "CQRS"]
+- Include a technology only when the file tree, README, or explanation provides direct evidence. Use an empty array when there is no clear evidence.
 - Keep groups single-level only.
 - Use repo-relative file paths only when they exactly exist in the provided file tree.
 - The "type" field must stay freeform and repo-specific.

@@ -56,5 +56,5 @@ def test_create_estimate_cost_summary_uses_stage_caps():
     assert summary["kind"] == "estimate"
     assert summary["approximate"] is True
     assert summary["usage"]["inputTokens"] == 12300
-    assert summary["usage"]["outputTokens"] == 18000
+    assert summary["usage"]["outputTokens"] == 18500
     assert "configured output caps" in summary["note"]

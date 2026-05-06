@@ -189,6 +189,14 @@ def _append_stage_usage(audit: dict[str, Any], stage_usage: dict[str, Any]) -> d
     return next_audit
 
 
+def _graph_payload(graph: DiagramGraph) -> dict[str, Any]:
+    return graph.model_dump(by_alias=True, exclude={"techStacks"})
+
+
+def _ingest_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in payload.items() if key != "techStacks"}
+
+
 async def get_generation_cost(request: Request, parsed_request: GenerateRequest | None = None):
     timer = Timer()
     try:
@@ -302,6 +310,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             *,
             explanation: str,
             graph: dict[str, Any],
+            tech_stacks: list[str],
             diagram: str,
             used_own_key: bool,
             stargazer_count: int | None,
@@ -315,6 +324,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     repo=parsed.repo,
                     explanation=explanation,
                     graph=graph,
+                    tech_stacks=tech_stacks,
                     diagram=diagram,
                     audit=audit,
                     used_own_key=used_own_key,
@@ -611,7 +621,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 else:
                     has_complete_measured_usage = False
 
-                yield send({"status": status, "session_id": audit["sessionId"], "graph": graph.model_dump(by_alias=True)})
+                graph_payload = _graph_payload(graph)
+                yield send(
+                    {
+                        "status": status,
+                        "session_id": audit["sessionId"],
+                        "graph": graph_payload,
+                        "tech_stacks": graph.techStacks,
+                    }
+                )
 
                 issues = validate_diagram_graph(graph, file_tree_lookup)
                 feedback = None if not issues else format_graph_validation_feedback(issues)
@@ -620,7 +638,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     {
                         "attempt": attempt,
                         "rawOutput": raw_output,
-                        "graph": graph.model_dump(by_alias=True),
+                        "graph": graph_payload,
+                        "techStacks": graph.techStacks,
                         "validationFeedback": feedback,
                         "status": "succeeded" if not issues else "failed",
                         "createdAt": _now_iso(),
@@ -647,7 +666,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     continue
 
                 valid_graph = graph
-                audit["graph"] = graph.model_dump(by_alias=True)
+                audit["graph"] = graph_payload
+                audit["techStacks"] = graph.techStacks
                 audit["updatedAt"] = _now_iso()
                 break
 
@@ -675,7 +695,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "status": "diagram_compiling",
                     "session_id": audit["sessionId"],
                     "message": "Compiling Mermaid diagram...",
-                    "graph": valid_graph.model_dump(by_alias=True),
+                    "graph": _graph_payload(valid_graph),
+                    "tech_stacks": valid_graph.techStacks,
                     "graph_attempts": audit["graphAttempts"],
                 }
             )
@@ -730,11 +751,13 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             audit = _set_final_cost(audit, final_cost)
             audit = _set_success(_timeline(audit, "complete", "Diagram generation complete."))
             await _ensure_client_connected(request)
+            final_graph_payload = _graph_payload(valid_graph)
             successful_state_payload = diagram_state_repository.build_successful_diagram_state_payload(
                 username=parsed.username,
                 repo=parsed.repo,
                 explanation=explanation,
-                graph=valid_graph.model_dump(by_alias=True),
+                graph=final_graph_payload,
+                tech_stacks=valid_graph.techStacks,
                 diagram=diagram,
                 audit=audit,
                 used_own_key=bool(parsed.api_key),
@@ -743,12 +766,13 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             )
             await persist_successful_state(
                 explanation=explanation,
-                graph=valid_graph.model_dump(by_alias=True),
+                graph=final_graph_payload,
+                tech_stacks=valid_graph.techStacks,
                 diagram=diagram,
                 used_own_key=bool(parsed.api_key),
                 stargazer_count=getattr(github_data, "stargazer_count", None),
             )
-            ingest_result = await post_successful_state(successful_state_payload)
+            ingest_result = await post_successful_state(_ingest_payload(successful_state_payload))
 
             if storage_visibility == "public":
                 schedule_public_browse_index_update(
@@ -765,7 +789,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
                     "diagram": diagram,
                     "explanation": explanation,
-                    "graph": valid_graph.model_dump(by_alias=True),
+                    "graph": final_graph_payload,
+                    "tech_stacks": valid_graph.techStacks,
                     "graph_attempts": audit["graphAttempts"],
                     "latest_session_audit": audit,
                     "generated_at": audit["updatedAt"],
