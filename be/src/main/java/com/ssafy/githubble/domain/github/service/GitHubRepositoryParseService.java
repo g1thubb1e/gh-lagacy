@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.github.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
@@ -12,8 +14,10 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubTreeFile;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.entity.GitHubFileContentCache;
 import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
@@ -37,6 +41,8 @@ public class GitHubRepositoryParseService {
     private static final String INFRA = "INFRA";
     private static final String CONFIG = "CONFIG";
     private static final long MAX_TEXT_CONTENT_SIZE = 1024L * 1024L;
+    private static final long MAX_REPOSITORY_CACHE_SIZE = 1024L * 1024L;
+    private static final long CACHE_TTL_HOURS = 24L;
     private static final Set<String> BINARY_EXTENSIONS = Set.of(
             "png", "jpg", "jpeg", "gif", "webp", "ico", "pdf", "zip", "gz", "tar", "jar", "war",
             "class", "exe", "dll", "so", "dylib", "mp4", "mov", "avi", "mp3", "wav", "woff", "woff2", "ttf"
@@ -46,15 +52,19 @@ public class GitHubRepositoryParseService {
     private final GithubAccessTokenProvider githubAccessTokenProvider;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
+    private final GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient,
                                          GithubAccessTokenProvider githubAccessTokenProvider,
                                          GitHubRepositoryRepository gitHubRepositoryRepository,
-                                         GitHubFileContentCacheRepository gitHubFileContentCacheRepository) {
+                                         GitHubFileContentCacheRepository gitHubFileContentCacheRepository,
+                                         GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository) {
         this.gitHubApiClient = gitHubApiClient;
         this.githubAccessTokenProvider = githubAccessTokenProvider;
         this.gitHubRepositoryRepository = gitHubRepositoryRepository;
         this.gitHubFileContentCacheRepository = gitHubFileContentCacheRepository;
+        this.gitHubRepositoryTreeCacheRepository = gitHubRepositoryTreeCacheRepository;
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
@@ -64,9 +74,9 @@ public class GitHubRepositoryParseService {
 
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         validatePublicRepository(repository);
-        upsertRepository(owner, repo, repository);
+        GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
-        GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, repository.defaultBranch());
+        GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, repository.defaultBranch());
 
         List<String> warnings = new ArrayList<>();
         GitHubReadmeInfo readme = parseReadme(githubAccessToken, owner, repo, warnings);
@@ -99,24 +109,56 @@ public class GitHubRepositoryParseService {
         validate(owner, repo);
         validatePath(path);
         String githubAccessToken = getGithubAccessToken(appuserId);
+        Optional<GitHubRepositoryEntity> savedRepository = gitHubRepositoryRepository
+                .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo);
+        String resolvedRef = savedRepository
+                .map(GitHubRepositoryEntity::getDefaultBranch)
+                .map(defaultBranch -> normalizeRef(ref, defaultBranch))
+                .orElse(ref);
+
+        Optional<GitHubFileContentCache> savedCache = Optional.empty();
+        if (savedRepository.isPresent() && resolvedRef != null && !resolvedRef.isBlank()) {
+            savedCache = gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(
+                    savedRepository.get().getRepoId(),
+                    resolvedRef,
+                    path
+            );
+            if (savedCache.isPresent() && isFresh(savedCache.get().getFetchedAt())) {
+                GitHubFileContentCache cache = savedCache.get();
+                cache.touch();
+                return toFileContentResponse(owner, repo, resolvedRef, cache, true);
+            }
+        }
+
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         validatePublicRepository(repository);
         GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
-        String resolvedRef = normalizeRef(ref, repository.defaultBranch());
+        resolvedRef = normalizeRef(resolvedRef, repository.defaultBranch());
+
+        if (savedCache.isEmpty()) {
+            savedCache = gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(
+                    repositoryEntity.getRepoId(),
+                    resolvedRef,
+                    path
+            );
+            if (savedCache.isPresent() && isFresh(savedCache.get().getFetchedAt())) {
+                GitHubFileContentCache cache = savedCache.get();
+                cache.touch();
+                return toFileContentResponse(owner, repo, resolvedRef, cache, true);
+            }
+        }
 
         GitHubContentApiResponse content = gitHubApiClient.getContent(githubAccessToken, owner, repo, path, resolvedRef);
         validateFileContent(content);
 
-        Optional<GitHubFileContentCache> cached = gitHubFileContentCacheRepository
-                .findByRepositoryRepoIdAndSha(repositoryEntity.getRepoId(), content.sha());
-        if (cached.isPresent()) {
-            GitHubFileContentCache cache = cached.get();
-            cache.touch();
-            return toFileContentResponse(owner, repo, resolvedRef, cache, true);
-        }
-
         GitHubFileContentResponse response = buildFileContentResponse(owner, repo, resolvedRef, content, false);
-        gitHubFileContentCacheRepository.save(toCache(repositoryEntity, owner, repo, resolvedRef, response));
+        GitHubFileContentCache newCache = toCache(repositoryEntity, owner, repo, resolvedRef, response);
+        evictOldCachesIfNeeded(repositoryEntity.getRepoId(), savedCache.orElse(null), newCache);
+        if (savedCache.isPresent()) {
+            savedCache.get().refresh(newCache);
+        } else {
+            gitHubFileContentCacheRepository.save(newCache);
+        }
         return response;
     }
 
@@ -127,10 +169,10 @@ public class GitHubRepositoryParseService {
         String githubAccessToken = getGithubAccessToken(appuserId);
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         validatePublicRepository(repository);
-        upsertRepository(owner, repo, repository);
+        GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
         String resolvedRef = normalizeRef(ref, repository.defaultBranch());
 
-        GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, resolvedRef);
+        GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, resolvedRef);
         List<GitHubTreeFile> matches = parseTreeFiles(tree).stream()
                 .filter(file -> "blob".equals(file.type()))
                 .filter(file -> matchesQuery(file.path(), query))
@@ -147,6 +189,82 @@ public class GitHubRepositoryParseService {
     private void validate(String owner, String repo) {
         if (owner == null || owner.isBlank() || repo == null || repo.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    private boolean isFresh(LocalDateTime fetchedAt) {
+        return fetchedAt != null && fetchedAt.isAfter(LocalDateTime.now().minusHours(CACHE_TTL_HOURS));
+    }
+
+    private void evictOldCachesIfNeeded(Long repoId, GitHubFileContentCache refreshingCache,
+                                        GitHubFileContentCache newCache) {
+        if (!Boolean.TRUE.equals(newCache.getContentAvailable()) || newCache.getSize() == null
+                || newCache.getSize() <= 0 || newCache.getSize() > MAX_REPOSITORY_CACHE_SIZE) {
+            return;
+        }
+
+        long cachedSize = gitHubFileContentCacheRepository.sumCachedContentSize(repoId);
+        if (refreshingCache != null && Boolean.TRUE.equals(refreshingCache.getContentAvailable())
+                && refreshingCache.getSize() != null) {
+            cachedSize -= refreshingCache.getSize();
+        }
+        if (cachedSize + newCache.getSize() <= MAX_REPOSITORY_CACHE_SIZE) {
+            return;
+        }
+
+        long currentSize = cachedSize;
+        for (GitHubFileContentCache oldCache : gitHubFileContentCacheRepository
+                .findByRepositoryRepoIdAndContentAvailableTrueOrderByLastAccessedAtAsc(repoId)) {
+            if (currentSize + newCache.getSize() <= MAX_REPOSITORY_CACHE_SIZE) {
+                break;
+            }
+            if (oldCache == refreshingCache) {
+                continue;
+            }
+            currentSize -= oldCache.getSize() == null ? 0L : oldCache.getSize();
+            gitHubFileContentCacheRepository.delete(oldCache);
+        }
+    }
+
+    private GitHubTreeApiResponse getTreeWithCache(String githubAccessToken, GitHubRepositoryEntity repositoryEntity,
+                                                   String owner, String repo, String ref) {
+        Optional<GitHubRepositoryTreeCache> savedCache = gitHubRepositoryTreeCacheRepository
+                .findByRepositoryRepoIdAndRef(repositoryEntity.getRepoId(), ref);
+        if (savedCache.isPresent() && isFresh(savedCache.get().getFetchedAt())) {
+            GitHubRepositoryTreeCache cache = savedCache.get();
+            cache.touch();
+            return deserializeTree(cache.getTreeJson());
+        }
+
+        GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, ref);
+        String treeJson = serializeTree(tree);
+        if (savedCache.isPresent()) {
+            savedCache.get().refresh(tree == null ? null : tree.sha(), tree != null && tree.truncated(), treeJson);
+        } else {
+            gitHubRepositoryTreeCacheRepository.save(new GitHubRepositoryTreeCache(
+                    repositoryEntity,
+                    ref,
+                    tree == null ? null : tree.sha(),
+                    tree != null && tree.truncated(),
+                    treeJson
+            ));
+        }
+        return tree;
+    }
+
+    private String serializeTree(GitHubTreeApiResponse tree) {
+        try {
+            return objectMapper.writeValueAsString(tree);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "GitHub 파일 트리를 캐시에 저장하지 못했습니다.");
+        }
+    }
+
+    private GitHubTreeApiResponse deserializeTree(String treeJson) {
+        try {
+            return objectMapper.readValue(treeJson, GitHubTreeApiResponse.class);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "GitHub 파일 트리 캐시를 읽지 못했습니다.");
         }
     }
 

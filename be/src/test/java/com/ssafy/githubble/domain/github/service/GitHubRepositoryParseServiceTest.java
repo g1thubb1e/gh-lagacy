@@ -9,16 +9,21 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.entity.GitHubFileContentCache;
 import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +31,9 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,6 +46,7 @@ class GitHubRepositoryParseServiceTest {
     private GithubAccessTokenProvider githubAccessTokenProvider;
     private GitHubRepositoryRepository gitHubRepositoryRepository;
     private GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
+    private GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository;
     private GitHubRepositoryParseService service;
 
     @BeforeEach
@@ -47,15 +55,19 @@ class GitHubRepositoryParseServiceTest {
         githubAccessTokenProvider = mock(GithubAccessTokenProvider.class);
         gitHubRepositoryRepository = mock(GitHubRepositoryRepository.class);
         gitHubFileContentCacheRepository = mock(GitHubFileContentCacheRepository.class);
+        gitHubRepositoryTreeCacheRepository = mock(GitHubRepositoryTreeCacheRepository.class);
         service = new GitHubRepositoryParseService(
                 gitHubApiClient,
                 githubAccessTokenProvider,
                 gitHubRepositoryRepository,
-                gitHubFileContentCacheRepository
+                gitHubFileContentCacheRepository,
+                gitHubRepositoryTreeCacheRepository
         );
-        when(gitHubRepositoryRepository.save(org.mockito.ArgumentMatchers.any(GitHubRepositoryEntity.class)))
+        when(gitHubRepositoryRepository.save(ArgumentMatchers.any(GitHubRepositoryEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
-        when(gitHubFileContentCacheRepository.save(org.mockito.ArgumentMatchers.any(GitHubFileContentCache.class)))
+        when(gitHubFileContentCacheRepository.save(ArgumentMatchers.any(GitHubFileContentCache.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(gitHubRepositoryTreeCacheRepository.save(ArgumentMatchers.any(GitHubRepositoryTreeCache.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -72,7 +84,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(Optional.of(readme("# Spring Boot")));
 
-        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "spring-projects", "spring-boot");
+        final ParsedRepositoryResponse response = service.parse(APPUSER_ID, "spring-projects", "spring-boot");
 
         assertThat(response.fullName()).isEqualTo("spring-projects/spring-boot");
         assertThat(response.defaultBranch()).isEqualTo("main");
@@ -102,7 +114,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
+        final ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.readme()).isNull();
         assertThat(response.warnings()).contains("README 파일을 찾을 수 없습니다.");
@@ -117,7 +129,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(true));
         when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
 
-        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
+        final ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.treeTruncated()).isTrue();
     }
@@ -144,7 +156,7 @@ class GitHubRepositoryParseServiceTest {
                         "https://github.com/owner/repo/blob/main/README.md"
                 )));
 
-        ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
+        final ParsedRepositoryResponse response = service.parse(APPUSER_ID, "owner", "repo");
 
         assertThat(response.readme().content()).isNull();
         assertThat(response.warnings()).contains("README 파일을 디코딩하지 못했습니다.");
@@ -202,7 +214,7 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
         when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main"))
                 .thenReturn(content("src/App.java", "class App {}", "file-sha", 12L));
-        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndSha(null, "file-sha"))
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/App.java"))
                 .thenReturn(Optional.empty());
 
         GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/App.java", null);
@@ -210,7 +222,52 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.content()).isEqualTo("class App {}");
         assertThat(response.contentAvailable()).isTrue();
         assertThat(response.cached()).isFalse();
-        verify(gitHubFileContentCacheRepository).save(org.mockito.ArgumentMatchers.any(GitHubFileContentCache.class));
+        verify(gitHubFileContentCacheRepository).save(ArgumentMatchers.any(GitHubFileContentCache.class));
+    }
+
+    @Test
+    @DisplayName("유효한 파일 캐시가 있으면 GitHub Contents API를 호출하지 않는다")
+    void getFileContentUsesFreshCacheWithoutCallingGithubContentApi() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubFileContentCache freshCache = fileContentCache(savedRepository, "src/App.java", "class App {}", "file-sha", 12L);
+        setField(freshCache, "fetchedAt", LocalDateTime.now().minusHours(1));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main"))
+                .thenReturn(content("src/App.java", "class App {}", "file-sha", 12L));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/App.java"))
+                .thenReturn(Optional.of(freshCache));
+
+        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/App.java", null);
+
+        assertThat(response.content()).isEqualTo("class App {}");
+        assertThat(response.cached()).isTrue();
+        verify(gitHubApiClient, never()).getContent(anyString(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("만료된 파일 캐시는 GitHub Contents API로 다시 조회한다")
+    void getFileContentRefreshesExpiredCache() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubFileContentCache expiredCache = fileContentCache(savedRepository, "src/App.java", "old content", "old-sha", 11L);
+        setField(expiredCache, "fetchedAt", LocalDateTime.now().minusHours(25));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main"))
+                .thenReturn(content("src/App.java", "new content", "new-sha", 11L));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/App.java"))
+                .thenReturn(Optional.of(expiredCache));
+
+        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/App.java", null);
+
+        assertThat(response.content()).isEqualTo("new content");
+        assertThat(response.cached()).isFalse();
+        assertThat(expiredCache.getSha()).isEqualTo("new-sha");
+        verify(gitHubApiClient).getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main");
     }
 
     @Test
@@ -270,13 +327,78 @@ class GitHubRepositoryParseServiceTest {
                         "download-url",
                         "html-url"
                 ));
-        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndSha(null, "large-sha"))
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "large.log"))
                 .thenReturn(Optional.empty());
 
         GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "large.log", null);
 
         assertThat(response.contentAvailable()).isFalse();
         assertThat(response.unavailableReason()).isEqualTo("FILE_TOO_LARGE");
+    }
+
+    @Test
+    @DisplayName("저장소 캐시 총량이 1MB를 넘으면 오래된 파일 캐시를 제거한다")
+    void getFileContentEvictsOldCachesWhenRepositoryCacheLimitExceeded() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubFileContentCache oldCache = fileContentCache(savedRepository, "old/App.java", "old content", "old-sha", 400L * 1024L);
+        setField(oldCache, "fetchedAt", LocalDateTime.now().minusHours(1));
+        setField(oldCache, "lastAccessedAt", LocalDateTime.now().minusHours(2));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/Large.java", "main"))
+                .thenReturn(content("src/Large.java", "x".repeat(700 * 1024), "large-cache-sha", 700L * 1024L));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/Large.java"))
+                .thenReturn(Optional.empty());
+        when(gitHubFileContentCacheRepository.sumCachedContentSize(null)).thenReturn(900L * 1024L);
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndContentAvailableTrueOrderByLastAccessedAtAsc(null))
+                .thenReturn(List.of(oldCache));
+
+        service.getFileContent(APPUSER_ID, "owner", "repo", "src/Large.java", null);
+
+        verify(gitHubFileContentCacheRepository).delete(oldCache);
+    }
+
+    @Test
+    @DisplayName("유효한 트리 캐시가 있으면 GitHub Tree API를 호출하지 않는다")
+    void searchFilesUsesFreshTreeCacheWithoutCallingGithubTreeApi() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubRepositoryTreeCache treeCache = treeCache(savedRepository, treeWithDuplicateFileNamesJson());
+        setField(treeCache, "fetchedAt", LocalDateTime.now().minusHours(1));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubRepositoryTreeCacheRepository.findByRepositoryRepoIdAndRef(null, "main"))
+                .thenReturn(Optional.of(treeCache));
+
+        GitHubFileSearchResponse response = service.searchFiles(APPUSER_ID, "owner", "repo", "Dockerfile", null);
+
+        assertThat(response.matches()).hasSize(2);
+        verify(gitHubApiClient, never()).getTree(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("만료된 트리 캐시는 GitHub Tree API로 다시 조회한다")
+    void searchFilesRefreshesExpiredTreeCache() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubRepositoryTreeCache treeCache = treeCache(savedRepository, treeWithDuplicateFileNamesJson());
+        setField(treeCache, "fetchedAt", LocalDateTime.now().minusHours(25));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubRepositoryTreeCacheRepository.findByRepositoryRepoIdAndRef(null, "main"))
+                .thenReturn(Optional.of(treeCache));
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main"))
+                .thenReturn(treeWithDuplicateFileNames());
+
+        GitHubFileSearchResponse response = service.searchFiles(APPUSER_ID, "owner", "repo", "Dockerfile", null);
+
+        assertThat(response.matches()).hasSize(2);
+        assertThat(treeCache.getTreeSha()).isEqualTo("sha");
+        verify(gitHubApiClient).getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main");
     }
 
     @Test
@@ -302,7 +424,7 @@ class GitHubRepositoryParseServiceTest {
                 .thenReturn(treeWithDuplicateFileNames());
         when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "be/Dockerfile", "main"))
                 .thenReturn(content("be/Dockerfile", "FROM eclipse-temurin:21", "docker-sha", 22L));
-        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndSha(null, "docker-sha"))
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "be/Dockerfile"))
                 .thenReturn(Optional.empty());
 
         GitHubFileSearchResponse response = service.searchFiles(APPUSER_ID, "owner", "repo", "be/Dockerfile", null);
@@ -314,6 +436,72 @@ class GitHubRepositoryParseServiceTest {
     private void givenGithubAccessToken(String githubAccessToken) {
         when(githubAccessTokenProvider.getGithubAccessToken(APPUSER_ID))
                 .thenReturn(githubAccessToken);
+    }
+
+    private GitHubRepositoryEntity repositoryEntity() {
+        return new GitHubRepositoryEntity(
+                100L,
+                "owner",
+                "repo",
+                "main",
+                "Repository",
+                false,
+                "https://github.com/owner/repo"
+        );
+    }
+
+    private GitHubFileContentCache fileContentCache(GitHubRepositoryEntity repository, String path, String content,
+                                                    String sha, Long size) {
+        return new GitHubFileContentCache(
+                repository,
+                "owner",
+                "repo",
+                "main",
+                path,
+                path.substring(path.lastIndexOf('/') + 1),
+                path.substring(path.lastIndexOf('.') + 1),
+                sha,
+                "file",
+                size,
+                "base64",
+                content,
+                true,
+                false,
+                false,
+                null,
+                "git-url",
+                "html-url",
+                "download-url"
+        );
+    }
+
+    private GitHubRepositoryTreeCache treeCache(GitHubRepositoryEntity repository, String treeJson) {
+        return new GitHubRepositoryTreeCache(repository, "main", "old-sha", false, treeJson);
+    }
+
+    private String treeWithDuplicateFileNamesJson() {
+        return """
+                {
+                  "sha": "sha",
+                  "url": "url",
+                  "tree": [
+                    {"path": "Dockerfile", "mode": "100644", "type": "blob", "sha": "sha1", "size": 100, "url": "url1"},
+                    {"path": "be/Dockerfile", "mode": "100644", "type": "blob", "sha": "sha2", "size": 120, "url": "url2"},
+                    {"path": "be", "mode": "040000", "type": "tree", "sha": "sha3", "url": "url3"}
+                  ],
+                  "truncated": false
+                }
+                """;
+    }
+
+    private void setField(Object target, String name, Object value) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private GitHubRepositoryApiResponse repository() {
@@ -376,9 +564,9 @@ class GitHubRepositoryParseServiceTest {
         );
     }
 
-    private GitHubContentApiResponse content(String path, String content, String sha, Long size) {
-        String encoded = Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8));
-        String name = path.substring(path.lastIndexOf('/') + 1);
+    private static GitHubContentApiResponse content(String path, String content, String sha, Long size) {
+        final String encoded = Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8));
+        final String name = path.substring(path.lastIndexOf('/') + 1);
         return new GitHubContentApiResponse(
                 name,
                 path,
@@ -394,8 +582,8 @@ class GitHubRepositoryParseServiceTest {
         );
     }
 
-    private GitHubContentApiResponse readme(String content) {
-        String encoded = Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8));
+    private static GitHubContentApiResponse readme(String content) {
+        final String encoded = Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8));
         return new GitHubContentApiResponse(
                 "README.md",
                 "README.md",

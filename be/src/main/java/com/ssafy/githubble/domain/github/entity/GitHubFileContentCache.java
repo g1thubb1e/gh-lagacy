@@ -22,7 +22,7 @@ import java.util.UUID;
 @Table(
         name = "github_file_content_cache",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uk_github_file_content_cache_repo_sha", columnNames = {"repo_id", "sha"})
+                @UniqueConstraint(name = "uk_github_file_content_cache_repo_ref_path", columnNames = {"repo_id", "ref", "path"})
         }
 )
 @Getter
@@ -131,6 +131,26 @@ public class GitHubFileContentCache {
         this.gitUrl = gitUrl;
         this.htmlUrl = htmlUrl;
         this.downloadUrl = downloadUrl;
+    }
+
+    public void refresh(GitHubFileContentCache source) {
+        this.fileName = source.fileName;
+        this.fileExtension = source.fileExtension;
+        this.sha = source.sha;
+        this.type = source.type;
+        this.size = source.size;
+        this.encoding = source.encoding;
+        this.content = source.content;
+        this.contentAvailable = source.contentAvailable;
+        this.contentEncoded = source.contentEncoded;
+        this.binary = source.binary;
+        this.unavailableReason = source.unavailableReason;
+        this.gitUrl = source.gitUrl;
+        this.htmlUrl = source.htmlUrl;
+        this.downloadUrl = source.downloadUrl;
+        LocalDateTime now = LocalDateTime.now();
+        this.fetchedAt = now;
+        this.lastAccessedAt = now;
     }
 
     public void touch() {
