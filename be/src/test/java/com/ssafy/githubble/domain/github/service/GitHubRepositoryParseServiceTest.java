@@ -479,12 +479,9 @@ class GitHubRepositoryParseServiceTest {
                                                     String sha, Long size) {
         return new GitHubFileContentCache(
                 repository,
-                "owner",
-                "repo",
                 "main",
                 path,
                 path.substring(path.lastIndexOf('/') + 1),
-                path.substring(path.lastIndexOf('.') + 1),
                 sha,
                 "file",
                 size,
@@ -492,11 +489,8 @@ class GitHubRepositoryParseServiceTest {
                 content,
                 true,
                 false,
-                false,
                 null,
-                "git-url",
-                "html-url",
-                "download-url"
+                "html-url"
         );
     }
 

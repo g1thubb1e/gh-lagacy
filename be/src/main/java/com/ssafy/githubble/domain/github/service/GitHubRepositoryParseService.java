@@ -241,7 +241,6 @@ public class GitHubRepositoryParseService {
                 .findByRepositoryRepoIdAndRef(repositoryEntity.getRepoId(), ref);
         if (savedCache.isPresent() && isFresh(savedCache.get().getFetchedAt())) {
             GitHubRepositoryTreeCache cache = savedCache.get();
-            cache.touch();
             return deserializeTree(cache.getTreeJson());
         }
 
@@ -412,13 +411,10 @@ public class GitHubRepositoryParseService {
                 content.size(),
                 content.encoding(),
                 decodedContent,
-                false,
                 contentAvailable,
                 binary,
                 unavailableReason,
-                content.gitUrl(),
                 content.htmlUrl(),
-                content.downloadUrl(),
                 cached
         );
     }
@@ -427,24 +423,18 @@ public class GitHubRepositoryParseService {
                                            GitHubFileContentResponse response) {
         return new GitHubFileContentCache(
                 repository,
-                owner,
-                repo,
                 ref,
                 response.path(),
                 response.name(),
-                extractExtension(response.path()),
                 response.sha(),
                 response.type(),
                 response.size(),
                 response.encoding(),
                 response.content(),
                 response.contentAvailable(),
-                response.contentEncoded(),
                 response.binary(),
                 response.unavailableReason(),
-                response.gitUrl(),
-                response.htmlUrl(),
-                response.downloadUrl()
+                response.htmlUrl()
         );
     }
 
@@ -461,13 +451,10 @@ public class GitHubRepositoryParseService {
                 cache.getSize(),
                 cache.getEncoding(),
                 cache.getContent(),
-                cache.getContentEncoded(),
                 cache.getContentAvailable(),
                 cache.getBinary(),
                 cache.getUnavailableReason(),
-                cache.getGitUrl(),
                 cache.getHtmlUrl(),
-                cache.getDownloadUrl(),
                 cached
         );
     }

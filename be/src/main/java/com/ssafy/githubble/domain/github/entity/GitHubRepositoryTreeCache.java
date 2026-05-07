@@ -8,15 +8,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
@@ -53,18 +50,6 @@ public class GitHubRepositoryTreeCache {
     @Column(name = "fetched_at", nullable = false)
     private LocalDateTime fetchedAt;
 
-    @Column(name = "last_accessed_at", nullable = false)
-    private LocalDateTime lastAccessedAt;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    @Column(name = "tree_cache_uuid", nullable = false, unique = true)
-    private UUID treeCacheUuid;
-
     public GitHubRepositoryTreeCache(GitHubRepositoryEntity repository, String ref, String treeSha,
                                      Boolean truncated, String treeJson) {
         this.repository = repository;
@@ -72,35 +57,13 @@ public class GitHubRepositoryTreeCache {
         this.treeSha = treeSha;
         this.truncated = truncated;
         this.treeJson = treeJson;
+        this.fetchedAt = LocalDateTime.now();
     }
 
     public void refresh(String treeSha, Boolean truncated, String treeJson) {
         this.treeSha = treeSha;
         this.truncated = truncated;
         this.treeJson = treeJson;
-        LocalDateTime now = LocalDateTime.now();
-        this.fetchedAt = now;
-        this.lastAccessedAt = now;
-    }
-
-    public void touch() {
-        this.lastAccessedAt = LocalDateTime.now();
-    }
-
-    @PrePersist
-    void prePersist() {
-        LocalDateTime now = LocalDateTime.now();
-        this.createdAt = now;
-        this.updatedAt = now;
-        this.fetchedAt = now;
-        this.lastAccessedAt = now;
-        if (this.treeCacheUuid == null) {
-            this.treeCacheUuid = UUID.randomUUID();
-        }
-    }
-
-    @PreUpdate
-    void preUpdate() {
-        this.updatedAt = LocalDateTime.now();
+        this.fetchedAt = LocalDateTime.now();
     }
 }

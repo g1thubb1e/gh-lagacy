@@ -11,13 +11,10 @@ public record GitHubFileContentResponse(
         Long size,
         String encoding,
         String content,
-        boolean contentEncoded,
         boolean contentAvailable,
         boolean binary,
         String unavailableReason,
-        String gitUrl,
         String htmlUrl,
-        String downloadUrl,
         boolean cached
 ) {
 }
