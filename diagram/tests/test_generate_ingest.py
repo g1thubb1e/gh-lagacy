@@ -1,17 +1,19 @@
-import json
-
 import requests
 
-from app.generate.generate_ingest import get_ingest_url, post_generated_diagram_json
+from app.generate.generate_ingest import (
+    get_ingest_timeout_seconds,
+    get_ingest_url,
+    post_generated_diagram_json,
+)
 
 
 def test_get_ingest_url_uses_configured_base_url(monkeypatch):
     monkeypatch.setenv("INGEST_SERVER_BASE_URL", "https://example.com/api/")
 
-    assert get_ingest_url() == "https://example.com/api/ingest/test"
+    assert get_ingest_url() == "https://example.com/api/ingest"
 
 
-def test_post_generated_diagram_json_posts_multipart_file(monkeypatch):
+def test_post_generated_diagram_json_posts_json_body(monkeypatch):
     posted = {}
 
     class FakeResponse:
@@ -19,9 +21,9 @@ def test_post_generated_diagram_json_posts_multipart_file(monkeypatch):
         status_code = 200
         text = "accepted"
 
-    def fake_post(url, *, files, timeout):
+    def fake_post(url, *, json, timeout):
         posted["url"] = url
-        posted["files"] = files
+        posted["json"] = json
         posted["timeout"] = timeout
         return FakeResponse()
 
@@ -33,27 +35,21 @@ def test_post_generated_diagram_json_posts_multipart_file(monkeypatch):
     assert post_generated_diagram_json(payload) == {
         "ok": True,
         "status": "success",
-        "url": "https://example.com/ingest/test",
+        "url": "https://example.com/ingest",
         "status_code": 200,
         "response_text": "accepted",
-        "file_field": "file",
-        "file_name": "acme-demo-diagram.json",
     }
-    file_name, file_content, content_type = posted["files"]["file"]
     assert posted == {
-        "url": "https://example.com/ingest/test",
-        "files": {
-            "file": (
-                file_name,
-                file_content,
-                content_type,
-            ),
-        },
-        "timeout": 10,
+        "url": "https://example.com/ingest",
+        "json": payload,
+        "timeout": 60,
     }
-    assert file_name == "acme-demo-diagram.json"
-    assert json.loads(file_content.decode("utf-8")) == payload
-    assert content_type == "application/json"
+
+
+def test_get_ingest_timeout_seconds_uses_configured_value(monkeypatch):
+    monkeypatch.setenv("INGEST_TIMEOUT_SECONDS", "120")
+
+    assert get_ingest_timeout_seconds() == 120
 
 
 def test_post_generated_diagram_json_skips_when_base_url_is_missing(monkeypatch):
@@ -82,10 +78,8 @@ def test_post_generated_diagram_json_returns_failed_response(monkeypatch):
     assert post_generated_diagram_json({"diagram": "flowchart TD"}) == {
         "ok": False,
         "status": "failed",
-        "url": "https://example.com/ingest/test",
+        "url": "https://example.com/ingest",
         "status_code": 500,
         "response_text": "boom",
-        "file_field": "file",
-        "file_name": "unknown-repository-diagram.json",
         "error": "Ingest request failed with HTTP 500.",
     }

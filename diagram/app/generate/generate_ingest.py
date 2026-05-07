@@ -1,16 +1,15 @@
 from __future__ import annotations
 
 import os
-import json
 from typing import Any
 from urllib.parse import urljoin
 
 import requests
 
-INGEST_PATH = "/ingest/test"
+INGEST_PATH = "/ingest"
 INGEST_SERVER_BASE_URL_ENV = "INGEST_SERVER_BASE_URL"
-DEFAULT_INGEST_TIMEOUT_SECONDS = 10
-INGEST_FILE_FIELD_NAME = "file"
+INGEST_TIMEOUT_SECONDS_ENV = "INGEST_TIMEOUT_SECONDS"
+DEFAULT_INGEST_TIMEOUT_SECONDS = 60
 
 
 def _read_env(name: str) -> str | None:
@@ -25,12 +24,17 @@ def get_ingest_url() -> str | None:
     return urljoin(f"{base_url.rstrip('/')}/", INGEST_PATH.lstrip("/"))
 
 
-def _build_ingest_file_name(payload: dict[str, Any]) -> str:
-    username = str(payload.get("username") or "unknown").strip() or "unknown"
-    repo = str(payload.get("repo") or "repository").strip() or "repository"
-    safe_username = "".join(char if char.isalnum() or char in {"-", "_"} else "-" for char in username)
-    safe_repo = "".join(char if char.isalnum() or char in {"-", "_"} else "-" for char in repo)
-    return f"{safe_username}-{safe_repo}-diagram.json"
+def get_ingest_timeout_seconds() -> float:
+    raw_timeout = _read_env(INGEST_TIMEOUT_SECONDS_ENV)
+    if not raw_timeout:
+        return DEFAULT_INGEST_TIMEOUT_SECONDS
+
+    try:
+        timeout = float(raw_timeout)
+    except ValueError:
+        return DEFAULT_INGEST_TIMEOUT_SECONDS
+
+    return timeout if timeout > 0 else DEFAULT_INGEST_TIMEOUT_SECONDS
 
 
 def post_generated_diagram_json(payload: dict[str, Any]) -> dict[str, Any]:
@@ -42,18 +46,10 @@ def post_generated_diagram_json(payload: dict[str, Any]) -> dict[str, Any]:
             "error": f"{INGEST_SERVER_BASE_URL_ENV} is not configured.",
         }
 
-    file_name = _build_ingest_file_name(payload)
-    file_content = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     response = requests.post(
         ingest_url,
-        files={
-            INGEST_FILE_FIELD_NAME: (
-                file_name,
-                file_content,
-                "application/json",
-            ),
-        },
-        timeout=DEFAULT_INGEST_TIMEOUT_SECONDS,
+        json=payload,
+        timeout=get_ingest_timeout_seconds(),
     )
     result = {
         "ok": response.ok,
@@ -61,8 +57,6 @@ def post_generated_diagram_json(payload: dict[str, Any]) -> dict[str, Any]:
         "url": ingest_url,
         "status_code": response.status_code,
         "response_text": response.text,
-        "file_field": INGEST_FILE_FIELD_NAME,
-        "file_name": file_name,
     }
     if not response.ok:
         result["error"] = f"Ingest request failed with HTTP {response.status_code}."

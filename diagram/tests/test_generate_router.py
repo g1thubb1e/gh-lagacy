@@ -343,11 +343,9 @@ def test_generate_stream_completes_without_storage(monkeypatch):
         or {
             "ok": False,
             "status": "failed",
-            "url": "https://example.com/ingest/test",
+            "url": "https://example.com/ingest",
             "status_code": 500,
             "response_text": "boom",
-            "file_field": "file",
-            "file_name": "acme-demo-diagram.json",
             "error": "Ingest request failed with HTTP 500.",
         },
     )
@@ -415,17 +413,17 @@ def test_generate_stream_completes_without_storage(monkeypatch):
     assert posted_payloads[0]["username"] == "acme"
     assert posted_payloads[0]["repo"] == "demo"
     assert posted_payloads[0]["diagram"] == payloads[-1]["diagram"]
+    assert posted_payloads[0]["explanation"] == payloads[-1]["explanation"]
     assert posted_payloads[0]["graph"] == payloads[-1]["graph"]
+    assert posted_payloads[0]["latestSessionSummary"]["sessionId"] == payloads[-1]["session_id"]
     assert "techStacks" not in posted_payloads[0]
     assert "techStacks" not in posted_payloads[0]["graph"]
     assert payloads[-1]["ingest_result"] == {
         "ok": False,
         "status": "failed",
-        "url": "https://example.com/ingest/test",
+        "url": "https://example.com/ingest",
         "status_code": 500,
         "response_text": "boom",
-        "file_field": "file",
-        "file_name": "acme-demo-diagram.json",
         "error": "Ingest request failed with HTTP 500.",
     }
 
