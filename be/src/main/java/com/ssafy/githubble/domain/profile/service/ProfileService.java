@@ -11,7 +11,6 @@ import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.repository.ProfileRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
