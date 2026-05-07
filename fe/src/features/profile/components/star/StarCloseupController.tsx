@@ -5,6 +5,7 @@ import CloseupController from './CloseupController';
 export default function StarCloseupController() {
   const mode = useStarInteractionStore((s) => s.mode);
   const starPos = useStarInteractionStore((s) => s.starWorldPosition);
+  const setCloseupReady = useStarInteractionStore((s) => s.setCloseupReady);
 
   // LEVA_TEMP
   const dev = useDevControls('StarCloseup', {
@@ -22,6 +23,7 @@ export default function StarCloseupController() {
       targetPosition={starPos}
       cameraOffset={[dev.camX, dev.camY, dev.camZ]}
       lookAtOffset={[dev.lookX, dev.lookY, dev.lookZ]}
+      onReady={setCloseupReady}
     />
   );
 }

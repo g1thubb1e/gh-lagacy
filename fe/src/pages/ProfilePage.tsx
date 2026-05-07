@@ -100,7 +100,9 @@ export default function ProfilePage() {
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={MOCK_USER_PROFILE} isMoving={isMoving} />
-        {showReadme && <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />}
+        {showReadme && mode !== 'closeup' && (
+          <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />
+        )}
       </div>
 
       {/* 우상단 — CameraCard (KeyHints 포함) */}
@@ -126,7 +128,7 @@ export default function ProfilePage() {
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <OrbitControls
           ref={orbitRef}
-          enabled={mode !== 'closeup'} // ✅ 추가
+          enabled={mode !== 'closeup'}
           enableRotate={mode !== 'closeup'}
           enableZoom={mode !== 'closeup'}
           enablePan={mode !== 'closeup'}

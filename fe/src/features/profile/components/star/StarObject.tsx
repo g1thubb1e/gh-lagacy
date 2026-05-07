@@ -5,13 +5,7 @@ import { useGLTF, Center, useAnimations } from '@react-three/drei';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import StarLabel from './StarLabel';
-
-interface Repo {
-  name: string;
-  stars: number;
-  url: string;
-  language: string;
-}
+import StarCloseupBox from './StarCloseupBox';
 
 interface StarObjectProps {
   position?: [number, number, number];
@@ -19,11 +13,24 @@ interface StarObjectProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
+interface Repo {
+  name: string;
+  description: string;
+  url: string;
+  language: string;
+  stars: number;
+  lastCommitAt: string; // ISO
+  createdAt: string; // ISO
+}
+
 const MOCK_TOP_REPO: Repo = {
   name: 'awesome-project',
-  stars: 312,
-  url: 'https://github.com/',
+  description: 'A 3D interactive GitHub profile visualization with space theme',
+  url: 'https://github.com',
   language: 'TypeScript',
+  stars: 312,
+  lastCommitAt: '2026-04-28T14:32:00Z',
+  createdAt: '2024-01-15T09:00:00Z',
 };
 
 useGLTF.preload('/star.glb');
@@ -34,7 +41,11 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
     posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
     posZ: { value: 1.8, min: -10, max: 10, step: 0.1 },
   });
-
+  const closeupDev = useDevControls('StarCloseupBox', {
+    boxX: { value: -5, min: -5, max: 5, step: 0.1 },
+    boxY: { value: 0.2, min: -3, max: 3, step: 0.1 },
+    boxZ: { value: -0.8, min: -3, max: 3, step: 0.1 },
+  });
   const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
 
   const groupRef = useRef<THREE.Group>(null);
@@ -44,7 +55,7 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
   // ✅ store에서 mode 읽기
   const mode = useStarInteractionStore((s) => s.mode);
   const isInZone = mode === 'inZone';
-  const showLabel = mode === 'inZone' || mode === 'closeup';
+  const showLabel = mode === 'inZone';
 
   const cloned = useMemo(() => scene.clone(true), [scene]);
   const setStarWorldPosition = useStarInteractionStore((s) => s.setStarWorldPosition);
@@ -101,6 +112,9 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
           showPressE={isInZone} // ✅ closeup일 땐 press E 숨김
         />
       </group>
+      {mode === 'closeup' && (
+        <StarCloseupBox position={[closeupDev.boxX, closeupDev.boxY, closeupDev.boxZ]} repo={repo} />
+      )}
     </group>
   );
 }

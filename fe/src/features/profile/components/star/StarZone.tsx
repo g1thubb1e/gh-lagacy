@@ -33,11 +33,10 @@ function createGradientTexture(): THREE.Texture {
 }
 
 export default function StarZone({ position, size }: StarZoneProps) {
-  const mode = useStarInteractionStore((s) => s.mode);
-  const isActive = mode === 'inZone' || mode === 'closeup';
-
   const particleMeshRef = useRef<THREE.InstancedMesh>(null);
   const glowMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const dotMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const transitionRef = useRef(0);
 
   const [w, d] = size;
   const hw = w / 2;
@@ -117,28 +116,37 @@ export default function StarZone({ position, size }: StarZoneProps) {
   const tmpObj = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((state, delta) => {
+    const currentMode = useStarInteractionStore.getState().mode;
+    const isActive = currentMode === 'inZone' || currentMode === 'closeup';
+
     const t = state.clock.elapsedTime;
 
-    // 가장자리 빛 펄스
-    const baseOpacity = isActive ? 0.7 : 0.35;
-    const pulse = Math.sin(t * 2) * 0.1;
+    const targetTransition = isActive ? 1 : 0;
+    transitionRef.current = THREE.MathUtils.lerp(transitionRef.current, targetTransition, delta * 6);
+    const tr = transitionRef.current;
+
+    const dotOpacity = 0.7 + (0.95 - 0.7) * tr;
+    dotMatRefs.current.forEach((mat) => {
+      if (mat) mat.opacity = dotOpacity;
+    });
+
+    const baseOpacity = 0.35 + (0.7 - 0.35) * tr;
+    const pulse = Math.sin(t * 2) * 0.1 * tr;
     const opacity = baseOpacity + pulse;
 
     glowMatRefs.current.forEach((mat) => {
       if (mat) mat.opacity = opacity;
     });
 
-    // 파티클
     const mesh = particleMeshRef.current;
     if (!mesh) return;
 
-    if (!isActive) {
-      mesh.visible = false;
+    if (tr < 0.01 && !isActive) {
+      mesh.scale.setScalar(0);
       return;
     }
-    mesh.visible = true;
+    mesh.scale.setScalar(1);
 
-    // 카메라 위치 가져와서 파티클이 카메라 향하도록
     const cam = state.camera;
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
@@ -149,7 +157,7 @@ export default function StarZone({ position, size }: StarZoneProps) {
       const fade = Math.sin(p.phase * Math.PI);
 
       tmpObj.position.set(p.x, y, p.z);
-      tmpObj.scale.setScalar(PARTICLE_SIZE * fade);
+      tmpObj.scale.setScalar(PARTICLE_SIZE * fade * tr);
       tmpObj.lookAt(cam.position); // 카메라 향함 (billboard)
       tmpObj.updateMatrix();
 
@@ -170,9 +178,12 @@ export default function StarZone({ position, size }: StarZoneProps) {
         >
           <planeGeometry args={[DOT_SIZE, DOT_SIZE]} />
           <meshBasicMaterial
+            ref={(m) => {
+              dotMatRefs.current[i] = m;
+            }}
             color={COLOR}
             transparent
-            opacity={isActive ? 0.95 : 0.7}
+            opacity={0.7}
             toneMapped={false}
             side={THREE.DoubleSide}
           />
@@ -205,12 +216,7 @@ export default function StarZone({ position, size }: StarZoneProps) {
       ))}
 
       {/* 진입 시 파티클 (네모, 카메라 향함) */}
-      <instancedMesh
-        ref={particleMeshRef}
-        args={[undefined, undefined, PARTICLE_COUNT]}
-        visible={false}
-        frustumCulled={false}
-      >
+      <instancedMesh ref={particleMeshRef} args={[undefined, undefined, PARTICLE_COUNT]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial color={COLOR} toneMapped={false} transparent side={THREE.DoubleSide} />
       </instancedMesh>

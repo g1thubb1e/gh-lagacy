@@ -31,14 +31,13 @@ const footOffset = new THREE.Vector3(0, 0, 0);
 
 export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroActive = false }: CameraFollowProps) {
   const { camera } = useThree();
-  const mode = useStarInteractionStore((s) => s.mode);
 
   const prevTargetPos = useRef(new THREE.Vector3());
   const isTransitioning = useRef(true);
   const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
-  const prevModeRef = useRef(mode);
+  const prevModeRef = useRef(useStarInteractionStore.getState().mode);
 
   useEffect(() => {
     if (prevViewMode.current !== viewMode) {
@@ -48,12 +47,14 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   }, [viewMode]);
 
   useFrame((_, delta) => {
-    if (prevModeRef.current === 'closeup' && mode !== 'closeup') {
+    const currentMode = useStarInteractionStore.getState().mode;
+
+    if (prevModeRef.current === 'closeup' && currentMode !== 'closeup') {
       isTransitioning.current = true;
     }
-    prevModeRef.current = mode;
+    prevModeRef.current = currentMode;
 
-    if (mode === 'closeup') return;
+    if (currentMode === 'closeup') return;
 
     if (!targetRef.current || !orbitRef.current) return;
     targetRef.current.getWorldPosition(tempCurrentTargetPos);

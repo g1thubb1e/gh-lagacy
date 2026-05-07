@@ -24,7 +24,6 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 
   const { scene, animations } = useGLTF('/astronaut.glb');
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
-  const mode = useStarInteractionStore((s) => s.mode);
   const opacityRef = useRef(1);
 
   const clips = useMemo(() => {
@@ -96,7 +95,8 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
   }, [actions]);
 
   useFrame((_, delta) => {
-    const target = mode === 'closeup' ? 0 : 1;
+    const currentMode = useStarInteractionStore.getState().mode;
+    const target = currentMode === 'closeup' ? 0 : 1;
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
 
     clonedScene.traverse((obj) => {
@@ -107,7 +107,7 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       mat.opacity = opacityRef.current;
     });
 
-    if (mode === 'closeup') return;
+    if (currentMode === 'closeup') return;
     if (!outerGroup.current) return;
 
     const { forward, backward, left, right, space } = keys.current;

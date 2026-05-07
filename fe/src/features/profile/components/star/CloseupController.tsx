@@ -14,6 +14,8 @@ interface CloseupControllerProps {
   lookAtOffset?: [number, number, number];
   /** lerp 속도 (0~1, 클수록 빠름) */
   lerpFactor?: number;
+  /** 준비 완료 콜백 */
+  onReady?: (ready: boolean) => void;
 }
 
 const DEFAULT_CAMERA_OFFSET: [number, number, number] = [2, 0, 4];
@@ -27,6 +29,7 @@ export default function CloseupController({
   cameraOffset = DEFAULT_CAMERA_OFFSET,
   lookAtOffset = DEFAULT_LOOK_OFFSET,
   lerpFactor = DEFAULT_LERP,
+  onReady,
 }: CloseupControllerProps) {
   const { camera } = useThree();
 
@@ -62,6 +65,7 @@ export default function CloseupController({
     if (!active && isActiveRef.current) {
       isActiveRef.current = false;
       finishedRef.current = false;
+      onReady?.(false);
       // hasSavedRef는 그대로 둠 (복귀 lerp에서 사용)
     }
 
@@ -83,6 +87,7 @@ export default function CloseupController({
         camera.position.copy(tmpTargetPos);
         camera.lookAt(tmpLookPos);
         finishedRef.current = true;
+        onReady?.(true);
       }
     }
     // 복귀 lerp는 CameraFollow가 처리하도록 위임
