@@ -18,8 +18,8 @@ public class GithubContributionClient {
     private final WebClient githubWebClient;
 
     private static final String COMMIT_COUNT_QUERY = """
-            query($login: String!, $from: DateTime!, $to: DateTime!) {
-              user(login: $login) {
+            query($username: String!, $from: DateTime!, $to: DateTime!) {
+              user(login: $username) {
                 contributionsCollection(from: $from, to: $to) {
                   totalCommitContributions
                 }
