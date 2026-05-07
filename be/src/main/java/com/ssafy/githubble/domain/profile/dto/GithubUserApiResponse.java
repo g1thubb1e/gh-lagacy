@@ -3,7 +3,7 @@ package com.ssafy.githubble.domain.profile.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 
-// TODO: commit_year 구현 필요
+// GitHub user 응답 DTO
 public record GithubUserApiResponse(
         String login, // username
         Long id,
