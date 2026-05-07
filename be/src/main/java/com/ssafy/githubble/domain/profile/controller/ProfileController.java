@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("v1/profiles")
+@RequestMapping("/v1/profiles")
 @RequiredArgsConstructor
 @Tag(name = "Profile", description = "GitHub 사용자 프로필 조회 API")
 @SecurityRequirement(name = "cookieAuth")
