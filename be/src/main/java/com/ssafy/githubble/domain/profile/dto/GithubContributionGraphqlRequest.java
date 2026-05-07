@@ -1,11 +1,12 @@
 package com.ssafy.githubble.domain.profile.dto;
 
+// GitHub totalCommitContributions 요청 DTO
 public record GithubContributionGraphqlRequest(
         String query,
         Variables variables
 ) {
     public record Variables(
-            String login,
+            String username,
             String from,
             String to
     ) {
@@ -13,13 +14,13 @@ public record GithubContributionGraphqlRequest(
 
     public static GithubContributionGraphqlRequest of(
             String query,
-            String login,
+            String username,
             String from,
             String to
     ) {
         return new GithubContributionGraphqlRequest(
                 query,
-                new Variables(login, from, to)
+                new Variables(username, from, to)
         );
     }
 }

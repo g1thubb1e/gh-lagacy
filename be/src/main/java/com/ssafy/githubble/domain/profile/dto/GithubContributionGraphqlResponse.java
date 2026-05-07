@@ -2,6 +2,7 @@ package com.ssafy.githubble.domain.profile.dto;
 
 import java.util.List;
 
+// GitHub totalCommitContributions 응답 DTO
 public record GithubContributionGraphqlResponse(
         Data data,
         List<GraphqlError> errors
