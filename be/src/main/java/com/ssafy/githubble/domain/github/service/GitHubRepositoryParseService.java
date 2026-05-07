@@ -148,6 +148,15 @@ public class GitHubRepositoryParseService {
             }
         }
 
+        if (savedCache.isPresent() && !isFresh(savedCache.get().getFetchedAt())) {
+            GitHubFileContentCache cache = savedCache.get();
+            GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, resolvedRef);
+            if (hasSameSha(tree, path, cache)) {
+                cache.markValidatedUnchanged();
+                return toFileContentResponse(owner, repo, resolvedRef, cache, true);
+            }
+        }
+
         GitHubContentApiResponse content = gitHubApiClient.getContent(githubAccessToken, owner, repo, path, resolvedRef);
         validateFileContent(content);
 
@@ -266,6 +275,18 @@ public class GitHubRepositoryParseService {
         } catch (JsonProcessingException e) {
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "GitHub 파일 트리 캐시를 읽지 못했습니다.");
         }
+    }
+
+    private boolean hasSameSha(GitHubTreeApiResponse tree, String path, GitHubFileContentCache cache) {
+        if (tree == null || tree.tree() == null || cache.getSha() == null) {
+            return false;
+        }
+
+        return tree.tree().stream()
+                .filter(item -> "blob".equals(item.type()))
+                .filter(item -> path.equals(item.path()))
+                .map(GitHubTreeApiResponse.TreeItem::sha)
+                .anyMatch(cache.getSha()::equals);
     }
 
     private void validatePath(String path) {

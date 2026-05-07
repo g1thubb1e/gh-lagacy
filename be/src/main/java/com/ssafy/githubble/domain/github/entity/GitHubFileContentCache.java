@@ -77,7 +77,7 @@ public class GitHubFileContentCache {
     @Column(name = "content_encoded", nullable = false)
     private Boolean contentEncoded;
 
-    @Column(name = "binary", nullable = false)
+    @Column(name = "is_binary", nullable = false)
     private Boolean binary;
 
     @Column(name = "unavailable_reason", length = 50)
@@ -155,6 +155,13 @@ public class GitHubFileContentCache {
 
     public void touch() {
         this.lastAccessedAt = LocalDateTime.now();
+    }
+
+    public void markValidatedUnchanged() {
+        LocalDateTime now = LocalDateTime.now();
+        this.fetchedAt = now;
+        this.lastAccessedAt = now;
+        this.updatedAt = now;
     }
 
     @PrePersist

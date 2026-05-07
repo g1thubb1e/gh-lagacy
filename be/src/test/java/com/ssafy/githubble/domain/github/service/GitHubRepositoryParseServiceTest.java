@@ -248,26 +248,51 @@ class GitHubRepositoryParseServiceTest {
     }
 
     @Test
-    @DisplayName("만료된 파일 캐시는 GitHub Contents API로 다시 조회한다")
-    void getFileContentRefreshesExpiredCache() {
+    @DisplayName("만료된 파일 캐시의 SHA가 변경되면 GitHub Contents API로 다시 조회한다")
+    void getFileContentRefreshesExpiredCacheWhenShaChanged() {
         givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
         GitHubRepositoryEntity savedRepository = repositoryEntity();
-        GitHubFileContentCache expiredCache = fileContentCache(savedRepository, "src/App.java", "old content", "old-sha", 11L);
+        GitHubFileContentCache expiredCache = fileContentCache(savedRepository, "src/main/java/App.java", "old content", "old-sha", 11L);
         setField(expiredCache, "fetchedAt", LocalDateTime.now().minusHours(25));
         when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
                 .thenReturn(Optional.of(savedRepository));
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
-        when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main"))
-                .thenReturn(content("src/App.java", "new content", "new-sha", 11L));
-        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/App.java"))
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main"))
+                .thenReturn(tree(false));
+        when(gitHubApiClient.getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/main/java/App.java", "main"))
+                .thenReturn(content("src/main/java/App.java", "new content", "new-sha", 11L));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/main/java/App.java"))
                 .thenReturn(Optional.of(expiredCache));
 
-        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/App.java", null);
+        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/main/java/App.java", null);
 
         assertThat(response.content()).isEqualTo("new content");
         assertThat(response.cached()).isFalse();
         assertThat(expiredCache.getSha()).isEqualTo("new-sha");
-        verify(gitHubApiClient).getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/App.java", "main");
+        verify(gitHubApiClient).getContent(GITHUB_ACCESS_TOKEN, "owner", "repo", "src/main/java/App.java", "main");
+    }
+
+    @Test
+    @DisplayName("만료된 파일 캐시의 SHA가 같으면 GitHub Contents API를 호출하지 않는다")
+    void getFileContentUsesExpiredCacheWhenShaUnchanged() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubFileContentCache expiredCache = fileContentCache(savedRepository, "src/main/java/App.java", "class App {}", "sha4", 40L);
+        setField(expiredCache, "fetchedAt", LocalDateTime.now().minusHours(25));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main"))
+                .thenReturn(tree(false));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "src/main/java/App.java"))
+                .thenReturn(Optional.of(expiredCache));
+
+        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "src/main/java/App.java", null);
+
+        assertThat(response.content()).isEqualTo("class App {}");
+        assertThat(response.cached()).isTrue();
+        verify(gitHubApiClient).getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main");
+        verify(gitHubApiClient, never()).getContent(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
     @Test
