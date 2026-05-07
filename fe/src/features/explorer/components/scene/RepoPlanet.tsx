@@ -27,6 +27,7 @@ interface RepoPlanetProps {
   position: [number, number, number];
   isSceneVisible?: boolean;
   isActiveRepo?: boolean;
+  isWarping?: boolean;
   selectedPart?: SelectedPart | null;
   onTrackObject?: (obj: THREE.Object3D | null) => void;
   onClickPart?: (part: SelectedPart) => void;
@@ -38,7 +39,7 @@ import { IssueAsteroids } from './IssueAsteroids';
 
 
 
-export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart }: RepoPlanetProps) {
+export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = false, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart }: RepoPlanetProps) {
   const groupRef = useRef<THREE.Group>(null)
 
   // Refs for tracking
@@ -155,6 +156,8 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
               radius={beltRadius}
               title={`Pull Requests (${repo.prs_count || 0})`}
               onCardClick={() => handlePartClick('prs')}
+              isVisible={isSceneVisible && !isWarping}
+              occludeRef={[planetRef]}
             />
           </group>
 
@@ -169,6 +172,8 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
                 radius={issueRadius}
                 title={`Issues (${repo.open_issues_count})`}
                 onCardClick={() => handlePartClick('issues')}
+                isVisible={isSceneVisible && !isWarping}
+                occludeRef={[planetRef]}
               />
             </group>
           )}

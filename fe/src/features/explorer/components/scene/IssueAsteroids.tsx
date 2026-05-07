@@ -4,7 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { AsteroidCard } from './AsteroidCard'
 
-export function IssueAsteroids({ count, radius, title, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void }) {
+export function IssueAsteroids({ count, radius, title, onCardClick, isVisible = true, occludeRef }: { count: number; radius: number; title?: string; onCardClick?: () => void; isVisible?: boolean; occludeRef?: React.RefObject<THREE.Object3D>[] }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
@@ -28,6 +28,37 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
   }, [scene])
 
   useEffect(() => {
+    if (!meshRef.current || !geometry) return
+
+    const dummy = new THREE.Object3D()
+    for (let i = 0; i < count; i++) {
+      const isRepresentative = i === 0;
+      const angle = isRepresentative
+        ? Math.PI * 0.1
+        : (i / count) * Math.PI * 2 + Math.random() * 0.5
+      const r = isRepresentative
+        ? radius
+        : radius + (Math.random() - 0.5) * 2
+      const y = isRepresentative
+        ? 0.5
+        : (Math.random() - 0.5) * 2
+        
+      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
+      dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
+      // smaller than normal asteroids
+      const scale = isRepresentative ? 0.04 : 0.005 + Math.random() * 0.015
+      dummy.scale.set(scale, scale, scale)
+      dummy.updateMatrix()
+      meshRef.current.setMatrixAt(i, dummy.matrix)
+
+      if (isRepresentative) {
+        setRepPos(new THREE.Vector3(dummy.position.x, dummy.position.y, dummy.position.z))
+      }
+    }
+    meshRef.current.instanceMatrix.needsUpdate = true
+  }, [count, radius, geometry])
+
+  useEffect(() => {
     return () => {
       if (material) {
         (material as THREE.Material).dispose();
@@ -35,33 +66,9 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
     };
   }, [material]);
 
-  useEffect(() => {
-    if (!meshRef.current || !geometry) return
-
-    const dummy = new THREE.Object3D()
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5
-      const r = radius + (Math.random() - 0.5) * 2
-      const y = (Math.random() - 0.5) * 2
-      dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
-      dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
-      // smaller than normal asteroids
-      const scale = 0.005 + Math.random() * 0.015
-      dummy.scale.set(scale, scale, scale)
-      dummy.updateMatrix()
-      meshRef.current.setMatrixAt(i, dummy.matrix)
-
-      if (i === 0) {
-        setRepPos(new THREE.Vector3(dummy.position.x, dummy.position.y, dummy.position.z))
-      }
-    }
-    meshRef.current.instanceMatrix.needsUpdate = true
-  }, [count, radius, geometry])
-
   useFrame((_, delta) => {
     if (groupRef.current) {
       groupRef.current.rotation.y -= delta * 0.08 // Rotate slightly differently
-      groupRef.current.rotation.x += delta * 0.00 //회전축을 돌리고 싶으면 조정
     }
   })
 
@@ -87,7 +94,7 @@ export function IssueAsteroids({ count, radius, title, onCardClick }: { count: n
       />
       {repPos && (
         <group position={repPos} name="issue-tracker">
-          {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} />}
+          {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} visible={isVisible} occlude={occludeRef} />}
         </group>
       )}
     </group>

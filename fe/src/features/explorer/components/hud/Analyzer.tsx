@@ -23,7 +23,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
       }
       return { kind: "commits", series: arr };
     }
-    
+
     if (selectedPart === "prs") {
       // Generate some dynamic looking PRs based on repo name
       const prefixes = ["feat", "fix", "chore", "perf", "refactor"];
@@ -36,7 +36,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
       }));
       return { kind: "prs", items };
     }
-    
+
     if (selectedPart === "issues") {
       const items: IssueItem[] = Array.from({ length: 3 }).map((_, i) => ({
         id: 5000 + i + Math.floor(repo.id % 200),
@@ -45,7 +45,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
       }));
       return { kind: "issues", items };
     }
-    
+
     if (selectedPart === "planet") {
       if (repo.parseData?.languages) {
         const langs = repo.parseData.languages;
@@ -57,10 +57,10 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
           }))
           .sort((a, b) => b.pct - a.pct)
           .slice(0, 5); // Show top 5
-          
+
         return { kind: "planet", languages: languageItems };
       }
-      
+
       // Fallback
       return {
         kind: "planet",
@@ -80,9 +80,15 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
     return String(n);
   };
 
+  const isLong = data?.kind === 'prs' || data?.kind === 'issues';
+  const containerClasses = `fixed right-6 z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden transition-all duration-500 ease-out ${isLong
+    ? "top-[350px] xl:top-[380px] bottom-[40px]"
+    : "top-[420px] xl:top-[410px] bottom-[110px]"
+    }`;
+
   if (!data) {
     return (
-      <div className="fixed top-[420px] xl:top-[410px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
+      <div className={containerClasses}>
         <div className="flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)">
           <span>OBSERVATORY</span>
           <span className="font-semibold">IDLE</span>
@@ -100,7 +106,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
 
   const newLocal = "flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)";
   return (
-    <div className="fixed top-[420px] xl:top-[410px] right-6 bottom-[110px] z-10 w-[280px] xl:w-[240px] bg-(--surface) backdrop-blur-[22px] rounded-[18px] shadow-(--shadow-card) p-[16px_18px] flex flex-col gap-3 overflow-hidden">
+    <div className={containerClasses}>
       <div className={newLocal}>
         <span>OBSERVATORY</span>
         <span className="text-(--accent) font-semibold">{(data.kind || "").toUpperCase()}</span>

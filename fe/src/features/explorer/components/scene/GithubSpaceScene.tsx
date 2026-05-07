@@ -79,6 +79,7 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
               repo={repo}
               position={getRepoPosition(idx, repos.length)}
               isSceneVisible={isSceneVisible}
+              isWarping={isWarping}
               isActiveRepo={idx === activeRepoIdx}
               selectedPart={selectedPart}
               onTrackObject={(obj) => {

@@ -187,7 +187,7 @@ export function PlanetCard({
             )}
           </div>
 
-          {/* Actions */}
+          {/* Actions
           <div className="flex gap-3 mt-2 shrink-0">
             <button
               className="flex-1 border-none py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer font-medium text-[14px] bg-linear-to-br from-accent to-[oklch(0.6_0.14_220)] text-[#0a0b14] shadow-neumorph-btn transition-all hover:brightness-110 hover:shadow-neumorph-btn-hover active:scale-95"
@@ -207,7 +207,7 @@ export function PlanetCard({
               </svg>
               관측 계속
             </button>
-          </div>
+          </div> */}
         </div>
       </div>
     </div>

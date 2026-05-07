@@ -59,10 +59,10 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       if (transitionTimeRemaining.current > 0) {
         transitionTimeRemaining.current -= delta;
         
-        offset.set(3, 2, 6);
-        if (selectedPart === 'commits') offset.set(0, 8, 10);
-        else if (selectedPart === 'prs') offset.set(4, 2, 4);
-        else if (selectedPart === 'issues') offset.set(-4, -1, 4);
+        offset.set(5, 3, 10);
+        if (selectedPart === 'commits') offset.set(0, 10, 12);
+        else if (selectedPart === 'prs') offset.set(7, 4, 9);
+        else if (selectedPart === 'issues') offset.set(-9, -2, 9);
 
         idealPos.copy(vec).add(offset);
         
