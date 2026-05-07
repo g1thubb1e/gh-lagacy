@@ -48,6 +48,7 @@ public class AuthFilter extends OncePerRequestFilter {
             "/v1/auth",
             "/v1/agent",
             "/v1/feedback",
+            "/v1/admin",
             "/swagger",
             "/v3/api-docs",
             "/actuator/prometheus"
