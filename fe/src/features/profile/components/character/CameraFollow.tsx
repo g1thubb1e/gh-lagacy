@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useStarInteractionStore } from '../../stores/starInteractionStore';
 
 interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
@@ -36,6 +37,7 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
+  const prevModeRef = useRef(useStarInteractionStore.getState().mode);
 
   useEffect(() => {
     if (prevViewMode.current !== viewMode) {
@@ -45,8 +47,16 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   }, [viewMode]);
 
   useFrame((_, delta) => {
-    if (!targetRef.current || !orbitRef.current) return;
+    const currentMode = useStarInteractionStore.getState().mode;
 
+    if (prevModeRef.current === 'closeup' && currentMode !== 'closeup') {
+      isTransitioning.current = true;
+    }
+    prevModeRef.current = currentMode;
+
+    if (currentMode === 'closeup') return;
+
+    if (!targetRef.current || !orbitRef.current) return;
     targetRef.current.getWorldPosition(tempCurrentTargetPos);
 
     const currentLookAtOffset = viewMode === 'shoulder' ? headOffset : footOffset;

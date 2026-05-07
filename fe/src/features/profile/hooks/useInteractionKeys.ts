@@ -1,0 +1,37 @@
+// src/features/profile/hooks/useInteractionKeys.ts
+import { useEffect } from 'react';
+import { useStarInteractionStore } from '../stores/starInteractionStore';
+// 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
+
+export function useInteractionKeys() {
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+
+      // === Star ===
+      const star = useStarInteractionStore.getState();
+      if (key === 'e' && star.mode === 'inZone') {
+        star.enterCloseup();
+        return; // 다른 핸들러로 안 떨어지게
+      }
+      if (e.key === 'Escape' && star.mode === 'closeup') {
+        star.exitCloseup();
+        return;
+      }
+      if (key === 'e' && star.mode === 'closeup') {
+        star.exitCloseup();
+        return;
+      }
+      // === ProjectBox (예시) ===
+      // const box = useProjectBoxStore.getState();
+      // if (key === 'e' && box.mode === 'inZone') {
+      //   box.enterCloseup();
+      //   return;
+      // }
+
+      // === 다른 인터랙션도 같은 패턴 ===
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+}
