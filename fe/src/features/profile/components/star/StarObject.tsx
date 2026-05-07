@@ -1,7 +1,7 @@
 // src/features/profile/components/star/StarObject.tsx
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useGLTF, Shadow, Center, useAnimations } from '@react-three/drei';
+import { useGLTF, Center, useAnimations } from '@react-three/drei';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import StarLabel from './StarLabel';
@@ -30,7 +30,7 @@ useGLTF.preload('/star.glb');
 
 export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRef: _characterRef }: StarObjectProps) {
   const dev = useDevControls('StarObject', {
-    posX: { value: -6.8, min: -10, max: 10, step: 0.1 },
+    posX: { value: -7.5, min: -10, max: 10, step: 0.1 },
     posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
     posZ: { value: 1.8, min: -10, max: 10, step: 0.1 },
   });
@@ -47,6 +47,16 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
   const showLabel = mode === 'inZone' || mode === 'closeup';
 
   const cloned = useMemo(() => scene.clone(true), [scene]);
+  const setStarWorldPosition = useStarInteractionStore((s) => s.setStarWorldPosition);
+  const outerGroupRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    if (outerGroupRef.current) {
+      const pos = new THREE.Vector3();
+      outerGroupRef.current.getWorldPosition(pos);
+      setStarWorldPosition(pos);
+    }
+  }, [finalPosition, setStarWorldPosition]);
 
   useEffect(() => {
     if (actions.starAction) {
@@ -73,12 +83,11 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
   }, [cloned, showLabel]);
 
   return (
-    <group position={finalPosition}>
-      <Shadow position={[0, -0.89, 0]} scale={0.6} opacity={0.25} color="#fff099" />
+    <group ref={outerGroupRef} position={finalPosition}>
       <Center>
         <group rotation={[-0.1, 0, 0]}>
           <group ref={groupRef}>
-            <primitive object={cloned} scale={1.8} />
+            <primitive object={cloned} scale={3} />
           </group>
         </group>
       </Center>

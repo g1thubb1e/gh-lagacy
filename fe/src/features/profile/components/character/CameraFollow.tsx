@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import { useStarInteractionStore } from '../../stores/starInteractionStore';
 
 interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
@@ -30,12 +31,14 @@ const footOffset = new THREE.Vector3(0, 0, 0);
 
 export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroActive = false }: CameraFollowProps) {
   const { camera } = useThree();
+  const mode = useStarInteractionStore((s) => s.mode);
 
   const prevTargetPos = useRef(new THREE.Vector3());
   const isTransitioning = useRef(true);
   const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
+  const prevModeRef = useRef(mode);
 
   useEffect(() => {
     if (prevViewMode.current !== viewMode) {
@@ -45,8 +48,14 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   }, [viewMode]);
 
   useFrame((_, delta) => {
-    if (!targetRef.current || !orbitRef.current) return;
+    if (prevModeRef.current === 'closeup' && mode !== 'closeup') {
+      isTransitioning.current = true;
+    }
+    prevModeRef.current = mode;
 
+    if (mode === 'closeup') return;
+
+    if (!targetRef.current || !orbitRef.current) return;
     targetRef.current.getWorldPosition(tempCurrentTargetPos);
 
     const currentLookAtOffset = viewMode === 'shoulder' ? headOffset : footOffset;

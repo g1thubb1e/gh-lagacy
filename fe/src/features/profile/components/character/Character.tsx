@@ -6,6 +6,7 @@ import { useGLTF, useAnimations } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
 import useKeyboard from '../../hooks/useKeyboard';
 import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
+import { useStarInteractionStore } from '../../stores/starInteractionStore';
 
 interface CharacterProps {
   initialPosition?: [number, number, number];
@@ -23,6 +24,8 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 
   const { scene, animations } = useGLTF('/astronaut.glb');
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
+  const mode = useStarInteractionStore((s) => s.mode);
+  const opacityRef = useRef(1);
 
   const clips = useMemo(() => {
     return animations
@@ -93,6 +96,18 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
   }, [actions]);
 
   useFrame((_, delta) => {
+    const target = mode === 'closeup' ? 0 : 1;
+    opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
+
+    clonedScene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const mat = mesh.material as THREE.MeshStandardMaterial;
+      mat.transparent = true;
+      mat.opacity = opacityRef.current;
+    });
+
+    if (mode === 'closeup') return;
     if (!outerGroup.current) return;
 
     const { forward, backward, left, right, space } = keys.current;

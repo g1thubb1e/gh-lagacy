@@ -18,7 +18,10 @@ export function useInteractionKeys() {
         star.exitCloseup();
         return;
       }
-
+      if (key === 'e' && star.mode === 'closeup') {
+        star.exitCloseup();
+        return;
+      }
       // === ProjectBox (예시) ===
       // const box = useProjectBoxStore.getState();
       // if (key === 'e' && box.mode === 'inZone') {

@@ -21,6 +21,7 @@ import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
+import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 
 export default function ProfilePage() {
   const location = useLocation();
@@ -55,6 +56,7 @@ export default function ProfilePage() {
   const [isFirstOpen, setIsFirstOpen] = useState(true);
   const idleTimerRef = useRef<number | null>(null);
   const shownBeforeRef = useRef(false);
+  const mode = useStarInteractionStore((s) => s.mode);
 
   useEffect(() => {
     if (isMoving) {
@@ -122,7 +124,13 @@ export default function ProfilePage() {
         <color attach="background" args={['#0a0e1f']} />
         <fog attach="fog" args={['#0a0e1f', 40, 90]} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
-        <OrbitControls ref={orbitRef} enableRotate={true} enableZoom={true} enablePan={true} />
+        <OrbitControls
+          ref={orbitRef}
+          enabled={mode !== 'closeup'} // ✅ 추가
+          enableRotate={mode !== 'closeup'}
+          enableZoom={mode !== 'closeup'}
+          enablePan={mode !== 'closeup'}
+        />{' '}
         <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}
@@ -174,9 +182,8 @@ export default function ProfilePage() {
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
           <Preload all />
         </Suspense>
-
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
-
+        <StarCloseupController />
         <EffectComposer multisampling={0}>
           <Bloom
             intensity={1.0}
