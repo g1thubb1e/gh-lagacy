@@ -4,6 +4,8 @@ public record GitHubTreeFile(
         String path,
         String type,
         Long size,
-        String extension
+        String extension,
+        String sha,
+        String url
 ) {
 }

@@ -10,6 +10,8 @@ public record GitHubContentApiResponse(
         String type,
         String encoding,
         String content,
+        String url,
+        @JsonProperty("git_url") String gitUrl,
         @JsonProperty("download_url") String downloadUrl,
         @JsonProperty("html_url") String htmlUrl
 ) {

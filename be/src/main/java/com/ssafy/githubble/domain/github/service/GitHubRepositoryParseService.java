@@ -5,13 +5,20 @@ import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubTreeApiResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubConfigFile;
+import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
+import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubReadmeInfo;
 import com.ssafy.githubble.domain.github.dto.response.GitHubTreeFile;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
+import com.ssafy.githubble.domain.github.entity.GitHubFileContentCache;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -21,6 +28,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class GitHubRepositoryParseService {
@@ -28,21 +36,35 @@ public class GitHubRepositoryParseService {
     private static final String DEPENDENCY = "DEPENDENCY";
     private static final String INFRA = "INFRA";
     private static final String CONFIG = "CONFIG";
+    private static final long MAX_TEXT_CONTENT_SIZE = 1024L * 1024L;
+    private static final Set<String> BINARY_EXTENSIONS = Set.of(
+            "png", "jpg", "jpeg", "gif", "webp", "ico", "pdf", "zip", "gz", "tar", "jar", "war",
+            "class", "exe", "dll", "so", "dylib", "mp4", "mov", "avi", "mp3", "wav", "woff", "woff2", "ttf"
+    );
 
     private final GitHubApiClient gitHubApiClient;
     private final GithubAccessTokenProvider githubAccessTokenProvider;
+    private final GitHubRepositoryRepository gitHubRepositoryRepository;
+    private final GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
 
     public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient,
-                                        GithubAccessTokenProvider githubAccessTokenProvider) {
+                                         GithubAccessTokenProvider githubAccessTokenProvider,
+                                         GitHubRepositoryRepository gitHubRepositoryRepository,
+                                         GitHubFileContentCacheRepository gitHubFileContentCacheRepository) {
         this.gitHubApiClient = gitHubApiClient;
         this.githubAccessTokenProvider = githubAccessTokenProvider;
+        this.gitHubRepositoryRepository = gitHubRepositoryRepository;
+        this.gitHubFileContentCacheRepository = gitHubFileContentCacheRepository;
     }
 
+    @Transactional(transactionManager = "jpaTransactionManager")
     public ParsedRepositoryResponse parse(Long appuserId, String owner, String repo) {
         validate(owner, repo);
-        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
+        String githubAccessToken = getGithubAccessToken(appuserId);
 
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        validatePublicRepository(repository);
+        upsertRepository(owner, repo, repository);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
         GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, repository.defaultBranch());
 
@@ -72,10 +94,95 @@ public class GitHubRepositoryParseService {
         );
     }
 
+    @Transactional(transactionManager = "jpaTransactionManager")
+    public GitHubFileContentResponse getFileContent(Long appuserId, String owner, String repo, String path, String ref) {
+        validate(owner, repo);
+        validatePath(path);
+        String githubAccessToken = getGithubAccessToken(appuserId);
+        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        validatePublicRepository(repository);
+        GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
+        String resolvedRef = normalizeRef(ref, repository.defaultBranch());
+
+        GitHubContentApiResponse content = gitHubApiClient.getContent(githubAccessToken, owner, repo, path, resolvedRef);
+        validateFileContent(content);
+
+        Optional<GitHubFileContentCache> cached = gitHubFileContentCacheRepository
+                .findByRepositoryRepoIdAndSha(repositoryEntity.getRepoId(), content.sha());
+        if (cached.isPresent()) {
+            GitHubFileContentCache cache = cached.get();
+            cache.touch();
+            return toFileContentResponse(owner, repo, resolvedRef, cache, true);
+        }
+
+        GitHubFileContentResponse response = buildFileContentResponse(owner, repo, resolvedRef, content, false);
+        gitHubFileContentCacheRepository.save(toCache(repositoryEntity, owner, repo, resolvedRef, response));
+        return response;
+    }
+
+    @Transactional(transactionManager = "jpaTransactionManager")
+    public GitHubFileSearchResponse searchFiles(Long appuserId, String owner, String repo, String query, String ref) {
+        validate(owner, repo);
+        validatePath(query);
+        String githubAccessToken = getGithubAccessToken(appuserId);
+        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        validatePublicRepository(repository);
+        upsertRepository(owner, repo, repository);
+        String resolvedRef = normalizeRef(ref, repository.defaultBranch());
+
+        GitHubTreeApiResponse tree = gitHubApiClient.getTree(githubAccessToken, owner, repo, resolvedRef);
+        List<GitHubTreeFile> matches = parseTreeFiles(tree).stream()
+                .filter(file -> "blob".equals(file.type()))
+                .filter(file -> matchesQuery(file.path(), query))
+                .toList();
+
+        GitHubFileContentResponse singleMatchContent = null;
+        if (matches.size() == 1) {
+            singleMatchContent = getFileContent(appuserId, owner, repo, matches.get(0).path(), resolvedRef);
+        }
+
+        return new GitHubFileSearchResponse(owner, repo, resolvedRef, query, matches, singleMatchContent);
+    }
+
     private void validate(String owner, String repo) {
         if (owner == null || owner.isBlank() || repo == null || repo.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
         }
+    }
+
+    private void validatePath(String path) {
+        if (path == null || path.isBlank()) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+    }
+
+    private String getGithubAccessToken(Long appuserId) {
+        return githubAccessTokenProvider.getGithubAccessToken(appuserId);
+    }
+
+    private void validatePublicRepository(GitHubRepositoryApiResponse repository) {
+        if (repository != null && repository.privateRepository()) {
+            throw new BusinessException(ErrorCode.GITHUB_PRIVATE_REPOSITORY_NOT_SUPPORTED);
+        }
+    }
+
+    private GitHubRepositoryEntity upsertRepository(String owner, String repo, GitHubRepositoryApiResponse repository) {
+        Optional<GitHubRepositoryEntity> saved = repository.id() == null
+                ? Optional.empty()
+                : gitHubRepositoryRepository.findByGithubRepoId(repository.id());
+        GitHubRepositoryEntity entity = saved
+                .or(() -> gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo))
+                .orElseGet(() -> new GitHubRepositoryEntity(
+                        repository.id(),
+                        owner,
+                        repo,
+                        repository.defaultBranch(),
+                        repository.description(),
+                        repository.privateRepository(),
+                        repository.htmlUrl()
+                ));
+        entity.update(repository.defaultBranch(), repository.description(), repository.privateRepository(), repository.htmlUrl());
+        return gitHubRepositoryRepository.save(entity);
     }
 
     private GitHubReadmeInfo parseReadme(String githubAccessToken, String owner, String repo, List<String> warnings) {
@@ -106,9 +213,152 @@ public class GitHubRepositoryParseService {
                         item.path(),
                         item.type(),
                         item.size(),
-                        extractExtension(item.path())
+                        extractExtension(item.path()),
+                        item.sha(),
+                        item.url()
                 ))
                 .toList();
+    }
+
+    private void validateFileContent(GitHubContentApiResponse content) {
+        if (content == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND);
+        }
+        if ("dir".equals(content.type())) {
+            throw new BusinessException(ErrorCode.GITHUB_CONTENT_IS_DIRECTORY);
+        }
+        if (!"file".equals(content.type())) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "일반 파일이 아닌 GitHub content입니다.");
+        }
+    }
+
+    private GitHubFileContentResponse buildFileContentResponse(String owner, String repo, String ref,
+                                                               GitHubContentApiResponse content, boolean cached) {
+        String extension = extractExtension(content.path());
+        boolean binary = isBinaryFile(content.path());
+        boolean contentAvailable = false;
+        String decodedContent = null;
+        String unavailableReason = null;
+
+        if (content.size() != null && content.size() > MAX_TEXT_CONTENT_SIZE) {
+            unavailableReason = "FILE_TOO_LARGE";
+        } else if (binary) {
+            unavailableReason = "BINARY_FILE";
+        } else if (!"base64".equalsIgnoreCase(content.encoding()) || content.content() == null || content.content().isBlank()) {
+            unavailableReason = "CONTENT_NOT_PROVIDED";
+        } else {
+            try {
+                byte[] decoded = Base64.getDecoder().decode(content.content().replace("\n", ""));
+                decodedContent = new String(decoded, StandardCharsets.UTF_8);
+                binary = containsNullByte(decoded);
+                if (binary) {
+                    decodedContent = null;
+                    unavailableReason = "BINARY_FILE";
+                } else {
+                    contentAvailable = true;
+                }
+            } catch (IllegalArgumentException e) {
+                throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "GitHub 파일 내용을 디코딩하지 못했습니다.");
+            }
+        }
+
+        return new GitHubFileContentResponse(
+                owner,
+                repo,
+                ref,
+                content.type(),
+                content.path(),
+                content.name(),
+                content.sha(),
+                content.size(),
+                content.encoding(),
+                decodedContent,
+                false,
+                contentAvailable,
+                binary,
+                unavailableReason,
+                content.gitUrl(),
+                content.htmlUrl(),
+                content.downloadUrl(),
+                cached
+        );
+    }
+
+    private GitHubFileContentCache toCache(GitHubRepositoryEntity repository, String owner, String repo, String ref,
+                                           GitHubFileContentResponse response) {
+        return new GitHubFileContentCache(
+                repository,
+                owner,
+                repo,
+                ref,
+                response.path(),
+                response.name(),
+                extractExtension(response.path()),
+                response.sha(),
+                response.type(),
+                response.size(),
+                response.encoding(),
+                response.content(),
+                response.contentAvailable(),
+                response.contentEncoded(),
+                response.binary(),
+                response.unavailableReason(),
+                response.gitUrl(),
+                response.htmlUrl(),
+                response.downloadUrl()
+        );
+    }
+
+    private GitHubFileContentResponse toFileContentResponse(String owner, String repo, String ref,
+                                                            GitHubFileContentCache cache, boolean cached) {
+        return new GitHubFileContentResponse(
+                owner,
+                repo,
+                ref,
+                cache.getType(),
+                cache.getPath(),
+                cache.getFileName(),
+                cache.getSha(),
+                cache.getSize(),
+                cache.getEncoding(),
+                cache.getContent(),
+                cache.getContentEncoded(),
+                cache.getContentAvailable(),
+                cache.getBinary(),
+                cache.getUnavailableReason(),
+                cache.getGitUrl(),
+                cache.getHtmlUrl(),
+                cache.getDownloadUrl(),
+                cached
+        );
+    }
+
+    private boolean matchesQuery(String path, String query) {
+        if (query.contains("/")) {
+            return path.equals(query);
+        }
+        return fileName(path).equals(query);
+    }
+
+    private String normalizeRef(String ref, String defaultBranch) {
+        if (ref == null || ref.isBlank()) {
+            return defaultBranch;
+        }
+        return ref;
+    }
+
+    private boolean isBinaryFile(String path) {
+        String extension = extractExtension(path);
+        return extension != null && BINARY_EXTENSIONS.contains(extension.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean containsNullByte(byte[] bytes) {
+        for (byte b : bytes) {
+            if (b == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<GitHubConfigFile> parseConfigFiles(List<GitHubTreeFile> treeFiles) {

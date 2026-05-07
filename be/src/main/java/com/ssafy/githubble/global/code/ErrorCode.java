@@ -16,9 +16,11 @@ public enum ErrorCode {
 
     // 403
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    GITHUB_PRIVATE_REPOSITORY_NOT_SUPPORTED(HttpStatus.FORBIDDEN, "현재는 public repository만 지원합니다."),
 
     // 404
     NOT_FOUND(HttpStatus.NOT_FOUND, "대상을 찾을 수 없습니다."),
+    GITHUB_CONTENT_IS_DIRECTORY(HttpStatus.BAD_REQUEST, "파일이 아니라 디렉터리입니다."),
 
     // 500
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
