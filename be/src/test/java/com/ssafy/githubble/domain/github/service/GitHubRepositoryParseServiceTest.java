@@ -7,6 +7,7 @@ import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubTreeApiResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
+import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,20 +32,20 @@ class GitHubRepositoryParseServiceTest {
     private static final String GITHUB_ACCESS_TOKEN = "test-github-access-token";
 
     private GitHubApiClient gitHubApiClient;
-    private UserRepository userRepository;
+    private GithubAccessTokenProvider githubAccessTokenProvider;
     private GitHubRepositoryParseService service;
 
     @BeforeEach
     void setUp() {
         gitHubApiClient = mock(GitHubApiClient.class);
-        userRepository = mock(UserRepository.class);
-        service = new GitHubRepositoryParseService(gitHubApiClient, userRepository);
+        githubAccessTokenProvider = mock(GithubAccessTokenProvider.class);
+        service = new GitHubRepositoryParseService(gitHubApiClient, githubAccessTokenProvider);
     }
 
     // 로그인 사용자의 GitHub 토큰으로 레포지토리 파싱
     @Test
     void parseRepositoryWithLoginUserGithubAccessToken() {
-        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
                 .thenReturn(repository());
         when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot"))
@@ -76,7 +77,7 @@ class GitHubRepositoryParseServiceTest {
     // README 없는 레포지토리 파싱
     @Test
     void parseRepositoryWithoutReadme() {
-        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
         when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
@@ -91,7 +92,7 @@ class GitHubRepositoryParseServiceTest {
     // GitHub 파일 트리가 잘린 레포지토리 파싱
     @Test
     void parseRepositoryWithTruncatedTree() {
-        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
         when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(true));
@@ -105,7 +106,7 @@ class GitHubRepositoryParseServiceTest {
     // README 내용 디코딩 실패 시 경고 포함 파싱
     @Test
     void parseRepositoryWithInvalidReadmeContent() {
-        givenUserWithGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
         when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
         when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of());
         when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
@@ -140,6 +141,9 @@ class GitHubRepositoryParseServiceTest {
     // 인증 사용자 ID가 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutAuthenticatedUserId() {
+        when(githubAccessTokenProvider.getGithubAccessToken(null))
+                .thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
+
         assertThatThrownBy(() -> service.parse(null, "owner", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -149,8 +153,8 @@ class GitHubRepositoryParseServiceTest {
     // 저장된 사용자가 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutSavedUser() {
-        when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.empty());
-
+        when(githubAccessTokenProvider.getGithubAccessToken(APPUSER_ID))
+                .thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
         assertThatThrownBy(() -> service.parse(APPUSER_ID, "owner", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
@@ -160,23 +164,17 @@ class GitHubRepositoryParseServiceTest {
     // GitHub access token이 없을 때 인증 오류 검증
     @Test
     void parseRepositoryWithoutGithubAccessToken() {
-        givenUserWithGithubAccessToken(" ");
-
+        when(githubAccessTokenProvider.getGithubAccessToken(APPUSER_ID))
+                .thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub 재로그인이 필요합니다."));
         assertThatThrownBy(() -> service.parse(APPUSER_ID, "owner", "repo"))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
-    private void givenUserWithGithubAccessToken(String githubAccessToken) {
-        User user = User.builder()
-                .githubId(1L)
-                .username("octocat")
-                .email("octocat@example.com")
-                .githubAccessToken(githubAccessToken)
-                .avatarUrl("https://github.com/octocat.png")
-                .build();
-        when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.of(user));
+    private void givenGithubAccessToken(String githubAccessToken) {
+        when(githubAccessTokenProvider.getGithubAccessToken(APPUSER_ID))
+                .thenReturn(githubAccessToken);
     }
 
     private GitHubRepositoryApiResponse repository() {
