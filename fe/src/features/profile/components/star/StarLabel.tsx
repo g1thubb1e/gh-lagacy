@@ -15,7 +15,7 @@ interface StarLabelProps {
 
 const LABEL_PREFIX = 'STAR NAME:';
 const LINE_LENGTH = 3;
-const LINE_DRAW_SPEED = 4;
+const LINE_DRAW_SPEED = 6;
 const TYPING_SPEED = 70; // 빠르게
 
 const PREFIX_CHAR_WIDTH = 0.072;
@@ -106,7 +106,7 @@ export default function StarLabel({ starPosition, repoName, active, showPressE }
     if (!lineDoneRef.current) {
       mat.dashOffset = Math.max(0, mat.dashOffset - delta * LINE_DRAW_SPEED);
 
-      if (mat.dashOffset <= 1.0 && !showElementsRef.current) {
+      if (mat.dashOffset <= 1.8 && !showElementsRef.current) {
         showElementsRef.current = true;
         showStartedAtRef.current = state.clock.elapsedTime;
 
