@@ -15,8 +15,6 @@ export function PlanetCard({
   repo,
   selectedPart,
   onSelectPart,
-  onLand,
-  onContinue
 }: PlanetCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 

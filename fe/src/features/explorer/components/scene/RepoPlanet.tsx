@@ -157,7 +157,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
               title={`Pull Requests (${repo.prs_count || 0})`}
               onCardClick={() => handlePartClick('prs')}
               isVisible={isSceneVisible && !isWarping}
-              occludeRef={[planetRef]}
+              occludeRef={[planetRef as any]}
             />
           </group>
 
@@ -173,7 +173,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
                 title={`Issues (${repo.open_issues_count})`}
                 onCardClick={() => handlePartClick('issues')}
                 isVisible={isSceneVisible && !isWarping}
-                occludeRef={[planetRef]}
+                occludeRef={[planetRef as any]}
               />
             </group>
           )}
