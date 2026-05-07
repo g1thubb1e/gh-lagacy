@@ -41,6 +41,7 @@ public class AuthFilter extends OncePerRequestFilter {
         }
 
         return normalizedUri.startsWith("/v1/auth")
+                || normalizedUri.startsWith("/v1/ingest")
                 || normalizedUri.startsWith("/swagger")
                 || normalizedUri.startsWith("/v3/api-docs")
                 || normalizedUri.startsWith("/actuator/prometheus");
