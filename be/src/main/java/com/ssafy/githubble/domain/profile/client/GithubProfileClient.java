@@ -16,6 +16,7 @@ public class GithubProfileClient {
         this.githubWebClient = githubWebClient;
     }
 
+    // Github API 사용자 정보 조회
     public GithubUserApiResponse getUser(String githubAccessToken, String username) {
         if (githubAccessToken == null || githubAccessToken.isBlank() || username == null || username.isBlank()) {
             throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -30,6 +31,7 @@ public class GithubProfileClient {
                 .block();
     }
 
+    // 예외 처리
     private BusinessException toBusinessException(WebClientResponseException e) {
         if (e.getStatusCode().value() == 404) {
             return new BusinessException(ErrorCode.NOT_FOUND);
