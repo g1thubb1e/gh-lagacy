@@ -47,7 +47,7 @@ public class IngestionService {
     }
 
     public Map<String, Object> ingest(IngestRequest req) {
-        String archId = buildArchId(req.getUsername(), req.getRepo());
+        String archId = buildArchId(req.username(), req.repo());
         lockRegistry.acquire(archId);
         try {
             // JPA TX: 기존 임베딩 삭제
@@ -126,9 +126,9 @@ public class IngestionService {
     }
 
     private void persistGraph(String archId, IngestRequest req, List<Embedding> embeddings) {
-        List<GraphPayload.GroupDto> groups = req.getGraph().getGroups();
-        List<GraphPayload.NodeDto> nodes = req.getGraph().getNodes();
-        List<GraphPayload.EdgeDto> edges = req.getGraph().getEdges();
+        List<GraphPayload.GroupDto> groups = req.graph().getGroups();
+        List<GraphPayload.NodeDto> nodes = req.graph().getNodes();
+        List<GraphPayload.EdgeDto> edges = req.graph().getEdges();
         boolean hasEmbeddings = !embeddings.isEmpty()
                 && embeddings.size() == groups.size() + nodes.size() + edges.size();
 
@@ -165,10 +165,10 @@ public class IngestionService {
                     a.ingestedAt=timestamp()
                 """, Map.of(
                     "archId", archId,
-                    "username", req.getUsername(),
-                    "repo", req.getRepo(),
-                    "attempt", req.getAttempt() != null ? req.getAttempt() : "",
-                    "rawText", req.getGraph().getRawText() != null ? req.getGraph().getRawText() : ""
+                    "username", req.username(),
+                    "repo", req.repo(),
+                    "attempt", req.attempt() != null ? req.attempt() : "",
+                    "rawText", req.graph().getRawText() != null ? req.graph().getRawText() : ""
             ));
 
             // Groups MERGE
@@ -277,7 +277,7 @@ public class IngestionService {
     private List<Embedding> persistEmbeddings(String archId, IngestRequest req) {
         List<TextSegment> segments = new ArrayList<>();
 
-        for (GraphPayload.GroupDto g : req.getGraph().getGroups()) {
+        for (GraphPayload.GroupDto g : req.graph().getGroups()) {
             String refId = archId + ":" + g.getId();
             String text = "[GROUP] " + nullSafe(g.getLabel()) + "\n" + nullSafe(g.getDescription());
             segments.add(TextSegment.from(text, Metadata.from(Map.of(
@@ -285,7 +285,7 @@ public class IngestionService {
             ))));
         }
 
-        for (GraphPayload.NodeDto n : req.getGraph().getNodes()) {
+        for (GraphPayload.NodeDto n : req.graph().getNodes()) {
             String refId = archId + ":" + n.getId();
             String text = "[NODE] " + nullSafe(n.getLabel()) + " (" + nullSafe(n.getType()) + ")\n"
                     + nullSafe(n.getPath()) + "\n" + nullSafe(n.getDescription());
@@ -302,7 +302,7 @@ public class IngestionService {
             segments.add(TextSegment.from(text, Metadata.from(nodeMeta)));
         }
 
-        for (GraphPayload.EdgeDto e : req.getGraph().getEdges()) {
+        for (GraphPayload.EdgeDto e : req.graph().getEdges()) {
             String refId = sha1(archId + e.getFrom() + e.getTo() + e.getLabel());
             String fromLabel = resolveNodeLabel(req, e.getFrom());
             String toLabel = resolveNodeLabel(req, e.getTo());
@@ -323,9 +323,9 @@ public class IngestionService {
         if (!segments.isEmpty()) {
             log.info("Embedding 생성 시작: archId={}, segments={}(groups={}, nodes={}, edges={})",
                     archId, segments.size(),
-                    req.getGraph().getGroups().size(),
-                    req.getGraph().getNodes().size(),
-                    req.getGraph().getEdges().size());
+                    req.graph().getGroups().size(),
+                    req.graph().getNodes().size(),
+                    req.graph().getEdges().size());
             List<Embedding> embeddings = embeddingModel.embedAll(segments).content();
             embeddingStore.addAll(embeddings, segments);
             log.info("Embedding 적재 완료: archId={}, count={}", archId, segments.size());
@@ -337,7 +337,7 @@ public class IngestionService {
 
     private String resolveNodeLabel(IngestRequest req, String nodeId) {
         if (nodeId == null) return "";
-        return req.getGraph().getNodes().stream()
+        return req.graph().getNodes().stream()
                 .filter(n -> nodeId.equals(n.getId()))
                 .map(n -> n.getLabel() != null ? n.getLabel() : nodeId)
                 .findFirst()

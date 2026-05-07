@@ -12,6 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @RequiredArgsConstructor
 public class AuthFilter extends OncePerRequestFilter {
@@ -40,12 +41,18 @@ public class AuthFilter extends OncePerRequestFilter {
             return false;
         }
 
-        return normalizedUri.startsWith("/v1/auth")
-                || normalizedUri.startsWith("/v1/ingest")
-                || normalizedUri.startsWith("/swagger")
-                || normalizedUri.startsWith("/v3/api-docs")
-                || normalizedUri.startsWith("/actuator/prometheus");
+        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
     }
+
+    private static final List<String> WHITE_LIST = List.of(
+            "/v1/auth",
+            "/v1/ingest",
+            "/v1/agent",
+            "/v1/feedback",
+            "/swagger",
+            "/v3/api-docs",
+            "/actuator/prometheus"
+    );
 
     private boolean isProtectedAuthEndpoint(String method, String normalizedUri) {
         return ("DELETE".equalsIgnoreCase(method)
@@ -71,6 +78,7 @@ public class AuthFilter extends OncePerRequestFilter {
         String userId = jwtTokenProvider.getContent(token);
         Long appuserId = Long.valueOf(userId);
         request.setAttribute("appuserId", appuserId);
+
         filterChain.doFilter(request, response);
     }
 }
