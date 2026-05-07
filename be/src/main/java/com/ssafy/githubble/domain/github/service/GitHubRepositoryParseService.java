@@ -305,13 +305,13 @@ public class GitHubRepositoryParseService {
     }
 
     private GitHubRepositoryEntity upsertRepository(String owner, String repo, GitHubRepositoryApiResponse repository) {
-        Optional<GitHubRepositoryEntity> saved = repository.id() == null
+        Optional<GitHubRepositoryEntity> saved = repository.githubRepoId() == null
                 ? Optional.empty()
-                : gitHubRepositoryRepository.findByGithubRepoId(repository.id());
+                : gitHubRepositoryRepository.findByGithubRepoId(repository.githubRepoId());
         GitHubRepositoryEntity entity = saved
                 .or(() -> gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo))
                 .orElseGet(() -> new GitHubRepositoryEntity(
-                        repository.id(),
+                        repository.githubRepoId(),
                         owner,
                         repo,
                         repository.defaultBranch(),
@@ -352,8 +352,7 @@ public class GitHubRepositoryParseService {
                         item.type(),
                         item.size(),
                         extractExtension(item.path()),
-                        item.sha(),
-                        item.url()
+                        item.sha()
                 ))
                 .toList();
     }

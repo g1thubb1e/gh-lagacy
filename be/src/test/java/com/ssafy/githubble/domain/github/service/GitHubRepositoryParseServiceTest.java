@@ -150,9 +150,6 @@ class GitHubRepositoryParseServiceTest {
                         "file",
                         "base64",
                         "not-base64",
-                        null,
-                        null,
-                        null,
                         "https://github.com/owner/repo/blob/main/README.md"
                 )));
 
@@ -309,9 +306,6 @@ class GitHubRepositoryParseServiceTest {
                         "dir",
                         null,
                         null,
-                        null,
-                        null,
-                        null,
                         "https://github.com/owner/repo/tree/main/src"
                 ));
 
@@ -347,9 +341,6 @@ class GitHubRepositoryParseServiceTest {
                         "file",
                         "none",
                         "",
-                        "url",
-                        "git-url",
-                        "download-url",
                         "html-url"
                 ));
         when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "large.log"))
@@ -594,9 +585,6 @@ class GitHubRepositoryParseServiceTest {
                 "file",
                 "base64",
                 encoded,
-                "url",
-                "git-url",
-                "download-url",
                 "html-url"
         );
     }
@@ -611,9 +599,6 @@ class GitHubRepositoryParseServiceTest {
                 "file",
                 "base64",
                 encoded,
-                null,
-                null,
-                null,
                 "https://github.com/spring-projects/spring-boot/blob/main/README.md"
         );
     }

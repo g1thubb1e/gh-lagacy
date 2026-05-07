@@ -3,7 +3,7 @@ package com.ssafy.githubble.domain.github.dto.external;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record GitHubRepositoryApiResponse(
-        Long id,
+        @JsonProperty("id") Long githubRepoId,
         String name,
         @JsonProperty("full_name") String fullName,
         @JsonProperty("html_url") String htmlUrl,
