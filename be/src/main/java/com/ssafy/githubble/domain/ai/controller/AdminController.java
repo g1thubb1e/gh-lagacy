@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.controller;
 
+import com.ssafy.githubble.domain.ai.dto.reseponse.CompareFeedbackResponse;
 import com.ssafy.githubble.domain.ai.dto.reseponse.PagedResponse;
 import com.ssafy.githubble.domain.ai.dto.reseponse.QaEvalResponse;
 import com.ssafy.githubble.domain.ai.service.FeedbackService;
@@ -22,5 +23,12 @@ public class AdminController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(feedbackService.listQaEvals(page, size));
+    }
+
+    @GetMapping("/compare-feedback")
+    public ResponseEntity<PagedResponse<CompareFeedbackResponse>> listCompareFeedbacks(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return ResponseEntity.ok(feedbackService.listCompareFeedbacks(page, size));
     }
 }

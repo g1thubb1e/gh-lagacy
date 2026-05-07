@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.service;
 
+import com.ssafy.githubble.domain.ai.dto.reseponse.CompareFeedbackResponse;
 import com.ssafy.githubble.domain.ai.dto.reseponse.PagedResponse;
 import com.ssafy.githubble.domain.ai.dto.reseponse.QaEvalResponse;
 import com.ssafy.githubble.domain.ai.entity.CompareFeedbackEntity;
@@ -55,6 +56,21 @@ public class FeedbackService {
                         .responseTime(responseTime)
                         .build()
         );
+    }
+
+    @Transactional(readOnly = true)
+    public PagedResponse<CompareFeedbackResponse> listCompareFeedbacks(int page, int size) {
+        var result = compareFeedbackRepository.findAll(
+                PageRequest.of(page, size, Sort.by("createdAt").descending())
+        );
+        List<CompareFeedbackResponse> content = result.getContent().stream()
+                .map(e -> new CompareFeedbackResponse(
+                        e.getId(), e.getQuestion(), e.getArchId(), e.getSelectedAnswer(),
+                        e.getAnswerA(), e.getAnswerB(), e.getQuestioner(),
+                        e.getResponseTime(), e.getCreatedAt()))
+                .toList();
+        return new PagedResponse<>(content, result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
     }
 
     @Transactional(readOnly = true)
