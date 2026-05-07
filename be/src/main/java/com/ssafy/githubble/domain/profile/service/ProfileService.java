@@ -3,6 +3,7 @@ package com.ssafy.githubble.domain.profile.service;
 import com.ssafy.githubble.domain.auth.domain.User;
 import com.ssafy.githubble.domain.auth.repository.UserRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
+import com.ssafy.githubble.domain.profile.client.GithubContributionClient;
 import com.ssafy.githubble.domain.profile.client.GithubProfileClient;
 import com.ssafy.githubble.domain.profile.domain.GithubProfile;
 import com.ssafy.githubble.domain.profile.dto.GithubUserApiResponse;
@@ -15,8 +16,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.*;
 
 @Service
 @RequiredArgsConstructor
@@ -25,8 +25,9 @@ public class ProfileService {
     private static final Duration PROFILE_CACHE_TTL = Duration.ofHours(24);
 
     private final GithubProfileClient githubProfileClient;
-    private final ProfileRepository profileRepository;
+    private final GithubContributionClient githubContributionClient ;
     private final GithubAccessTokenProvider githubAccessTokenProvider;
+    private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
     @Qualifier("jpaTransactionTemplate")
     private final TransactionTemplate transactionTemplate;
@@ -47,10 +48,10 @@ public class ProfileService {
     }
 
     // 사용자 프로필 조회
-    public ProfileResponse getProfile(Long appuserId, String username) {
+    public ProfileResponse getProfile(Long requesterAppuserId, String username) {
         return userRepository.findByUsernameAndIsDeletedFalse(username)
-                .map(user -> getServiceUserProfile(appuserId, user))
-                .orElseGet(() -> getExternalProfile(appuserId, username));
+                .map(user -> getServiceUserProfile(requesterAppuserId, user))
+                .orElseGet(() -> getExternalProfile(requesterAppuserId, username));
     }
 
     // 서비스 사용자 프로필 조회
@@ -68,13 +69,17 @@ public class ProfileService {
     }
 
     // 프로필 업데이트: 외부 API 호출 + 저장(TX)
-    private ProfileResponse refreshProfile(Long appuserId, User profileUser) {
-        GithubUserApiResponse githubUser = fetchGithubUser(appuserId, profileUser.getUsername());
-        return saveOrUpdateProfile(profileUser, githubUser);
+    private ProfileResponse refreshProfile(Long requesterAppuserId, User profileUser) {
+        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(requesterAppuserId);
+
+        GithubUserApiResponse githubUser = githubProfileClient.getUser(githubAccessToken, profileUser.getUsername());
+        int commitCountThisYear = fetchCommitCountThisYear(githubAccessToken, profileUser.getUsername());
+
+        return saveOrUpdateProfile(profileUser, githubUser, commitCountThisYear);
     }
 
 
-    private ProfileResponse saveOrUpdateProfile(User profileUser, GithubUserApiResponse githubUser) {
+    private ProfileResponse saveOrUpdateProfile(User profileUser, GithubUserApiResponse githubUser, int commitCountThisYear) {
         return transactionTemplate.execute(status -> {
             GithubProfile profile = profileRepository.findByUsername(githubUser.login())
                     .orElseGet(() -> GithubProfile.builder().build());
@@ -91,7 +96,8 @@ public class ProfileService {
                     githubUser.email(),
                     githubUser.bio(),
                     githubUser.publicRepos(),
-                    githubUser.createdAt()
+                    githubUser.createdAt(),
+                    commitCountThisYear
             );
 
             return ProfileResponse.from(profileRepository.save(profile));
@@ -99,14 +105,33 @@ public class ProfileService {
     }
 
     // 서비스 사용자가 아닌 프로필 조회
-    private ProfileResponse getExternalProfile(Long appuserId, String username) {
-        GithubUserApiResponse githubUser = fetchGithubUser(appuserId, username);
-        return ProfileResponse.from(githubUser);
+    private ProfileResponse getExternalProfile(Long requesterAppuserId, String username) {
+        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(requesterAppuserId);
+
+        GithubUserApiResponse githubUser = githubProfileClient.getUser(githubAccessToken, username);
+        int commitCountThisYear = fetchCommitCountThisYear(githubAccessToken, username);
+
+        return ProfileResponse.from(githubUser, commitCountThisYear);
     }
 
-    // 깃허브 프로필 호출
-    private GithubUserApiResponse fetchGithubUser(Long appuserId, String username) {
-        String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
-        return githubProfileClient.getUser(githubAccessToken, username);
+    private int fetchCommitCountThisYear(String githubAccessToken, String username) {
+        OffsetDateTime from = startOfThisYear();
+        OffsetDateTime to = from.plusYears(1);
+
+        return githubContributionClient.getCommitCount(
+                githubAccessToken,
+                username,
+                from,
+                to
+        );
+    }
+
+    private OffsetDateTime startOfThisYear() {
+        LocalDate firstDayOfYear = LocalDate.now(ZoneOffset.UTC)
+                .withDayOfYear(1);
+
+        return firstDayOfYear
+                .atStartOfDay()
+                .atOffset(ZoneOffset.UTC);
     }
 }
