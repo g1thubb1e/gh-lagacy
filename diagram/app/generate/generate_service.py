@@ -327,11 +327,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             diagram: str,
             used_own_key: bool,
             stargazer_count: int | None,
-        ) -> None:
+        ) -> dict[str, Any]:
             if not diagram_state_repository.artifact_storage_is_configured():
-                return
+                return {
+                    "ok": False,
+                    "status": "skipped",
+                    "error": "S3 artifact storage is not configured.",
+                }
             try:
-                await asyncio.to_thread(
+                bucket, key = await asyncio.to_thread(
                     diagram_state_repository.save_successful_diagram_state,
                     username=parsed.username,
                     repo=parsed.repo,
@@ -345,6 +349,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     visibility=storage_visibility,
                     github_pat=parsed.github_pat,
                 )
+                return {
+                    "ok": True,
+                    "status": "success",
+                    "bucket": bucket,
+                    "key": key,
+                }
             except Exception as exc:
                 log_event(
                     "generate.persistence.success_state_failed",
@@ -353,6 +363,11 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     session_id=audit["sessionId"],
                     error=str(exc),
                 )
+                return {
+                    "ok": False,
+                    "status": "failed",
+                    "error": str(exc),
+                }
 
         async def post_successful_state(payload: dict[str, Any]) -> dict[str, Any]:
             try:
@@ -395,33 +410,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "status": "failed",
                     "error": str(exc),
                 }
-
-        def schedule_public_browse_index_update(
-            *,
-            username: str,
-            repo: str,
-            last_successful_at: str,
-            stargazer_count: int | None,
-        ) -> None:
-            async def _run() -> None:
-                try:
-                    await asyncio.to_thread(
-                        diagram_state_repository.upsert_public_browse_index_entry,
-                        username=username,
-                        repo=repo,
-                        last_successful_at=last_successful_at,
-                        stargazer_count=stargazer_count,
-                    )
-                except Exception as exc:
-                    log_event(
-                        "generate.persistence.browse_index_failed",
-                        username=username,
-                        repo=repo,
-                        session_id=audit["sessionId"],
-                        error=str(exc),
-                    )
-
-            asyncio.create_task(_run())
 
         def send(payload: dict[str, Any]) -> str:
             return _sse_message(payload)
@@ -777,7 +765,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=getattr(github_data, "stargazer_count", None),
                 visibility=storage_visibility,
             )
-            await persist_successful_state(
+            storage_result = await persist_successful_state(
                 explanation=explanation,
                 graph=final_graph_payload,
                 tech_stacks=valid_graph.techStacks,
@@ -786,14 +774,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=getattr(github_data, "stargazer_count", None),
             )
             ingest_result = await post_successful_state(_ingest_payload(successful_state_payload))
-
-            if storage_visibility == "public":
-                schedule_public_browse_index_update(
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    last_successful_at=audit["updatedAt"],
-                    stargazer_count=getattr(github_data, "stargazer_count", None),
-                )
 
             yield send(
                 {
@@ -808,6 +788,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "latest_session_audit": audit,
                     "generated_at": audit["updatedAt"],
                     "ingest_result": ingest_result,
+                    "storage_result": storage_result,
                 }
             )
         except _ClientDisconnectedError:

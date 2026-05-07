@@ -7,6 +7,7 @@ DOMAIN_FILES = {
         "generate_controller.py",
         "generate_dto.py",
         "generate_gateway.py",
+        "generate_ingest.py",
         "generate_repository.py",
         "generate_service.py",
     },

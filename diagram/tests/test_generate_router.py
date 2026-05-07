@@ -426,6 +426,11 @@ def test_generate_stream_completes_without_storage(monkeypatch):
         "response_text": "boom",
         "error": "Ingest request failed with HTTP 500.",
     }
+    assert payloads[-1]["storage_result"] == {
+        "ok": False,
+        "status": "skipped",
+        "error": "S3 artifact storage is not configured.",
+    }
 
 
 def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):

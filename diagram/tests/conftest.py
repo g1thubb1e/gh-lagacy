@@ -36,8 +36,3 @@ def block_live_diagram_storage(monkeypatch):
         "save_successful_diagram_state",
         lambda **kwargs: None,
     )
-    monkeypatch.setattr(
-        generate_service.diagram_state_repository,
-        "upsert_public_browse_index_entry",
-        lambda **kwargs: None,
-    )

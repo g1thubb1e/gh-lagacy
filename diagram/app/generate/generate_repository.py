@@ -9,8 +9,6 @@ import boto3
 from botocore.exceptions import ClientError
 from app.generate.generate_dto import ArtifactVisibility
 
-PUBLIC_BROWSE_INDEX_KEY = "public/v1/_meta/browse-index.json"
-
 
 def _read_env(name: str) -> str | None:
     value = (os.getenv(name) or "").strip()
@@ -19,10 +17,6 @@ def _read_env(name: str) -> str | None:
 
 def _normalize_segment(value: str) -> str:
     return quote(value.strip().lower(), safe="")
-
-
-def _repo_key(username: str, repo: str) -> str:
-    return f"{username.strip().lower()}/{repo.strip().lower()}"
 
 
 def build_successful_diagram_state_payload(
@@ -91,7 +85,7 @@ class _ArtifactLocator:
             raise ValueError("Missing S3_ARTIFACT_BUCKET.")
         return (
             self.bucket,
-            f"public/v1/{normalized_username}/{normalized_repo}.json",
+            f"gh/{normalized_username}/{normalized_repo}.json",
         )
 
 
@@ -154,94 +148,6 @@ class _S3ArtifactStore:
             Key=key,
             Body=json.dumps(payload).encode("utf-8"),
             ContentType="application/json",
-        )
-
-    def _normalize_browse_index_entries(
-        self,
-        entries: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        deduped: dict[str, dict[str, Any]] = {}
-
-        for raw_entry in entries:
-            username = str(raw_entry.get("username") or "").strip().lower()
-            repo = str(raw_entry.get("repo") or "").strip().lower()
-            last_successful_at = str(raw_entry.get("lastSuccessfulAt") or "")
-            stargazer_count = raw_entry.get("stargazerCount")
-
-            if not username or not repo or not last_successful_at:
-                continue
-
-            normalized_entry = {
-                "username": username,
-                "repo": repo,
-                "lastSuccessfulAt": last_successful_at,
-                "stargazerCount": stargazer_count if isinstance(stargazer_count, int) else None,
-            }
-            repo_key = _repo_key(username, repo)
-            existing = deduped.get(repo_key)
-
-            if existing is None:
-                deduped[repo_key] = normalized_entry
-                continue
-
-            existing_time = str(existing.get("lastSuccessfulAt") or "")
-            incoming_time = normalized_entry["lastSuccessfulAt"]
-            if incoming_time > existing_time:
-                deduped[repo_key] = normalized_entry
-                continue
-
-            if (
-                incoming_time == existing_time
-                and existing.get("stargazerCount") is None
-                and normalized_entry.get("stargazerCount") is not None
-            ):
-                deduped[repo_key] = normalized_entry
-
-        return sorted(
-            deduped.values(),
-            key=lambda entry: (str(entry["lastSuccessfulAt"]), _repo_key(entry["username"], entry["repo"])),
-            reverse=True,
-        )
-
-    def upsert_browse_index_entry(
-        self,
-        *,
-        username: str,
-        repo: str,
-        last_successful_at: str,
-        stargazer_count: int | None,
-    ) -> None:
-        if not self.locator.bucket:
-            raise ValueError("Missing S3_ARTIFACT_BUCKET.")
-
-        existing_index = self.get_json_object(self.locator.bucket, PUBLIC_BROWSE_INDEX_KEY) or {
-            "version": 1,
-            "entries": [],
-        }
-        existing_entries = existing_index.get("entries")
-        if not isinstance(existing_entries, list):
-            existing_entries = []
-
-        updated_entries = self._normalize_browse_index_entries(
-            [
-                *existing_entries,
-                {
-                    "username": username,
-                    "repo": repo,
-                    "lastSuccessfulAt": last_successful_at,
-                    "stargazerCount": stargazer_count,
-                },
-            ]
-        )
-
-        self.put_json_object(
-            self.locator.bucket,
-            PUBLIC_BROWSE_INDEX_KEY,
-            {
-                "version": 1,
-                "updatedAt": last_successful_at,
-                "entries": updated_entries,
-            },
         )
 
     def update_artifact_latest_session_summary(
@@ -387,12 +293,12 @@ class DiagramStateRepository:
         tech_stacks: list[str] | None = None,
         visibility: ArtifactVisibility = "public",
         github_pat: str | None = None,
-    ) -> None:
+    ) -> tuple[str, str]:
         if not self.artifact_storage_is_configured():
             raise ValueError("Missing S3 configuration.")
 
         slim_audit = self._slim_audit(audit)
-        self.artifact_store.save_successful_diagram_state(
+        return self.artifact_store.save_successful_diagram_state(
             username=username,
             repo=repo,
             explanation=explanation,
@@ -433,22 +339,5 @@ class DiagramStateRepository:
             stargazer_count=stargazer_count,
             visibility=visibility,
             slim_audit=self._slim_audit(audit),
-        )
-
-    def upsert_public_browse_index_entry(
-        self,
-        *,
-        username: str,
-        repo: str,
-        last_successful_at: str,
-        stargazer_count: int | None,
-    ) -> None:
-        if not self.artifact_storage_is_configured():
-            raise ValueError("Missing S3 configuration.")
-        self.artifact_store.upsert_browse_index_entry(
-            username=username,
-            repo=repo,
-            last_successful_at=last_successful_at,
-            stargazer_count=stargazer_count,
         )
 
