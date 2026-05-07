@@ -4,12 +4,11 @@ import { LogoutButton } from './LogoutButton';
 
 interface PlayerCardProps {
   user: UserProfile;
-  isMoving: boolean;
 }
 
 const GAUGE_MAX = 3000;
 
-export default function PlayerCard({ user, isMoving }: PlayerCardProps) {
+export default function PlayerCard({ user }: PlayerCardProps) {
   const ratio = Math.min(100, (user.thisYearContributions / GAUGE_MAX) * 100);
 
   return (

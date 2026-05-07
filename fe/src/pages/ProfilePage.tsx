@@ -99,7 +99,7 @@ export default function ProfilePage() {
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
-        <PlayerCard user={MOCK_USER_PROFILE} isMoving={isMoving} />
+        <PlayerCard user={MOCK_USER_PROFILE} />
         {showReadme && mode !== 'closeup' && (
           <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />
         )}
