@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { parseGithubRepo } from '../../../api/github';
+import { parseGithubRepo } from '../../../api/explorerApi';
 import type { GithubRepoParseRequest, GithubRepoParseData, ApiResponse } from '../../../types/github';
 
 /**
