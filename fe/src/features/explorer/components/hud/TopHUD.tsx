@@ -43,8 +43,8 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
           </svg>
         </div>
         <div className="flex flex-col gap-0.5">
-          <div className="font-jetbrains text-[12px] tracking-[0.32em] text-(--text) font-semibold">SPACESCENE</div>
-          <div className="font-jetbrains text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v0.4</div>
+          <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">SPACESCENE</div>
+          <div className="font-mono-jb text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v0.4</div>
         </div>
       </div>
 
@@ -66,12 +66,12 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
           placeholder="좌표를 입력해 항성계를 검색…  e.g. vercel/next.js"
           spellCheck="false"
         />
-        <kbd className="font-jetbrains text-[10px] py-[3px] px-[7px] rounded-md bg-[oklch(0.3_0.02_220/0.6)] text-(--text-dim) border border-[oklch(0.65_0.04_220/0.18)]">Enter</kbd>
+        <kbd className="font-mono-jb text-[10px] py-[3px] px-[7px] rounded-md bg-[oklch(0.3_0.02_220/0.6)] text-(--text-dim) border border-[oklch(0.65_0.04_220/0.18)]">Enter</kbd>
 
         {searchFocus && searchQuery && (
           <div className="absolute top-[calc(100%+10px)] left-0 right-0 bg-[oklch(0.14_0.03_220/0.92)] backdrop-blur-xl rounded-xl p-2 flex flex-col gap-0.5 z-30 shadow-[inset_0_0_0_1px_oklch(0.65_0.04_220/0.18),0_24px_60px_-20px_rgba(0,0,0,0.7)]">
             {filteredRepos.length === 0 ? (
-              <div className="p-[18px] text-center font-jetbrains text-[12px] text-(--text-muted)">관측 가능한 저장소가 없습니다</div>
+              <div className="p-[18px] text-center font-mono-jb text-[12px] text-(--text-muted)">관측 가능한 저장소가 없습니다</div>
             ) : (
               filteredRepos.map((r, i) => (
                 <button
@@ -83,9 +83,9 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
                     onSearchChange("");
                   }}
                 >
-                  <span className="font-jetbrains text-[11px] text-(--accent) tracking-widest">0{i + 1}G</span>
+                  <span className="font-mono-jb text-[11px] text-(--accent) tracking-widest">0{i + 1}G</span>
                   <span className="text-[13.5px] font-medium">{r.full_name}</span>
-                  <span className="font-jetbrains text-[11px] text-(--text-muted)">★ {fmt(r.stargazers_count)}</span>
+                  <span className="font-mono-jb text-[11px] text-(--text-muted)">★ {fmt(r.stargazers_count)}</span>
                 </button>
               ))
             )}
@@ -96,7 +96,7 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
       {/* Status & Actions */}
       <div className="pointer-events-auto flex items-center justify-end gap-3 min-w-[200px]">
         {/* Live Telemetry */}
-        <div className="flex items-center gap-2.5 h-11 px-3.5 bg-(--surface) backdrop-blur-[14px] rounded-xl shadow-(--shadow-tile) font-jetbrains text-[10.5px] tracking-[0.16em] whitespace-nowrap xl:flex">
+        <div className="flex items-center gap-2.5 h-11 px-3.5 bg-(--surface) backdrop-blur-[14px] rounded-xl shadow-(--shadow-tile) font-mono-jb text-[10.5px] tracking-[0.16em] whitespace-nowrap xl:flex">
           <span className="w-2 h-2 rounded-full bg-[oklch(0.78_0.16_145)] shadow-[0_0_12px_oklch(0.78_0.16_145)] animate-[pulse-dot_2.4s_ease-in-out_infinite]" />
           <span className="text-(--text-dim) hidden 2xl:inline">LIVE TELEMETRY</span>
           <span className="text-(--accent)">ORB 04</span>
@@ -104,7 +104,7 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
 
         {/* Back to search button */}
         <button
-          className="flex items-center gap-2.5 h-11 px-4 whitespace-nowrap bg-linear-to-br from-[rgba(35,38,71,0.5)] to-[rgba(18,19,42,0.5)] backdrop-blur-md rounded-xl text-(--text-dim) cursor-pointer border-none font-jetbrains text-[11px] tracking-[0.15em] transition-colors hover:text-(--accent) shadow-(--shadow-tile)"
+          className="flex items-center gap-2.5 h-11 px-4 whitespace-nowrap bg-linear-to-br from-[rgba(35,38,71,0.5)] to-[rgba(18,19,42,0.5)] backdrop-blur-md rounded-xl text-(--text-dim) cursor-pointer border-none font-mono-jb text-[11px] tracking-[0.15em] transition-colors hover:text-(--accent) shadow-(--shadow-tile)"
           onClick={onReturn}
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M19 12H5" /><path d="m12 19-7-7 7-7" /></svg>

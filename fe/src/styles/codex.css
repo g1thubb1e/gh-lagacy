@@ -34,7 +34,7 @@
   border: 1px solid oklch(0.78 0.14 220 / 0.45);
   display: flex; align-items: center; justify-content: center;
   color: var(--accent);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 7px;
   letter-spacing: 0.2em;
 }
@@ -49,7 +49,7 @@
 .codex-book .title-strip {
   position: absolute;
   bottom: 12px; left: 50%; transform: translateX(-50%);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 6px;
   letter-spacing: 0.3em;
   color: var(--text-dim);
@@ -267,14 +267,14 @@
   border-bottom: 1px solid var(--ink-line);
 }
 .page-head .pg-title {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   letter-spacing: 0.3em;
   color: var(--ink-accent);
   font-weight: 500;
 }
 .page-head .pg-num {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   color: var(--ink-quiet);
   font-style: italic;
@@ -321,7 +321,7 @@
 .book-nav button:active:not(:disabled) { transform: scale(0.94); }
 .book-nav button:disabled { opacity: 0.35; cursor: default; }
 .book-nav .pager {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   letter-spacing: 0.2em;
   color: var(--text-dim);
@@ -346,7 +346,7 @@
 }
 .lang-row .sw { width: 10px; height: 10px; border-radius: 50%; }
 .lang-row .nm { flex: 1; color: var(--text); }
-.lang-row .pct { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); }
+.lang-row .pct { font-family: var(--font-mono-jb); font-size: 11px; color: var(--text-dim); }
 
 /* 히트맵 */
 .heatmap {
@@ -376,14 +376,14 @@
   width: 26px; height: 26px;
   border-radius: 50%;
   background: linear-gradient(135deg, oklch(0.55 0.15 var(--h, 220)), oklch(0.35 0.1 var(--h, 220)));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   color: white;
   display: flex; align-items: center; justify-content: center;
   box-shadow: inset -2px -2px 3px rgba(0,0,0,0.4);
 }
 .contrib-row .nm { flex: 1; font-size: 12px; color: var(--text); }
-.contrib-row .cnt { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); }
+.contrib-row .cnt { font-family: var(--font-mono-jb); font-size: 11px; color: var(--text-dim); }
 
 .stat-chunks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
 .stat-chunk {
@@ -393,14 +393,14 @@
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
 }
 .stat-chunk .sck {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.2em;
   color: var(--text-muted);
   margin-bottom: 4px;
 }
 .stat-chunk .scv { font-size: 18px; font-weight: 600; }
-.stat-chunk .scd { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--accent); }
+.stat-chunk .scd { font-family: var(--font-mono-jb); font-size: 10px; color: var(--accent); }
 
 .codex-close {
   position: absolute;
@@ -418,7 +418,7 @@
 /* ============ CODEX 페이지 비주얼 ============ */
 .face h3 .quiet-old { display: none; }
 .page-sub {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   letter-spacing: 0.18em;
   color: var(--ink-quiet);
@@ -433,7 +433,7 @@
   margin-bottom: 10px;
 }
 .hero-figure .num {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 30px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -441,13 +441,13 @@
   line-height: 1;
 }
 .hero-figure .unit {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   color: var(--ink-quiet);
   letter-spacing: 0.15em;
 }
 .hero-figure .delta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   color: var(--ink-accent);
   margin-left: auto;
@@ -480,7 +480,7 @@
   stroke-linejoin: round;
 }
 .spark-svg .axis-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   fill: var(--ink-quiet);
   letter-spacing: 0.1em;
@@ -497,7 +497,7 @@
 
 .axis-row {
   display: flex; justify-content: space-between;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   color: var(--ink-quiet);
   letter-spacing: 0.12em;
@@ -523,7 +523,7 @@
   flex-shrink: 0;
 }
 .milestone-list .ms-date {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   color: var(--ink-quiet);
   letter-spacing: 0.05em;
@@ -534,7 +534,7 @@
   color: var(--ink-soft);
 }
 .milestone-list .ms-val {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   color: var(--ink);
   font-weight: 500;
@@ -567,7 +567,7 @@
   dominant-baseline: middle;
 }
 .donut-center .top {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.2em;
   fill: var(--ink-quiet);
@@ -591,13 +591,13 @@
 }
 .donut-legend .lg-row .lg-name { flex: 1; color: var(--ink); }
 .donut-legend .lg-row .lg-pct {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   color: var(--ink-soft);
 }
 
 .dep-section .dep-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.2em;
   color: var(--ink-quiet);
@@ -622,7 +622,7 @@
   background: rgba(120, 90, 50, 0.06);
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px var(--ink-line-soft);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10.5px;
   color: var(--ink);
 }
@@ -644,7 +644,7 @@
   box-shadow: inset 0 0 0 1px var(--ink-line-soft);
 }
 .meta-cell .mc-k {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.18em;
   color: var(--ink-quiet);
@@ -656,14 +656,14 @@
   font-weight: 500;
 }
 .meta-cell .mc-v .mc-mono {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-weight: 600;
 }
 
 .churn-row {
   display: flex; align-items: center;
   gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
 }
 .churn-row .ch-bar {
@@ -698,14 +698,14 @@
   box-shadow: inset 0 0 0 1px var(--ink-line-soft);
 }
 .ipr-cell .ipr-k {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.2em;
   color: var(--ink-quiet);
   margin-bottom: 6px;
 }
 .ipr-cell .ipr-v {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 19px;
   font-weight: 600;
   color: var(--ink);
@@ -713,7 +713,7 @@
   margin-bottom: 4px;
 }
 .ipr-cell .ipr-d {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9.5px;
   color: var(--ink-quiet);
   letter-spacing: 0.05em;
@@ -739,7 +739,7 @@
   flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
   font-size: 9px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
 }
 .ipr-row .ipr-icon.iss-open { background: rgba(156, 58, 58, 0.15); color: var(--ink-rose); box-shadow: inset 0 0 0 1px rgba(156, 58, 58, 0.4); }
 .ipr-row .ipr-icon.iss-closed { background: rgba(60,50,35,0.08); color: var(--ink-quiet); }
@@ -747,7 +747,7 @@
 .ipr-row .ipr-icon.pr-merged { background: rgba(90, 61, 110, 0.15); color: var(--ink-violet); box-shadow: inset 0 0 0 1px rgba(90, 61, 110, 0.4); }
 .ipr-row .ipr-icon.pr-draft { background: rgba(60,50,35,0.08); color: var(--ink-quiet); }
 .ipr-row .ipr-no {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   color: var(--ink-quiet);
   width: 38px; flex-shrink: 0;
@@ -761,7 +761,7 @@
   white-space: nowrap;
 }
 .ipr-row .ipr-meta {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9.5px;
   color: var(--ink-quiet);
   flex-shrink: 0;
@@ -789,20 +789,20 @@
   stroke-linecap: round;
 }
 .git-svg .commit-label {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   fill: var(--ink-soft);
   dominant-baseline: middle;
 }
 .git-svg .commit-hash {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 8.5px;
   fill: var(--ink-quiet);
   letter-spacing: 0.05em;
   dominant-baseline: middle;
 }
 .git-svg .branch-tag {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 8.5px;
   letter-spacing: 0.1em;
   dominant-baseline: middle;
@@ -817,7 +817,7 @@
 }
 .git-legend .gl-row {
   display: flex; align-items: center; gap: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9.5px;
   color: var(--ink-quiet);
   letter-spacing: 0.08em;
@@ -847,7 +847,7 @@
   width: 22px; height: 22px;
   border-radius: 50%;
   background: linear-gradient(135deg, oklch(0.55 0.15 var(--h, 220)), oklch(0.32 0.1 var(--h, 220)));
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 10px;
   color: white;
   display: flex; align-items: center; justify-content: center;
@@ -860,13 +860,13 @@
   color: var(--ink);
 }
 .contrib-card .cc-rank {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 9px;
   letter-spacing: 0.15em;
   color: var(--ink-quiet);
 }
 .contrib-card .cc-cnt {
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-mono-jb);
   font-size: 11px;
   color: var(--ink-accent);
   font-weight: 600;

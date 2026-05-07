@@ -89,13 +89,13 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
   if (!data) {
     return (
       <div className={containerClasses}>
-        <div className="flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)">
+        <div className="flex justify-between items-center font-mono-jb text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)">
           <span>OBSERVATORY</span>
           <span className="font-semibold">IDLE</span>
         </div>
         <div className="flex flex-col items-center justify-center gap-3.5 py-[18px] px-0 text-center text-(--text-muted) flex-1">
           <div className="text-[32px] animate-[spin_9s_linear_infinite]" style={{ color: `oklch(0.4 0.06 ${hue})` }}>◌</div>
-          <div className="font-jetbrains text-[11px] leading-[1.7] tracking-[0.04em]">
+          <div className="font-mono-jb text-[11px] leading-[1.7] tracking-[0.04em]">
             행성의 일부를 선택하면<br />
             여기에 정밀 관측 데이터가 표시됩니다.
           </div>
@@ -104,7 +104,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
     );
   }
 
-  const newLocal = "flex justify-between items-center font-jetbrains text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)";
+  const newLocal = "flex justify-between items-center font-mono-jb text-[10px] tracking-[0.22em] text-(--text-muted) pb-2.5 border-b border-(--line)";
   return (
     <div className={containerClasses}>
       <div className={newLocal}>
@@ -125,9 +125,9 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
               ))}
             </div>
             <div className="grid grid-cols-3 gap-2 pt-2 border-t border-(--line) mt-2">
-              <div className="flex flex-col gap-0.5"><span className="font-jetbrains text-[9.5px] tracking-[0.16em] text-(--text-muted)">총 커밋</span><b className="font-sans text-[15px] font-medium text-(--text)">{fmt(repo.commits_count)}</b></div>
-              <div className="flex flex-col gap-0.5"><span className="font-jetbrains text-[9.5px] tracking-[0.16em] text-(--text-muted)">주당 평균</span><b className="font-sans text-[15px] font-medium text-(--text)">{Math.round((repo.commits_count || 0) / 156)}</b></div>
-              <div className="flex flex-col gap-0.5"><span className="font-jetbrains text-[9.5px] tracking-[0.16em] text-(--text-muted)">최근 활동</span><b className="font-sans text-[15px] font-medium text-(--text)">2시간 전</b></div>
+              <div className="flex flex-col gap-0.5"><span className="font-mono-jb text-[9.5px] tracking-[0.16em] text-(--text-muted)">총 커밋</span><b className="font-sans text-[15px] font-medium text-(--text)">{fmt(repo.commits_count)}</b></div>
+              <div className="flex flex-col gap-0.5"><span className="font-mono-jb text-[9.5px] tracking-[0.16em] text-(--text-muted)">주당 평균</span><b className="font-sans text-[15px] font-medium text-(--text)">{Math.round((repo.commits_count || 0) / 156)}</b></div>
+              <div className="flex flex-col gap-0.5"><span className="font-mono-jb text-[9.5px] tracking-[0.16em] text-(--text-muted)">최근 활동</span><b className="font-sans text-[15px] font-medium text-(--text)">2시간 전</b></div>
             </div>
           </>
         )}
@@ -138,12 +138,12 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
             <ul className="m-0 p-0 flex flex-col gap-2 list-none">
               {data.items.map((p) => (
                 <li key={p.id} className="flex gap-2.5 items-start p-2.5 bg-[oklch(0.7_0.04_220/0.04)] rounded-[10px] border border-[oklch(0.65_0.04_220/0.1)]">
-                  <span className={`font-jetbrains text-[9.5px] tracking-[0.12em] py-[3px] px-[6px] rounded-[4px] shrink-0 ${p.state === 'review' ? 'bg-[oklch(0.7_0.16_100/0.18)] text-[oklch(0.85_0.16_100)]' : 'bg-[oklch(0.7_0.05_220/0.18)] text-(--accent)'}`}>
+                  <span className={`font-mono-jb text-[9.5px] tracking-[0.12em] py-[3px] px-[6px] rounded-[4px] shrink-0 ${p.state === 'review' ? 'bg-[oklch(0.7_0.16_100/0.18)] text-[oklch(0.85_0.16_100)]' : 'bg-[oklch(0.7_0.05_220/0.18)] text-(--accent)'}`}>
                     {p.state === "review" ? "REVIEW" : "OPEN"}
                   </span>
                   <div className="flex-1 min-w-0">
                     <div className="text-[12.5px] font-medium leading-[1.4] text-wrap">{p.title}</div>
-                    <div className="font-jetbrains text-[10px] text-(--text-muted) mt-[3px] tracking-[0.06em]">#{p.id} · @{p.author} · {p.age}</div>
+                    <div className="font-mono-jb text-[10px] text-(--text-muted) mt-[3px] tracking-[0.06em]">#{p.id} · @{p.author} · {p.age}</div>
                   </div>
                 </li>
               ))}
@@ -160,7 +160,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
                   <span className={`w-2 h-2 rounded-full mt-[5px] shrink-0 ${p.severity === 'high' ? 'bg-(--danger) shadow-[0_0_10px_var(--danger)]' : p.severity === 'med' ? 'bg-[oklch(0.78_0.16_70)]' : 'bg-[oklch(0.6_0.04_220)]'}`} />
                   <div className="flex-1 min-w-0">
                     <div className="text-[12.5px] font-medium leading-[1.4] text-wrap">{p.title}</div>
-                    <div className="font-jetbrains text-[10px] text-(--text-muted) mt-[3px] tracking-[0.06em]">#{p.id} · severity {p.severity}</div>
+                    <div className="font-mono-jb text-[10px] text-(--text-muted) mt-[3px] tracking-[0.06em]">#{p.id} · severity {p.severity}</div>
                   </div>
                 </li>
               ))}
@@ -186,7 +186,7 @@ export function Analyzer({ repo, selectedPart, hue = 220 }: { repo: RepoData, se
                     background: `oklch(${0.55 + i * 0.07} 0.13 ${(hue + i * 28) % 360})`,
                   }} />
                   <span className="flex-1 text-(--text-dim)">{l.name}</span>
-                  <span className="font-jetbrains text-[10.5px] text-(--text-muted)">{l.pct}%</span>
+                  <span className="font-mono-jb text-[10.5px] text-(--text-muted)">{l.pct}%</span>
                 </li>
               ))}
             </ul>

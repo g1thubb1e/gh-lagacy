@@ -50,7 +50,7 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
       <div className="bg-(--surface) backdrop-blur-xl rounded-[24px] shadow-(--shadow-card) p-[18px] pointer-events-auto border border-[oklch(1_0_0/0.05)] overflow-hidden">
 
         <div className="flex justify-between items-center mb-3">
-          <span className="font-jetbrains text-[10px] tracking-[0.2em] text-(--text-muted) uppercase">Local Radar</span>
+          <span className="font-mono-jb text-[10px] tracking-[0.2em] text-(--text-muted) uppercase">Local Radar</span>
           <div className="flex gap-1">
             <div className="w-1.5 h-1.5 rounded-full bg-(--accent) animate-pulse shadow-[0_0_8px_var(--accent-glow)]" />
           </div>
@@ -158,10 +158,10 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
 
           {/* Label Overlays */}
           <div className="absolute bottom-3 left-3 flex flex-col gap-0.5 pointer-events-none">
-            <div className="font-jetbrains text-[8px] text-(--text-muted) tracking-tighter uppercase">
+            <div className="font-mono-jb text-[8px] text-(--text-muted) tracking-tighter uppercase">
               System: <span className="text-(--text)">{activeRepo?.name || 'Unknown'}</span>
             </div>
-            <div className="font-jetbrains text-[7px] text-(--accent) tracking-tighter opacity-80">
+            <div className="font-mono-jb text-[7px] text-(--accent) tracking-tighter opacity-80">
               {selectedPart ? `Targeting: ${selectedPart.toUpperCase()}` : 'Sector Clear'}
             </div>
           </div>

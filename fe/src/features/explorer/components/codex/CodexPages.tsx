@@ -78,13 +78,13 @@ export function CodexCoverPage({ owner, name, description }: CodexCoverProps) {
     <div className="h-full">
       <PageHeader title="CODEX" num="표지" />
       <div className="flex flex-col justify-center items-start h-[calc(100%-60px)] pr-2">
-        <div className="font-jetbrains text-[10px] tracking-[0.3em] text-(--ink-accent) mb-4">행성 관측 기록 · LOGBOOK</div>
-        <h3 className="text-2xl font-light mb-3 leading-snug break-all">
+        <div className="font-mono-jb text-[10px] tracking-[0.3em] text-(--ink-accent) mb-4">행성 관측 기록 · LOGBOOK</div>
+        <h3 className="text-2xl font-light mb-3 leading-snug break-all font-display">
           <span className="text-(--ink-quiet)">{owner}</span> /<br />
           <span className="font-semibold text-(--ink)">{name}</span>
         </h3>
-        <div className="text-[12.5px] text-(--ink-soft) leading-relaxed mb-6">{description}</div>
-        <div className="font-jetbrains text-[10px] text-(--ink-quiet) tracking-[0.12em] leading-loose">
+        <div className="text-[12.5px] text-(--ink-soft) leading-relaxed mb-6 font-sans">{description}</div>
+        <div className="font-mono-jb text-[10px] text-(--ink-quiet) tracking-[0.12em] leading-loose">
           Ⅰ &nbsp; 별 그래프<br />
           Ⅱ &nbsp; 기술 스택<br />
           Ⅲ &nbsp; 활동성 지표<br />
@@ -110,11 +110,11 @@ export function CodexStarGraphPage({ totalStars, delta, points, milestones }: Co
   return (
     <div className="h-full">
       <PageHeader title="Ⅰ · 별 그래프" num="01" />
-      <h3>인력의 추이<span className="quiet">stargazers · 24M</span></h3>
+      <h3 className="font-display">인력의 추이<span className="quiet font-mono-jb">stargazers · 24M</span></h3>
       <div className="hero-figure">
-        <div><div className="num">{totalStars}</div></div>
-        <div className="unit">TOTAL STARS</div>
-        <div className="delta">{delta}</div>
+        <div><div className="num font-mono-jb">{totalStars}</div></div>
+        <div className="unit font-mono-jb">TOTAL STARS</div>
+        <div className="delta font-mono-jb">{delta}</div>
       </div>
       <svg className="spark-svg" viewBox="0 0 420 92" preserveAspectRatio="none">
         <defs>
@@ -131,14 +131,14 @@ export function CodexStarGraphPage({ totalStars, delta, points, milestones }: Co
         <line className="marker-line" x1="406" y1="12" x2="406" y2="80" />
         <circle className="marker" cx="406" cy="points[points.length-1] || 12" r="3.5" />
       </svg>
-      <div className="axis-row"><span>24M AGO</span><span>12M</span><span>NOW</span></div>
+      <div className="axis-row font-mono-jb"><span>24M AGO</span><span>12M</span><span>NOW</span></div>
       <div className="milestone-list">
         {milestones.map((m, i) => (
           <div key={i} className="ms-row">
             <div className="ms-dot"></div>
-            <div className="ms-date">{m.date}</div>
-            <div className="ms-label">{m.label}</div>
-            <div className="ms-val">{m.val}</div>
+            <div className="ms-date font-mono-jb">{m.date}</div>
+            <div className="ms-label font-sans">{m.label}</div>
+            <div className="ms-val font-mono-jb">{m.val}</div>
           </div>
         ))}
       </div>
@@ -163,32 +163,32 @@ export function CodexTechStackPage({ languages, dependencies }: CodexTechStackPr
   return (
     <div className="h-full">
       <PageHeader title="Ⅱ · 기술 스택" num="02" />
-      <h3>이 행성의 구성<span className="quiet">언어 · 의존성</span></h3>
+      <h3 className="font-display">이 행성의 구성<span className="quiet font-mono-jb">언어 · 의존성</span></h3>
       <div className="donut-wrap">
         <svg className="donut-svg" viewBox="0 0 130 130">
           <circle className="ring-bg" cx="65" cy="65" r="50" />
           {segments.map((s, i) => (
             <circle key={i} className="ring-seg" cx="65" cy="65" r="50" stroke={s.color} strokeDasharray={s.dashArray} strokeDashoffset={s.dashOffset} />
           ))}
-          <text className="donut-center top" x="65" y="56">PRIMARY</text>
-          <text className="donut-center big" x="65" y="74">{primaryLang?.name}</text>
-          <text className="donut-center top" x="65" y="88" style={{ fill: 'var(--accent)' }}>{primaryLang?.pct}%</text>
+          <text className="donut-center top font-mono-jb" x="65" y="56">PRIMARY</text>
+          <text className="donut-center big font-display" x="65" y="74">{primaryLang?.name}</text>
+          <text className="donut-center top font-mono-jb" x="65" y="88" style={{ fill: 'var(--accent)' }}>{primaryLang?.pct}%</text>
         </svg>
         <div className="donut-legend">
           {languages.slice(0, 3).map((l, i) => (
             <div key={i} className="lg-row">
               <span className="sw" style={{ background: l.color }}></span>
-              <span className="lg-name">{l.name}</span>
-              <span className="lg-pct">{l.pct}%</span>
+              <span className="lg-name font-sans">{l.name}</span>
+              <span className="lg-pct font-mono-jb">{l.pct}%</span>
             </div>
           ))}
         </div>
       </div>
       <div className="dep-section">
-        <div className="dep-label">주요 의존성</div>
+        <div className="dep-label font-mono-jb">주요 의존성</div>
         <div className="dep-grid">
           {dependencies.map(d => (
-            <div key={d.name} className="dep-pill"><span>{d.name}</span><span className="dep-ver">{d.ver}</span></div>
+            <div key={d.name} className="dep-pill font-mono-jb"><span>{d.name}</span><span className="dep-ver">{d.ver}</span></div>
           ))}
         </div>
       </div>
@@ -200,27 +200,27 @@ export function CodexActivityPage({ lastCommit, lastPush, commits90, freq, churn
   return (
     <div className="h-full">
       <PageHeader title="Ⅲ · 활동성 지표" num="03" />
-      <h3>심장박동<span className="quiet">commits · churn</span></h3>
+      <h3 className="font-display">심장박동<span className="quiet font-mono-jb">commits · churn</span></h3>
       <div className="meta-grid">
-        <div className="meta-cell"><div className="mc-k">LAST COMMIT</div><div className="mc-v"><span className="mc-mono">{lastCommit}</span></div></div>
-        <div className="meta-cell"><div className="mc-k">LAST PUSH</div><div className="mc-v"><span className="mc-mono">{lastPush}</span></div></div>
-        <div className="meta-cell"><div className="mc-k">최근 90일 커밋</div><div className="mc-v"><span className="mc-mono">{commits90}</span></div></div>
-        <div className="meta-cell"><div className="mc-k">월평균 빈도</div><div className="mc-v"><span className="mc-mono">{freq}</span></div></div>
+        <div className="meta-cell"><div className="mc-k font-mono-jb">LAST COMMIT</div><div className="mc-v font-mono-jb"><span className="mc-mono">{lastCommit}</span></div></div>
+        <div className="meta-cell"><div className="mc-k font-mono-jb">LAST PUSH</div><div className="mc-v font-mono-jb"><span className="mc-mono">{lastPush}</span></div></div>
+        <div className="meta-cell"><div className="mc-k font-mono-jb">최근 90일 커밋</div><div className="mc-v font-mono-jb"><span className="mc-mono">{commits90}</span></div></div>
+        <div className="meta-cell"><div className="mc-k font-mono-jb">월평균 빈도</div><div className="mc-v font-mono-jb"><span className="mc-mono">{freq}</span></div></div>
       </div>
-      <div className="font-jetbrains text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">코드 변경량 · 30일</div>
+      <div className="font-mono-jb text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">코드 변경량 · 30일</div>
       <div className="flex flex-col gap-[5px] mb-[10px]">
-        <div className="churn-row">
+        <div className="churn-row font-mono-jb">
           <span className="ch-add-num w-[18px] text-center">+</span>
           <span className="ch-bar"><span className="ch-add" style={{ width: `${churn.addPct}%` }}></span></span>
           <span className="ch-add-num w-[62px] text-right">{churn.add}</span>
         </div>
-        <div className="churn-row">
+        <div className="churn-row font-mono-jb">
           <span className="ch-del-num w-[18px] text-center">−</span>
           <span className="ch-bar"><span className="ch-del" style={{ width: `${churn.delPct}%` }}></span></span>
           <span className="ch-del-num w-[62px] text-right">{churn.del}</span>
         </div>
       </div>
-      <div className="font-jetbrains text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">26주 커밋 빈도</div>
+      <div className="font-mono-jb text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">26주 커밋 빈도</div>
       <div className="heatmap">
         {heatmap.slice(0, 182).map((v, i) => {
           const lvl = v < 0.4 ? '' : v < 0.65 ? 'l1' : v < 0.82 ? 'l2' : v < 0.94 ? 'l3' : 'l4';
@@ -235,23 +235,23 @@ export function CodexContributorsPage({ total, active, list }: CodexContributors
   return (
     <div className="h-full">
       <PageHeader title="Ⅳ · 기여자" num="04" />
-      <h3>궤도 위의 사람들<span className="quiet">commits / contributor</span></h3>
+      <h3 className="font-display">궤도 위의 사람들<span className="quiet font-mono-jb">commits / contributor</span></h3>
       <div className="contrib-list-v2">
         {list.map(c => (
           <div key={c.name} className="contrib-card">
             <div className="cc-top">
-              <div className="cc-avt" style={{ background: `linear-gradient(135deg, oklch(0.55 0.15 ${c.hue}), oklch(0.32 0.1 ${c.hue}))` }}>
+              <div className="cc-avt font-mono-jb" style={{ background: `linear-gradient(135deg, oklch(0.55 0.15 ${c.hue}), oklch(0.32 0.1 ${c.hue}))` }}>
                 {c.name.substring(0, 2).toUpperCase()}
               </div>
-              <div className="cc-name">{c.name}</div>
-              <div className="cc-rank">{c.rank}</div>
-              <div className="cc-cnt">{c.cnt}</div>
+              <div className="cc-name font-sans">{c.name}</div>
+              <div className="cc-rank font-mono-jb">{c.rank}</div>
+              <div className="cc-cnt font-mono-jb">{c.cnt}</div>
             </div>
             <div className="cc-bar"><div style={{ width: `${c.pct}%` }}></div></div>
           </div>
         ))}
       </div>
-      <div className="font-jetbrains text-[9.5px] tracking-[0.15em] text-(--text-muted) mt-4 flex justify-between">
+      <div className="font-mono-jb text-[9.5px] tracking-[0.15em] text-(--text-muted) mt-4 flex justify-between">
         <span>총 {total}명의 항해자</span>
         <span>최근 30일 활동 {active}/{total}</span>
       </div>
@@ -263,8 +263,8 @@ export function CodexIssuesPrsPage({ openIss, closedIss, issRate, openPr, mergeP
   return (
     <div className="h-full">
       <PageHeader title="Ⅴ · 이슈 · PR" num="05" />
-      <h3>대기 중인 신호<span className="quiet">open queue</span></h3>
-      <div className="ipr-split">
+      <h3 className="font-display">대기 중인 신호<span className="quiet font-mono-jb">open queue</span></h3>
+      <div className="ipr-split font-mono-jb">
         <div className="ipr-cell">
           <div className="ipr-k">OPEN ISSUES</div>
           <div className="ipr-v">{openIss}</div>
@@ -276,27 +276,27 @@ export function CodexIssuesPrsPage({ openIss, closedIss, issRate, openPr, mergeP
           <div className="ipr-d"><span className="ipr-pos">머지 {mergePr}</span><span>드래프트 {draftPr}</span></div>
         </div>
       </div>
-      <div className="font-jetbrains text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">최근 이슈</div>
+      <div className="font-mono-jb text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">최근 이슈</div>
       <div className="ipr-list mb-[10px]">
         {recentIss.map(iss => (
-          <div key={iss.id} className="ipr-row">
+          <div key={iss.id} className="ipr-row font-sans">
             <div className={`ipr-icon ${iss.status === 'open' ? 'iss-open' : 'iss-closed'}`}>{iss.status === 'open' ? '○' : '✓'}</div>
-            <div className="ipr-no">{iss.id}</div>
+            <div className="ipr-no font-mono-jb">{iss.id}</div>
             <div className="ipr-t">{iss.title}</div>
-            <div className="ipr-meta">{iss.time}</div>
+            <div className="ipr-meta font-mono-jb">{iss.time}</div>
           </div>
         ))}
       </div>
-      <div className="font-jetbrains text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">최근 PR</div>
+      <div className="font-mono-jb text-[9px] tracking-[0.18em] text-(--text-muted) mb-[6px]">최근 PR</div>
       <div className="ipr-list">
         {recentPr.map(pr => (
-          <div key={pr.id} className="ipr-row">
+          <div key={pr.id} className="ipr-row font-sans">
             <div className={`ipr-icon ${pr.status === 'open' ? 'pr-open' : pr.status === 'merged' ? 'pr-merged' : 'pr-draft'}`}>
               {pr.status === 'open' ? '◔' : pr.status === 'merged' ? '◉' : '◌'}
             </div>
-            <div className="ipr-no">{pr.id}</div>
+            <div className="ipr-no font-mono-jb">{pr.id}</div>
             <div className="ipr-t">{pr.title}</div>
-            <div className="ipr-meta">{pr.meta}</div>
+            <div className="ipr-meta font-mono-jb">{pr.meta}</div>
           </div>
         ))}
       </div>
@@ -308,7 +308,7 @@ export function CodexGitDiagramPage({ }: CodexGitDiagramProps) {
   return (
     <div className="h-full">
       <PageHeader title="Ⅵ · 깃 다이어그램" num="06" />
-      <h3>분기와 합류<span className="quiet">last 8 commits</span></h3>
+      <h3 className="font-display">분기와 합류<span className="quiet font-mono-jb">last 8 commits</span></h3>
       {/* For now, just render the static SVG as a placeholder for visual presentation */}
       <svg className="git-svg h-[260px]" viewBox="0 0 420 260" preserveAspectRatio="xMidYMid meet">
         <line className="branch-line" x1="60" y1="36" x2="60" y2="232" stroke="oklch(0.78 0.14 220)" opacity="0.4" />
@@ -319,42 +319,42 @@ export function CodexGitDiagramPage({ }: CodexGitDiagramProps) {
         <path className="merge-arc" d="M 200 127 C 200 115, 130 104, 130 92" stroke="oklch(0.7 0.18 30)" opacity="0.55" />
         <path className="merge-arc" d="M 270 183 C 270 171, 130 160, 130 148" stroke="oklch(0.68 0.15 290)" opacity="0.55" />
         <circle className="commit-node" cx="60" cy="36" r="5" fill="oklch(0.78 0.14 220)" stroke="oklch(0.78 0.14 220)" filter="drop-shadow(0 0 4px oklch(0.78 0.14 220))" />
-        <text className="commit-hash" x="295" y="31">a3f01b</text>
-        <text className="commit-label" x="295" y="43">release: v2.4.0</text>
+        <text className="commit-hash font-mono-jb" x="295" y="31">a3f01b</text>
+        <text className="commit-label font-sans" x="295" y="43">release: v2.4.0</text>
         <circle className="commit-node" cx="60" cy="64" r="6" fill="oklch(0.78 0.14 220)" stroke="oklch(0.78 0.14 220)" filter="drop-shadow(0 0 4px oklch(0.78 0.14 220))" />
         <circle className="commit-node-inner" cx="60" cy="64" r="2.5" />
-        <text className="commit-hash" x="295" y="59">b8d2c4</text>
-        <text className="commit-label" x="295" y="71">merge dev</text>
+        <text className="commit-hash font-mono-jb" x="295" y="59">b8d2c4</text>
+        <text className="commit-label font-sans" x="295" y="71">merge dev</text>
         <circle className="commit-node" cx="130" cy="92" r="6" fill="oklch(0.72 0.15 150)" stroke="oklch(0.72 0.15 150)" filter="drop-shadow(0 0 4px oklch(0.72 0.15 150))" />
         <circle className="commit-node-inner" cx="130" cy="92" r="2.5" />
-        <text className="commit-hash" x="295" y="87">c1e9a7</text>
-        <text className="commit-label" x="295" y="99">merge feat</text>
+        <text className="commit-hash font-mono-jb" x="295" y="87">c1e9a7</text>
+        <text className="commit-label font-sans" x="295" y="99">merge feat</text>
         <circle className="commit-node" cx="200" cy="120" r="5" fill="oklch(0.7 0.18 30)" stroke="oklch(0.7 0.18 30)" filter="drop-shadow(0 0 4px oklch(0.7 0.18 30))" />
-        <text className="commit-hash" x="295" y="115">d4f8b2</text>
-        <text className="commit-label" x="295" y="127">feat: parallel reconciler</text>
+        <text className="commit-hash font-mono-jb" x="295" y="115">d4f8b2</text>
+        <text className="commit-label font-sans" x="295" y="127">feat: parallel reconciler</text>
         <circle className="commit-node" cx="130" cy="148" r="6" fill="oklch(0.72 0.15 150)" stroke="oklch(0.72 0.15 150)" filter="drop-shadow(0 0 4px oklch(0.72 0.15 150))" />
         <circle className="commit-node-inner" cx="130" cy="148" r="2.5" />
-        <text className="commit-hash" x="295" y="143">e7c0a9</text>
-        <text className="commit-label" x="295" y="155">merge fix</text>
+        <text className="commit-hash font-mono-jb" x="295" y="143">e7c0a9</text>
+        <text className="commit-label font-sans" x="295" y="155">merge fix</text>
         <circle className="commit-node" cx="270" cy="176" r="5" fill="oklch(0.68 0.15 290)" stroke="oklch(0.68 0.15 290)" filter="drop-shadow(0 0 4px oklch(0.68 0.15 290))" />
-        <text className="commit-hash" x="295" y="171">f2a51e</text>
-        <text className="commit-label" x="295" y="183">fix: signal leak</text>
+        <text className="commit-hash font-mono-jb" x="295" y="171">f2a51e</text>
+        <text className="commit-label font-sans" x="295" y="183">fix: signal leak</text>
         <circle className="commit-node" cx="130" cy="204" r="5" fill="oklch(0.72 0.15 150)" stroke="oklch(0.72 0.15 150)" filter="drop-shadow(0 0 4px oklch(0.72 0.15 150))" />
-        <text className="commit-hash" x="295" y="199">8b3d10</text>
-        <text className="commit-label" x="295" y="211">chore: bump deps</text>
+        <text className="commit-hash font-mono-jb" x="295" y="199">8b3d10</text>
+        <text className="commit-label font-sans" x="295" y="211">chore: bump deps</text>
         <circle className="commit-node" cx="60" cy="232" r="5" fill="oklch(0.78 0.14 220)" stroke="oklch(0.78 0.14 220)" filter="drop-shadow(0 0 4px oklch(0.78 0.14 220))" />
-        <text className="commit-hash" x="295" y="227">9c4f22</text>
-        <text className="commit-label" x="295" y="239">docs: orbital guide</text>
-        <text className="branch-tag" x="82" y="20" fill="oklch(0.78 0.14 220)">main</text>
+        <text className="commit-hash font-mono-jb" x="295" y="227">9c4f22</text>
+        <text className="commit-label font-sans" x="295" y="239">docs: orbital guide</text>
+        <text className="branch-tag font-mono-jb" x="82" y="20" fill="oklch(0.78 0.14 220)">main</text>
         <line x1="60" y1="26" x2="60" y2="38" stroke="oklch(0.78 0.14 220)" strokeWidth="2" opacity="0.5" />
-        <text className="branch-tag" x="152" y="20" fill="oklch(0.72 0.15 150)">dev</text>
+        <text className="branch-tag font-mono-jb" x="152" y="20" fill="oklch(0.72 0.15 150)">dev</text>
         <line x1="130" y1="26" x2="130" y2="38" stroke="oklch(0.72 0.15 150)" strokeWidth="2" opacity="0.5" />
-        <text className="branch-tag" x="222" y="20" fill="oklch(0.7 0.18 30)">feat/parallel</text>
+        <text className="branch-tag font-mono-jb" x="222" y="20" fill="oklch(0.7 0.18 30)">feat/parallel</text>
         <line x1="200" y1="26" x2="200" y2="38" stroke="oklch(0.7 0.18 30)" strokeWidth="2" opacity="0.5" />
-        <text className="branch-tag" x="292" y="20" fill="oklch(0.68 0.15 290)">fix/leak</text>
+        <text className="branch-tag font-mono-jb" x="292" y="20" fill="oklch(0.68 0.15 290)">fix/leak</text>
         <line x1="270" y1="26" x2="270" y2="38" stroke="oklch(0.68 0.15 290)" strokeWidth="2" opacity="0.5" />
       </svg>
-      <div className="git-legend mt-2 pt-2">
+      <div className="git-legend mt-2 pt-2 font-mono-jb">
         <div className="gl-row"><span className="gl-dot bg-[oklch(0.78_0.14_220)] shadow-[0_0_6px_oklch(0.78_0.14_220/0.6)]"></span>main</div>
         <div className="gl-row"><span className="gl-dot bg-[oklch(0.72_0.15_150)] shadow-[0_0_6px_oklch(0.72_0.15_150/0.6)]"></span>dev</div>
         <div className="gl-row"><span className="gl-dot bg-[oklch(0.7_0.18_30)] shadow-[0_0_6px_oklch(0.7_0.18_30/0.6)]"></span>feat</div>
@@ -369,9 +369,9 @@ export function CodexBackCoverPage({ owner, name }: CodexBackCoverProps) {
     <div className="h-full">
       <PageHeader title="CODEX" num="뒷표지" />
       <div className="flex flex-col justify-center items-center text-center h-[calc(100%-60px)]">
-        <div className="w-[60px] h-[60px] rounded-full border border-(--accent) flex items-center justify-center text-(--accent) font-jetbrains text-[11px] tracking-[0.2em] mb-6 shadow-[0_0_18px_var(--accent-glow)]">END</div>
-        <div className="font-jetbrains text-[9.5px] tracking-[0.25em] text-(--text-muted) mb-[14px]">OBSERVATION COMPLETE</div>
-        <div className="text-sm text-(--text-dim) leading-[1.7] max-w-[260px]">관측 기록을 닫습니다.<br />{owner} / {name} 의 다음 궤도 주기를 기다립니다.</div>
+        <div className="w-[60px] h-[60px] rounded-full border border-(--accent) flex items-center justify-center text-(--accent) font-mono-jb text-[11px] tracking-[0.2em] mb-6 shadow-[0_0_18px_var(--accent-glow)]">END</div>
+        <div className="font-mono-jb text-[9.5px] tracking-[0.25em] text-(--text-muted) mb-[14px]">OBSERVATION COMPLETE</div>
+        <div className="text-sm text-(--text-dim) leading-[1.7] max-w-[260px] font-sans">관측 기록을 닫습니다.<br />{owner} / {name} 의 다음 궤도 주기를 기다립니다.</div>
       </div>
     </div>
   );

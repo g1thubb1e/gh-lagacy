@@ -44,7 +44,7 @@ export function AsteroidCard({ title, onClick, visible = true, occlude }: { titl
         <span className={`text-[#ff5555] text-xs transition-opacity duration-300 ${hovered ? 'opacity-100 animate-pulse' : 'opacity-60'}`}>
           ☄
         </span>
-        <span className="font-medium tracking-wide">
+        <span className="font-sans font-medium tracking-wide">
           {title}
         </span>
       </div>

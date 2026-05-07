@@ -126,7 +126,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <div className="w-[18px] h-[18px] rounded-full bg-(--accent) shadow-[0_0_14px_var(--accent-glow),inset_-2px_-2px_3px_rgba(0,0,0,0.3)] z-10" />
               <div className="absolute w-[34px] h-[34px] rounded-full border border-[oklch(0.78_0.14_220/0.3)] animate-[orbit-ring_10s_linear_infinite]" />
             </div>
-            <div className="text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
+            <div className="font-display text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
               GITHUBBLE
             </div>
           </div>
@@ -181,7 +181,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <button
                 key={repo}
                 type="button"
-                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-jetbrains text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
+                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-mono-jb text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
                 onClick={() => handleChipClick(repo)}
                 disabled={!isSearchVisible}
               >
@@ -220,7 +220,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           {/* Loading Label - Positioned below the centered circle */}
           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-16 text-center w-[400px]">
-            <div className="font-jetbrains text-[11px] tracking-[0.3em] text-(--accent) mb-2.5 opacity-85">
+            <div className="font-mono-jb text-[11px] tracking-[0.3em] text-(--accent) mb-2.5 opacity-85">
               · 레포 탐색 중 ·
             </div>
             <div className="text-[18px] font-medium tracking-[0.01em] mb-5 text-(--text)">

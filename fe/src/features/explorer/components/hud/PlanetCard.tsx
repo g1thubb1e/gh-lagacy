@@ -45,7 +45,7 @@ export function PlanetCard({
       case 'planet':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-accent text-sm font-jetbrains mb-2">◈ 코어 분석</h3>
+            <h3 className="text-accent text-sm font-mono-jb mb-2">◈ 코어 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
               이 행성의 중심핵은 {formatNum(repo.stargazers_count)}개의 별과 {formatNum(repo.forks_count)}번의 분기로 구성되어 있습니다.
               주 사용 언어는 {repo.language || '알 수 없음'}이며, {repo.parseData?.defaultBranch || 'main'} 브랜치가 표준 궤도를 유지하고 있습니다.
@@ -55,7 +55,7 @@ export function PlanetCard({
       case 'commits':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-accent text-sm font-jetbrains mb-2">◎ 고리 분석</h3>
+            <h3 className="text-accent text-sm font-mono-jb mb-2">◎ 고리 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
               행성을 둘러싼 거대한 고리는 {formatNum(repo.commits_count)}번의 커밋 기록이 쌓여 형성되었습니다.
               {repo.parseData?.parsedAt ? `${new Date(repo.parseData.parsedAt).toLocaleDateString()} 기준` : '최근'} 관측된 지층입니다.
@@ -65,7 +65,7 @@ export function PlanetCard({
       case 'prs':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-accent text-sm font-jetbrains mb-2">☄ 소행성대 분석</h3>
+            <h3 className="text-accent text-sm font-mono-jb mb-2">☄ 소행성대 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
               {formatNum(repo.prs_count || 0)}개의 Pull Request들이 소행성대를 이루며 공전하고 있습니다.
               이 중 일부는 {repo.parseData?.owner}의 검토를 기다리고 있습니다.
@@ -75,7 +75,7 @@ export function PlanetCard({
       case 'issues':
         return (
           <div className="mt-4 p-4 bg-[rgba(255,50,50,0.05)] rounded-2xl border border-[rgba(255,50,50,0.2)] animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-[#ff5555] text-sm font-jetbrains mb-2">◐ 붉은 소행성 군락</h3>
+            <h3 className="text-[#ff5555] text-sm font-mono-jb mb-2">◐ 붉은 소행성 군락</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
               {formatNum(repo.open_issues_count)}개의 미해결 Issue들이 붉은 빛을 내며 궤도를 돌고 있습니다.
               행성 {repo.name}의 안정성을 위해 정밀한 수리가 필요합니다.
@@ -116,13 +116,13 @@ export function PlanetCard({
           className={`w-full transition-opacity duration-300 ${isExpanded ? "absolute top-0 left-0 opacity-0 pointer-events-none" : "relative opacity-100 pointer-events-auto"
             }`}
         >
-          <div className="font-jetbrains text-[10px] tracking-widest text-accent mb-2 opacity-90">
+          <div className="font-mono-jb text-[10px] tracking-widest text-accent mb-2 opacity-90">
             관측 대상
           </div>
           <div className="text-2xl font-light tracking-tight leading-snug">
             <span className="opacity-70">{owner}</span> / <span className="font-medium">{name}</span>
           </div>
-          <div className="mt-3 font-jetbrains text-[10px] text-text-muted flex items-center gap-2">
+          <div className="mt-3 font-mono-jb text-[10px] text-text-muted flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)] animate-pulse"></span>
             탭하여 자세히 보기
           </div>
@@ -134,7 +134,7 @@ export function PlanetCard({
             }`}
         >
           {/* Breadcrumb */}
-          {/* <div className="font-jetbrains text-[11px] tracking-[0.2em] text-text-muted flex items-center">
+          {/* <div className="font-mono-jb text-[11px] tracking-[0.2em] text-text-muted flex items-center">
             구역 7G · 궤도 04
           </div> */}
 
@@ -167,7 +167,7 @@ export function PlanetCard({
                       : "bg-white/5 shadow-neumorph-mark hover:bg-white/10 hover:-translate-y-0.5"
                     }`}
                 >
-                  <div className={`font-jetbrains text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
+                  <div className={`font-mono-jb text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
                     <span className={p.id === 'issues' ? 'text-[#ff5555]' : 'text-accent'}>{p.icon}</span> {p.label}
                   </div>
                   <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
@@ -180,7 +180,7 @@ export function PlanetCard({
           <div className="min-h-[120px] transition-all duration-300">
             {selectedPart ? renderDetail() : (
               <div className="mt-4 p-4 border border-dashed border-white/10 rounded-2xl flex items-center justify-center h-full opacity-50">
-                <span className="text-[12px] font-jetbrains text-text-muted tracking-wide text-center">
+                <span className="text-[12px] font-mono-jb text-text-muted tracking-wide text-center">
                   위의 항목을 선택하거나<br />우주 공간의 천체를 클릭하여<br />자세한 정보를 확인하세요.
                 </span>
               </div>
