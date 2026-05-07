@@ -75,7 +75,9 @@ public class AuthFilter extends OncePerRequestFilter {
             return;
         }
         String userId = jwtTokenProvider.getContent(token);
-        request.setAttribute("userId", userId);
+        Long appuserId = Long.valueOf(userId);
+        request.setAttribute("appuserId", appuserId);
+
         filterChain.doFilter(request, response);
     }
 }
