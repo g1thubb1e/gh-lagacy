@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 
+import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../../constants/ui';
+
 interface RepoExplorerOverlayProps {
   onSearch: (query: string) => void;
   isSearching: boolean;
@@ -8,15 +10,13 @@ interface RepoExplorerOverlayProps {
   onReveal: () => void;
   isReturning?: boolean;
   onReturnComplete?: () => void;
+  externalSearchQuery?: string;
 }
 
-export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete }: RepoExplorerOverlayProps) {
+export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching }: RepoExplorerOverlayProps) {
   const [query, setQuery] = useState('');
   const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>('search');
   const [loadingName, setLoadingName] = useState('');
-
-  // Duration in ms for the simulated/actual loading
-  const loadingDuration = 2400;
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,13 +49,26 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           setTimeout(() => {
             setUiState('hidden');
-          }, 400); // Wait for fade out
-        }, 400); // Wipe in duration
-      }, loadingDuration);
+          }, WIPE_OUT_DURATION); // Wait for fade out
+        }, WIPE_IN_DURATION); // Wipe in duration
+      }, LOADING_MIN_DURATION);
 
       return () => clearTimeout(timer);
     }
   }, [uiState, searchComplete, onReveal]);
+
+  // Handle external search triggers (e.g. from TopHUD)
+  useEffect(() => {
+    if (isSearching && uiState === 'hidden') {
+      setLoadingName(externalSearchQuery || '...');
+      setUiState('wiping-in'); // First cover the screen
+
+      // After wipe in, we switch to loading state so the spinner shows
+      setTimeout(() => {
+        setUiState('loading');
+      }, WIPE_IN_DURATION);
+    }
+  }, [isSearching, uiState, externalSearchQuery]);
 
   const returnSequenceRef = useRef(false);
 
@@ -76,9 +89,9 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
             setUiState('search');
             setQuery('');
             returnSequenceRef.current = false;
-          }, 400);
-        }, 400);
-      }, 20); // Small delay to let browser process the mount before animating
+          }, WIPE_OUT_DURATION);
+        }, WIPE_IN_DURATION);
+      }, RETURN_PREP_DELAY); // Small delay to let browser process the mount before animating
     }
   }, [isReturning, onReturnComplete]);
 
@@ -113,14 +126,14 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <div className="w-[18px] h-[18px] rounded-full bg-(--accent) shadow-[0_0_14px_var(--accent-glow),inset_-2px_-2px_3px_rgba(0,0,0,0.3)] z-10" />
               <div className="absolute w-[34px] h-[34px] rounded-full border border-[oklch(0.78_0.14_220/0.3)] animate-[orbit-ring_10s_linear_infinite]" />
             </div>
-            <div className="text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
+            <div className="font-display text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
               GITHUBBLE
             </div>
           </div>
 
           {/* Headline */}
           <div className="text-center">
-            <div className="font-jetbrains text-[11px] tracking-[0.25em] text-(--accent) mb-3.5 opacity-85">
+            <div className="font-pixel-eng text-[11px] tracking-[0.25em] text-(--accent) mb-3.5 opacity-85">
               레포 탐험 · v1.0
             </div>
             <h1 className="text-[40px] font-light tracking-[-0.02em] leading-[1.15] text-balance">
@@ -168,7 +181,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <button
                 key={repo}
                 type="button"
-                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-jetbrains text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
+                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-mono-jb text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
                 onClick={() => handleChipClick(repo)}
                 disabled={!isSearchVisible}
               >
@@ -207,7 +220,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           {/* Loading Label - Positioned below the centered circle */}
           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-16 text-center w-[400px]">
-            <div className="font-jetbrains text-[11px] tracking-[0.3em] text-(--accent) mb-2.5 opacity-85">
+            <div className="font-mono-jb text-[11px] tracking-[0.3em] text-(--accent) mb-2.5 opacity-85">
               · 레포 탐색 중 ·
             </div>
             <div className="text-[18px] font-medium tracking-[0.01em] mb-5 text-(--text)">

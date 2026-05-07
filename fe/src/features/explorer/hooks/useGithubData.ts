@@ -1,47 +1,34 @@
 import { useQuery } from '@tanstack/react-query';
+import { MOCK_API_RESPONSE } from '../../../api/mocks';
+import type { RepoData } from '../../../types/github';
 
-export interface RepoData {
-  id: number;
-  name: string;
-  full_name: string;
-  description: string;
-  language: string;
-  stargazers_count: number;
-  forks_count: number;
-  open_issues_count: number;
-  commits_count: number;
-  contributors_count: number;
-}
+const mapToRepoData = (data: any): RepoData => ({
+  id: Math.random(),
+  name: data.repo,
+  full_name: data.fullName,
+  description: data.description,
+  language: data.primaryLanguage,
+  stargazers_count: data.stars,
+  forks_count: data.forks,
+  open_issues_count: data.openIssueCount,
+  commits_count: Math.floor(data.stars * 0.5 + data.forks * 2),
+  contributors_count: Math.floor(Math.sqrt(data.forks) + 5),
+  prs_count: Math.floor(data.openIssueCount * 0.4),
+  parseData: data,
+});
 
-const MOCK_REPOS: RepoData[] = [
-  {
-    id: 1,
-    name: 'react',
-    full_name: 'facebook/react',
-    description: 'A declarative, efficient, and flexible JavaScript library for building user interfaces.',
-    language: 'JavaScript',
-    stargazers_count: 213000,
-    forks_count: 45000,
-    open_issues_count: 1200,
-    commits_count: 35000,
-    contributors_count: 1500
-  },
-];
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const fetchMockData = async (_query: string): Promise<RepoData[]> => {
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  // In a real scenario, this would filter or fetch based on `query`
-  return MOCK_REPOS;
-};
-
-export function useGithubData(searchQuery: string) {
-  const { data = [], isLoading, isFetching } = useQuery({
+export function useGithubData(searchQuery: string, useMock = true) {
+  const { data, isLoading } = useQuery({
     queryKey: ['github-repos', searchQuery],
-    queryFn: () => fetchMockData(searchQuery),
-    enabled: !!searchQuery,
+    queryFn: async () => {
+      if (useMock) {
+        return [mapToRepoData(MOCK_API_RESPONSE.data)];
+      }
+      throw new Error('백엔드 없음: mock만 사용하세요');
+    },
+    enabled: !!searchQuery && searchQuery.includes('/'),
+    refetchOnWindowFocus: false,
   });
 
-  return { data, loading: isLoading || isFetching };
+  return { data: data || [], loading: isLoading };
 }
