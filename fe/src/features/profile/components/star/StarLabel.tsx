@@ -5,21 +5,23 @@ import * as THREE from 'three';
 import type { Line2, LineMaterial } from 'three-stdlib';
 import { R3F_FONTS } from '../../../../constants/font';
 
+// 인터페이스에 추가
 interface StarLabelProps {
   starPosition: [number, number, number];
   repoName?: string;
-  active: boolean; // ✅ 추가
+  active: boolean;
+  showPressE?: boolean; // ✅ 추가
 }
 
 const LABEL_PREFIX = 'STAR NAME:';
 const LINE_LENGTH = 3;
 const LINE_DRAW_SPEED = 4;
-const TYPING_SPEED = 60; // 빠르게
+const TYPING_SPEED = 70; // 빠르게
 
 const PREFIX_CHAR_WIDTH = 0.072;
 const NAME_CHAR_WIDTH = 0.13;
 
-export default function StarLabel({ starPosition, repoName, active }: StarLabelProps) {
+export default function StarLabel({ starPosition, repoName, active, showPressE }: StarLabelProps) {
   const lineRef = useRef<Line2>(null);
   const dotRef = useRef<THREE.Mesh>(null);
   const prefixTextRef = useRef<any>(null);
@@ -30,7 +32,9 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
   const showElementsRef = useRef(false);
   const dotShownRef = useRef(false);
   const prevActiveRef = useRef(false);
-
+  const PRESS_E_BOX_SIZE = 0.28; // E 네모 박스 크기
+  const PRESS_E_FONT_SIZE = 0.22; // "press" 텍스트 크기
+  const PRESS_E_KEY_FONT = 0.2; // E 글자 크기
   const { p1, p2, p3 } = useMemo(() => {
     const _p1: [number, number, number] = [...starPosition];
     const _p2: [number, number, number] = [starPosition[0] + 0.1, starPosition[1] + 0.9, starPosition[2] - 0.4];
@@ -162,7 +166,7 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
         <Text
           ref={prefixTextRef}
           font={R3F_FONTS.pixelKrSmall}
-          position={[0.15, 0.05, 0]}
+          position={[0.15, 0, 0]}
           fontSize={0.12}
           color="#fbfb5b"
           anchorX="left"
@@ -174,7 +178,7 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
         <Text
           ref={nameTextRef}
           font={R3F_FONTS.pixelKrSmall}
-          position={[0.15, -0.05, 0]}
+          position={[0.15, 0, 0]}
           fontSize={0.2}
           color="#fbfb5b"
           anchorX="left"
@@ -182,6 +186,42 @@ export default function StarLabel({ starPosition, repoName, active }: StarLabelP
           letterSpacing={0.05}
         >
           {fullName}
+          {/* Press E 힌트 */}
+          {showPressE && (
+            <group position={[0.15, -0.55, 0]}>
+              {/* press 텍스트 (왼쪽) */}
+              <Text
+                font={R3F_FONTS.pixelKrSmall}
+                position={[0, 0, 0]}
+                fontSize={PRESS_E_FONT_SIZE}
+                color="#fbfb5b"
+                anchorX="left"
+                anchorY="middle"
+              >
+                {'>'} press
+              </Text>
+
+              {/* E 네모 박스 (오른쪽) */}
+              <group position={[1, 0, 0]}>
+                {/* press 텍스트 너비만큼 띄움 ↑ */}
+                <lineSegments>
+                  <edgesGeometry args={[new THREE.PlaneGeometry(PRESS_E_BOX_SIZE, PRESS_E_BOX_SIZE)]} />
+                  <lineBasicMaterial color="#fbfb5b" toneMapped={false} />
+                </lineSegments>
+
+                <Text
+                  font={R3F_FONTS.pixelKrSmall}
+                  position={[0, 0, 0.01]}
+                  fontSize={PRESS_E_KEY_FONT}
+                  color="#fbfb5b"
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  E
+                </Text>
+              </group>
+            </group>
+          )}
         </Text>
       </group>
     </>

@@ -34,9 +34,7 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
       <div className="px-2 py-1.5">
         {/* 헤더 */}
         <div className="flex justify-between items-center mb-[5px]">
-          <span
-            className="font-pixel text-[9px] text-[#ffd700] tracking-[0.12em] text-shadow-[1px_1px_0_#0a0e1f]"
-          >
+          <span className="font-pixel text-[9px] text-[#ffd700] tracking-[0.12em] text-shadow-[1px_1px_0_#0a0e1f]">
             ▶ CAMERA
           </span>
         </div>
@@ -57,9 +55,7 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
                   if (!active) onToggle();
                 }}
                 className={`flex-1 py-1 text-center border border-[#0a0e1f] font-pixel-lg font-bold text-[9px] outline-none ${
-                  active
-                    ? 'bg-[#ffd700] text-[#0a0e1f] cursor-default'
-                    : 'bg-[#2d3a5c] text-white/50 cursor-pointer'
+                  active ? 'bg-[#ffd700] text-[#0a0e1f] cursor-default' : 'bg-[#2d3a5c] text-white/50 cursor-pointer'
                 }`}
               >
                 {label}
@@ -69,7 +65,6 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
         </div>
       </div>
 
-      {/* KeyHints를 CameraCard 내부에 부착 */}
       <KeyHints />
     </div>
   );

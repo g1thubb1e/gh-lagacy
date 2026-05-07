@@ -12,13 +12,15 @@ import { Character, CameraFollow } from '../features/profile/components/characte
 import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
-import { StarObject } from '../features/profile/components/star';
+import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
 import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
+import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
+import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 
 export default function ProfilePage() {
   const location = useLocation();
@@ -40,7 +42,12 @@ export default function ProfilePage() {
         state: { ...location.state, showLoading: false },
       });
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useInteractionKeys();
+  // store 액션
+  const enterZone = useStarInteractionStore((s) => s.enterZone);
+  const exitZone = useStarInteractionStore((s) => s.exitZone);
 
   const isMoving = useIsMoving();
 
@@ -67,6 +74,15 @@ export default function ProfilePage() {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     };
   }, [isMoving]);
+
+  const dev = useDevControls('InteractionZone', {
+    posX: { value: -4.4, min: -10, max: 10, step: 0.1 },
+    posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
+    posZ: { value: 1.8, min: -10, max: 10, step: 0.1 },
+    sizeX: { value: 1.5, min: 0.5, max: 8, step: 0.1 },
+    sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
+    sizeZ: { value: 1.5, min: 0.5, max: 8, step: 0.1 },
+  });
 
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.5, min: 0, max: 3, step: 0.1 },
@@ -142,6 +158,17 @@ export default function ProfilePage() {
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
             <StarObject characterRef={characterRef} />
+
+            <HitboxZone
+              position={[dev.posX, dev.posY, dev.posZ]}
+              size={[dev.sizeX, dev.sizeY, dev.sizeZ]}
+              characterRef={characterRef}
+              onEnter={enterZone}
+              onExit={exitZone}
+              debug={false}
+            />
+
+            <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
