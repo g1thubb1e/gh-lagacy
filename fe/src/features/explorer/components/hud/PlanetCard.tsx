@@ -131,10 +131,6 @@ export function PlanetCard({
           className={`w-full flex flex-col gap-6 transition-opacity duration-300 delay-100 ${isExpanded ? "relative opacity-100 pointer-events-auto" : "absolute top-0 left-0 opacity-0 pointer-events-none"
             }`}
         >
-          {/* Breadcrumb */}
-          {/* <div className="font-mono-jb text-[11px] tracking-[0.2em] text-text-muted flex items-center">
-            구역 7G · 궤도 04
-          </div> */}
 
           {/* Repo Info */}
           <div className="flex flex-col gap-3">
@@ -184,28 +180,6 @@ export function PlanetCard({
               </div>
             )}
           </div>
-
-          {/* Actions
-          <div className="flex gap-3 mt-2 shrink-0">
-            <button
-              className="flex-1 border-none py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer font-medium text-[14px] bg-linear-to-br from-accent to-[oklch(0.6_0.14_220)] text-[#0a0b14] shadow-neumorph-btn transition-all hover:brightness-110 hover:shadow-neumorph-btn-hover active:scale-95"
-              onClick={(e) => { e.stopPropagation(); onLand?.(); }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <path d="M12 5v14" /><path d="M5 12h14" />
-              </svg>
-              행성 착륙
-            </button>
-            <button
-              className="flex-1 border-none py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer font-medium text-[14px] bg-white/5 backdrop-blur-md text-text shadow-neumorph-chip transition-all hover:bg-white/10 hover:text-accent active:scale-95"
-              onClick={(e) => { e.stopPropagation(); onContinue?.(); }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <circle cx="12" cy="12" r="4" />
-              </svg>
-              관측 계속
-            </button>
-          </div> */}
         </div>
       </div>
     </div>

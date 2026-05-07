@@ -2,7 +2,6 @@ import { useRef, useMemo, useState, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { AsteroidCard } from './AsteroidCard'
 
 export function IssueAsteroids({ count, radius, title, onCardClick, isVisible = true, occludeRef }: { count: number; radius: number; title?: string; onCardClick?: () => void; isVisible?: boolean; occludeRef?: React.RefObject<THREE.Object3D>[] }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
@@ -42,7 +41,7 @@ export function IssueAsteroids({ count, radius, title, onCardClick, isVisible = 
       const y = isRepresentative
         ? 0.5
         : (Math.random() - 0.5) * 2
-        
+
       dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
       dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
       // smaller than normal asteroids
@@ -94,7 +93,6 @@ export function IssueAsteroids({ count, radius, title, onCardClick, isVisible = 
       />
       {repPos && (
         <group position={repPos} name="issue-tracker">
-          {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} visible={isVisible} occlude={occludeRef} />}
         </group>
       )}
     </group>

@@ -93,11 +93,6 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
           mat.color = langColor.clone(); // base color takes full brightness
 
           if (mat.emissive && mat.emissive.getHex() !== 0) {
-            // IMPORTANT: If we set the emissive to a very bright color (like Yellow), 
-            // the emissive intensity (1.5) will cause it to exceed the Bloom threshold (1.2)
-            // across the ENTIRE planet surface. This causes the Bloom pass to blur 
-            // the entire screen, completely freezing the GPU.
-            // Fix: We multiply the emissive color by 0.2 to keep the hue but reduce the luminance.
             mat.emissive = langColor.clone().multiplyScalar(0.5);
           }
         }
@@ -179,20 +174,6 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
           )}
         </RingSystem>
       </group>
-
-      {/* <Billboard position={[0, planetScale * 2, 0]}>
-        <Text
-          font="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/packages/pretendard/dist/web/static/woff/Pretendard-Regular.woff"
-          fontSize={0.6}
-          color="white"
-          anchorX="center"
-          anchorY="middle"
-          outlineWidth={0.02}
-          outlineColor="#000"
-        >
-          {repo.name}
-        </Text>
-      </Billboard> */}
     </group>
   )
 }

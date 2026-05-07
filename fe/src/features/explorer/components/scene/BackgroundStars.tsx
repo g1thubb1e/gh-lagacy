@@ -18,68 +18,6 @@ interface BackgroundStarsProps {
   isWarping?: boolean
 }
 
-/*
-function StaticDust({ count, size, color, radiusMin, radiusMax, opacity, speedY, speedZ }: any) {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const texture = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      gradient.addColorStop(0, 'rgba(255,255,255,1)');
-      gradient.addColorStop(0.3, 'rgba(255,255,255,0.5)');
-      gradient.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 64, 64);
-    }
-    return new THREE.CanvasTexture(canvas);
-  }, []);
-
-  const [positions] = useMemo(() => {
-    const pos = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) {
-      const r = radiusMin + Math.random() * (radiusMax - radiusMin)
-      const theta = 2 * Math.PI * Math.random()
-      const phi = Math.acos(2 * Math.random() - 1)
-
-      pos[i * 3] = r * Math.sin(phi) * Math.cos(theta)
-      pos[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
-      pos[i * 3 + 2] = r * Math.cos(phi)
-    }
-    return [pos]
-  }, [count, radiusMin, radiusMax])
-
-  useFrame((_, delta) => {
-    if (pointsRef.current) {
-      pointsRef.current.rotation.y += delta * speedY
-      pointsRef.current.rotation.z += delta * speedZ
-    }
-  })
-
-  return (
-    <points ref={pointsRef}>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial
-        size={size}
-        color={color}
-        transparent
-        opacity={opacity}
-        sizeAttenuation={true}
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        map={texture}
-        fog={false}
-      />
-    </points>
-  )
-}
-*/
-
 // Sub-component for the Warp effect
 function WarpStars({ active }: { active: boolean }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -229,13 +167,6 @@ export function BackgroundStars({ count, isWarping = false }: BackgroundStarsPro
         />
       </points>
       <WarpStars active={isWarping} />
-
-      {/* Space Dust - replaces Sparkles to prevent flashing
-      <StaticDust count={2000} size={1.0} color="#ffffff" radiusMin={35} radiusMax={80} opacity={0.15} speedY={0.015} speedZ={0.005} /> */}
-
-      {/* Subtle Fog Masses */}
-      {/* <StaticDust count={150} size={1} color="#88ccff" radiusMin={40} radiusMax={80} opacity={0.03} speedY={-0.01} speedZ={0.002} />
-      <StaticDust count={100} size={1} color="#ff88cc" radiusMin={45} radiusMax={80} opacity={0.02} speedY={0.01} speedZ={-0.003} /> */}
     </>
   )
 }

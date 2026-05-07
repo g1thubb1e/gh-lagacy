@@ -43,8 +43,8 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
           </svg>
         </div>
         <div className="flex flex-col gap-0.5">
-          <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">SPACESCENE</div>
-          <div className="font-mono-jb text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v0.4</div>
+          <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">GITHUBBLE</div>
+          <div className="font-mono-jb text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v1.0</div>
         </div>
       </div>
 
