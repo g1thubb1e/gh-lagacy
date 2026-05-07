@@ -1,16 +1,18 @@
 // src/features/login/LoginPanel.tsx
 import type { RefObject } from 'react';
 import TerminalFrame from '../../../components/TerminalFrame';
+import { useLogin } from '../hooks/useLogin';
 
 interface LoginPanelProps {
   heroRef: RefObject<HTMLDivElement | null>;
   viewPromptRef: RefObject<HTMLDivElement | null>;
   viewLoadingRef: RefObject<HTMLDivElement | null>;
   btnRef: RefObject<HTMLButtonElement | null>;
-  onAuth: () => void;
 }
 
-export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef, onAuth }: LoginPanelProps) {
+export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef }: LoginPanelProps) {
+  const { loginWithGitHub } = useLogin();
+
   return (
     <TerminalFrame
       headerLeft={
@@ -64,7 +66,7 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
       {/* 버튼 */}
       <button
         ref={btnRef}
-        onClick={onAuth}
+        onClick={loginWithGitHub}
         className="
           relative z-[1] w-full flex items-center justify-center gap-[11px]
           px-7 py-[15px] text-[#e0e8ff] text-[15px] font-medium tracking-[0.01em]
@@ -93,10 +95,6 @@ export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btn
         </svg>
         Continue with GitHub
       </button>
-
-      <div className="relative z-[1] text-center text-[11px] text-space-muted/45 font-mono-jb tracking-[0.04em]">
-        공개 프로필 데이터만 읽습니다 · read-only
-      </div>
     </TerminalFrame>
   );
 }
