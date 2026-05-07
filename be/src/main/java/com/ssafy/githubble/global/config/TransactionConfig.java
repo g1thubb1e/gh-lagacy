@@ -89,4 +89,11 @@ public class TransactionConfig {
         // 주입된 트랜잭션 매니저를 사용하여 TransactionTemplate 생성
         return new TransactionTemplate(tm);
     }
+
+    @Bean(name = "jpaTransactionTemplate")
+    public TransactionTemplate jpaTransactionTemplate(
+            @Qualifier("jpaTransactionManager") PlatformTransactionManager tm) {
+        return new TransactionTemplate(tm);
+    }
+
 }
