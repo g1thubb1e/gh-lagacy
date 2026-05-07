@@ -6,7 +6,7 @@ import { useRef, useEffect } from 'react';
 
 import { useStarfield } from '../features/login/hooks/useStarfield';
 import { useBootAnimation } from '../features/login/hooks/useBootAnimation';
-import { useAuthSequence } from '../features/login/hooks/useAuthSequence';
+//import { useAuthSequence } from '../features/login/hooks/useAuthSequence';
 
 import LoginBackground from '../features/login/components/LoginBackground';
 import LoginStatus from '../features/login/components/LoginStatus';
@@ -37,14 +37,14 @@ export default function LoginPage() {
 
   useStarfield(canvasRef, nebulasRef);
   useBootAnimation(heroRef, viewPromptRef, viewLoadingRef, intervalsRef, bootCancelledRef);
-  const handleAuth = useAuthSequence(
-    btnRef,
-    scanSweepRef,
-    glitchFlashRef,
-    viewPromptRef,
-    cancelledRef,
-    bootCancelledRef,
-  );
+  // const handleAuth = useAuthSequence(
+  //   btnRef,
+  //   scanSweepRef,
+  //   glitchFlashRef,
+  //   viewPromptRef,
+  //   cancelledRef,
+  //   bootCancelledRef,
+  // );
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-space-bg text-space-text font-sans">
@@ -69,13 +69,7 @@ export default function LoginPage() {
           GitHubble
         </div>
 
-        <LoginPanel
-          heroRef={heroRef}
-          viewPromptRef={viewPromptRef}
-          viewLoadingRef={viewLoadingRef}
-          btnRef={btnRef}
-          onAuth={handleAuth}
-        />
+        <LoginPanel heroRef={heroRef} viewPromptRef={viewPromptRef} viewLoadingRef={viewLoadingRef} btnRef={btnRef} />
       </div>
     </div>
   );
