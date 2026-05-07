@@ -68,8 +68,8 @@ public class GithubProfile {
     @Column
     private LocalDateTime updatedAt;
 
-    @Column(name = "commit_year")
-    private Short commitYear;
+    @Column(name = "commit_count_this_year")
+    private Short commitCountThisYear;
 
     @Column(name = "gitprofile_uuid", nullable = false, unique = true)
     private String gitprofileUuid;

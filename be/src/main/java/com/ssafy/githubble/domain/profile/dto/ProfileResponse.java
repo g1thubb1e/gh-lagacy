@@ -16,7 +16,7 @@ public record ProfileResponse(
         String bio,
         Integer publicReposCount,
         LocalDateTime createdAt,
-        Short commitYear
+        Short commitCountThisYear
 ) {
     public static ProfileResponse from(GithubProfile profile) {
         return new ProfileResponse(
@@ -31,7 +31,7 @@ public record ProfileResponse(
                 profile.getBio(),
                 profile.getPublicReposCount(),
                 profile.getCreatedAt(),
-                profile.getCommitYear()
+                profile.getCommitCountThisYear()
         );
     }
 
