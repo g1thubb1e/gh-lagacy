@@ -19,18 +19,32 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.*;
 
 @Service
-@RequiredArgsConstructor
 public class ProfileService {
 
     private static final Duration PROFILE_CACHE_TTL = Duration.ofHours(24);
 
     private final GithubProfileClient githubProfileClient;
-    private final GithubContributionClient githubContributionClient ;
+    private final GithubContributionClient githubContributionClient;
     private final GithubAccessTokenProvider githubAccessTokenProvider;
     private final ProfileRepository profileRepository;
     private final UserRepository userRepository;
-    @Qualifier("jpaTransactionTemplate")
     private final TransactionTemplate transactionTemplate;
+
+    public ProfileService(
+            GithubProfileClient githubProfileClient,
+            GithubContributionClient githubContributionClient,
+            GithubAccessTokenProvider githubAccessTokenProvider,
+            ProfileRepository profileRepository,
+            UserRepository userRepository,
+            @Qualifier("jpaTransactionTemplate") TransactionTemplate transactionTemplate
+    ) {
+        this.githubProfileClient = githubProfileClient;
+        this.githubContributionClient = githubContributionClient;
+        this.githubAccessTokenProvider = githubAccessTokenProvider;
+        this.profileRepository = profileRepository;
+        this.userRepository = userRepository;
+        this.transactionTemplate = transactionTemplate;
+    }
 
     // 나의 프로필 조회
     public ProfileResponse getMyProfile(Long appuserId) {
