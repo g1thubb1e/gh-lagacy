@@ -15,7 +15,7 @@ import dev.langchain4j.store.embedding.filter.logical.And;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -44,12 +44,12 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public List<String> addAll(List<Embedding> embeddings, List<TextSegment> segments) {
         if (embeddings.size() != segments.size()) {
             throw new IllegalArgumentException("embeddings/segments size mismatch");
         }
-        Instant now = Instant.now();
+        LocalDateTime now = LocalDateTime.now();
         List<EmbeddingEntity> entities = new ArrayList<>(segments.size());
         for (int i = 0; i < segments.size(); i++) {
             TextSegment seg = segments.get(i);
@@ -76,7 +76,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager", readOnly = true)
+    @Transactional(readOnly = true)
     public EmbeddingSearchResult<TextSegment> search(EmbeddingSearchRequest req) {
         FilterKeys keys = parseEqualFilters(req.filter());
         if (keys.archId() == null || keys.kind() == null) {
@@ -110,7 +110,7 @@ public class JpaEmbeddingStoreAdapter implements EmbeddingStore<TextSegment> {
     }
 
     @Override
-    @Transactional(transactionManager = "jpaTransactionManager")
+    @Transactional
     public void removeAll(Filter filter) {
         FilterKeys keys = parseEqualFilters(filter);
         if (keys.archId() == null) {

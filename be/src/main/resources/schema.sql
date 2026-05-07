@@ -42,3 +42,32 @@ CREATE INDEX IF NOT EXISTS idx_embedding_ref_id
 -- 참고: vector 컬럼의 HNSW/IVFFlat 은 vector(2000) 상한 때문에 3072차원에서
 -- 직접 생성 불가. 초기에는 arch_id 필터로 후보를 축소 후 플랫 스캔(<=>) 으로 Top-K.
 -- 향후 halfvec(3072) + HNSW 전환은 별도 Phase.
+
+-- =====================================================================
+-- QA 피드백 테이블
+-- =====================================================================
+
+-- A/B 비교 피드백: queryQaAnswer 응답에서 더 나은 답변(A 또는 B) 선택
+CREATE TABLE IF NOT EXISTS query_compare_feedback (
+    id              uuid          PRIMARY KEY DEFAULT gen_random_uuid(),
+    question        text          NOT NULL,
+    arch_id         varchar(255)  NOT NULL,
+    selected_answer varchar(1)    NOT NULL CHECK (selected_answer IN ('A', 'B')),
+    answer_a        text          NOT NULL,
+    answer_b        text          NOT NULL,
+    created_at      timestamptz   NOT NULL DEFAULT now()
+);
+
+-- 단일 응답 평가 피드백: 10점 만점 점수 + 자연어 코멘트
+CREATE TABLE IF NOT EXISTS query_rating_feedback (
+    id           uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
+    question     text         NOT NULL,
+    arch_id      varchar(255) NOT NULL,
+    score        smallint     NOT NULL CHECK (score BETWEEN 1 AND 10),
+    answer       text         NOT NULL,
+    comment      text,
+    type         varchar(32)  NOT NULL,
+    questioner   varchar(255) NOT NULL,
+    response_time double precision,
+    created_at   timestamptz  NOT NULL DEFAULT now()
+);

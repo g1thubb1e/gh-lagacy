@@ -1,7 +1,6 @@
 package com.ssafy.githubble.domain.ai.component;
 
 public enum QueryIntent {
-    STRUCTURE_TOPIC,
     NODE_DESCRIBE,
     EDGE_DESCRIBE,
 

@@ -8,5 +8,6 @@ import dev.langchain4j.service.V;
 public interface StreamingGraphRagAssistant {
 
     @SystemMessage(fromResource = "prompts/graphrag-system.txt")
-    TokenStream askStream(@V("context") String context, @UserMessage String question);
+    @UserMessage(fromResource = "prompts/graphrag-user.txt")
+    TokenStream askStream(@V("context") String context, @V("question") String question);
 }

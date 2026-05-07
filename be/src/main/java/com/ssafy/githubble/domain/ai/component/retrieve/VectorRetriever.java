@@ -21,8 +21,8 @@ public class VectorRetriever {
     private final EmbeddingModel embeddingModel;
     private final EmbeddingStore<TextSegment> embeddingStore;
 
-    private final int topKNode = 3;
-    private final int topKEdge = 5;
+    private final int topKNode = 8;
+    private final int topKEdge = 12;
     private final double minScore = 0.085;
 
     public List<GraphResult> findSimilarNodes(String archId, String query) {
