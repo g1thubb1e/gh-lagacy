@@ -53,18 +53,20 @@ public class GitHubRepositoryParseService {
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
     private final GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
     public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient,
                                          GithubAccessTokenProvider githubAccessTokenProvider,
                                          GitHubRepositoryRepository gitHubRepositoryRepository,
                                          GitHubFileContentCacheRepository gitHubFileContentCacheRepository,
-                                         GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository) {
+                                         GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository,
+                                         ObjectMapper objectMapper) {
         this.gitHubApiClient = gitHubApiClient;
         this.githubAccessTokenProvider = githubAccessTokenProvider;
         this.gitHubRepositoryRepository = gitHubRepositoryRepository;
         this.gitHubFileContentCacheRepository = gitHubFileContentCacheRepository;
         this.gitHubRepositoryTreeCacheRepository = gitHubRepositoryTreeCacheRepository;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
@@ -108,7 +110,6 @@ public class GitHubRepositoryParseService {
     public GitHubFileContentResponse getFileContent(Long appuserId, String owner, String repo, String path, String ref) {
         validate(owner, repo);
         validatePath(path);
-        String githubAccessToken = getGithubAccessToken(appuserId);
         Optional<GitHubRepositoryEntity> savedRepository = gitHubRepositoryRepository
                 .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo);
         String resolvedRef = savedRepository
@@ -130,11 +131,58 @@ public class GitHubRepositoryParseService {
             }
         }
 
+        String githubAccessToken = getGithubAccessToken(appuserId);
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
         validatePublicRepository(repository);
         GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
         resolvedRef = normalizeRef(resolvedRef, repository.defaultBranch());
 
+        return resolveFileContent(
+                githubAccessToken,
+                owner,
+                repo,
+                path,
+                resolvedRef,
+                repositoryEntity,
+                savedCache
+        );
+    }
+
+    @Transactional(transactionManager = "jpaTransactionManager")
+    public GitHubFileSearchResponse searchFiles(Long appuserId, String owner, String repo, String query, String ref) {
+        validate(owner, repo);
+        validatePath(query);
+        String githubAccessToken = getGithubAccessToken(appuserId);
+        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        validatePublicRepository(repository);
+        GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
+        String resolvedRef = normalizeRef(ref, repository.defaultBranch());
+
+        GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, resolvedRef);
+        List<GitHubTreeFile> matches = parseTreeFiles(tree).stream()
+                .filter(file -> "blob".equals(file.type()))
+                .filter(file -> matchesQuery(file.path(), query))
+                .toList();
+
+        GitHubFileContentResponse singleMatchContent = null;
+        if (matches.size() == 1) {
+            singleMatchContent = resolveFileContent(
+                    githubAccessToken,
+                    owner,
+                    repo,
+                    matches.get(0).path(),
+                    resolvedRef,
+                    repositoryEntity,
+                    Optional.empty()
+            );
+        }
+
+        return new GitHubFileSearchResponse(owner, repo, resolvedRef, query, matches, singleMatchContent);
+    }
+
+    private GitHubFileContentResponse resolveFileContent(String githubAccessToken, String owner, String repo, String path,
+                                                         String resolvedRef, GitHubRepositoryEntity repositoryEntity,
+                                                         Optional<GitHubFileContentCache> savedCache) {
         if (savedCache.isEmpty()) {
             savedCache = gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(
                     repositoryEntity.getRepoId(),
@@ -169,30 +217,6 @@ public class GitHubRepositoryParseService {
             gitHubFileContentCacheRepository.save(newCache);
         }
         return response;
-    }
-
-    @Transactional(transactionManager = "jpaTransactionManager")
-    public GitHubFileSearchResponse searchFiles(Long appuserId, String owner, String repo, String query, String ref) {
-        validate(owner, repo);
-        validatePath(query);
-        String githubAccessToken = getGithubAccessToken(appuserId);
-        GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
-        validatePublicRepository(repository);
-        GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
-        String resolvedRef = normalizeRef(ref, repository.defaultBranch());
-
-        GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, resolvedRef);
-        List<GitHubTreeFile> matches = parseTreeFiles(tree).stream()
-                .filter(file -> "blob".equals(file.type()))
-                .filter(file -> matchesQuery(file.path(), query))
-                .toList();
-
-        GitHubFileContentResponse singleMatchContent = null;
-        if (matches.size() == 1) {
-            singleMatchContent = getFileContent(appuserId, owner, repo, matches.get(0).path(), resolvedRef);
-        }
-
-        return new GitHubFileSearchResponse(owner, repo, resolvedRef, query, matches, singleMatchContent);
     }
 
     private void validate(String owner, String repo) {

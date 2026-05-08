@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.github.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
@@ -61,7 +62,8 @@ class GitHubRepositoryParseServiceTest {
                 githubAccessTokenProvider,
                 gitHubRepositoryRepository,
                 gitHubFileContentCacheRepository,
-                gitHubRepositoryTreeCacheRepository
+                gitHubRepositoryTreeCacheRepository,
+                new ObjectMapper()
         );
         when(gitHubRepositoryRepository.save(ArgumentMatchers.any(GitHubRepositoryEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -241,6 +243,44 @@ class GitHubRepositoryParseServiceTest {
 
         assertThat(response.content()).isEqualTo("class App {}");
         assertThat(response.cached()).isTrue();
+        verify(githubAccessTokenProvider, never()).getGithubAccessToken(APPUSER_ID);
+        verify(gitHubApiClient, never()).getContent(anyString(), anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("유효한 FILE_TOO_LARGE 캐시가 있으면 GitHub Contents API를 호출하지 않는다")
+    void getFileContentUsesFreshFileTooLargeCacheWithoutCallingGithubContentApi() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        GitHubFileContentCache freshCache = new GitHubFileContentCache(
+                savedRepository,
+                "main",
+                "large.log",
+                "large.log",
+                "large-sha",
+                "file",
+                2L * 1024L * 1024L,
+                "none",
+                null,
+                false,
+                false,
+                "FILE_TOO_LARGE",
+                "html-url"
+        );
+        setField(freshCache, "fetchedAt", LocalDateTime.now().minusHours(1));
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubFileContentCacheRepository.findByRepositoryRepoIdAndRefAndPath(null, "main", "large.log"))
+                .thenReturn(Optional.of(freshCache));
+
+        final GitHubFileContentResponse response = service.getFileContent(APPUSER_ID, "owner", "repo", "large.log", null);
+
+        assertThat(response.content()).isNull();
+        assertThat(response.contentAvailable()).isFalse();
+        assertThat(response.unavailableReason()).isEqualTo("FILE_TOO_LARGE");
+        assertThat(response.cached()).isTrue();
+        verify(githubAccessTokenProvider, never()).getGithubAccessToken(APPUSER_ID);
+        verify(gitHubApiClient, never()).getRepository(anyString(), anyString(), anyString());
         verify(gitHubApiClient, never()).getContent(anyString(), anyString(), anyString(), anyString(), anyString());
     }
 
@@ -447,6 +487,7 @@ class GitHubRepositoryParseServiceTest {
 
         assertThat(response.matches()).hasSize(1);
         assertThat(response.singleMatchContent().content()).isEqualTo("FROM eclipse-temurin:21");
+        verify(gitHubApiClient).getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo");
     }
 
     private void givenGithubAccessToken(String githubAccessToken) {

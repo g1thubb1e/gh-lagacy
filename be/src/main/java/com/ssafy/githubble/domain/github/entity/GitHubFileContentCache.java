@@ -35,7 +35,7 @@ public class GitHubFileContentCache {
     @JoinColumn(name = "repo_id", nullable = false)
     private GitHubRepositoryEntity repository;
 
-    @Column(name = "ref", length = 255)
+    @Column(name = "ref", nullable = false, length = 255)
     private String ref;
 
     @Column(name = "path", nullable = false, columnDefinition = "text")
