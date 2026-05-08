@@ -2,7 +2,7 @@ import { useRef, useMemo, useState, useEffect } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function PlanetAsteroidBelt({ count, radius, title, onCardClick, isVisible = true, occludeRef }: { count: number; radius: number; title?: string; onCardClick?: () => void; isVisible?: boolean; occludeRef?: React.RefObject<THREE.Object3D>[] }) {
+export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
