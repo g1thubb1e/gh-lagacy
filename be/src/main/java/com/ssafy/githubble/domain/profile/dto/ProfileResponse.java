@@ -16,8 +16,10 @@ public record ProfileResponse(
         String bio,
         Integer publicReposCount,
         LocalDateTime createdAt,
-        Short commitCountThisYear
+        Integer commitCountThisYear
 ) {
+
+    // 서비스 사용자 조회
     public static ProfileResponse from(GithubProfile profile) {
         return new ProfileResponse(
                 profile.getUsername(),
@@ -35,7 +37,15 @@ public record ProfileResponse(
         );
     }
 
+    // 외부 사용자 조회
     public static ProfileResponse from(GithubUserApiResponse githubUser) {
+        return from(githubUser, null);
+    }
+
+    public static ProfileResponse from(
+            GithubUserApiResponse githubUser,
+            Integer commitCountThisYear
+    ) {
         return new ProfileResponse(
                 githubUser.login(),
                 githubUser.name(),
@@ -48,7 +58,7 @@ public record ProfileResponse(
                 githubUser.bio(),
                 githubUser.publicRepos(),
                 githubUser.createdAt(),
-                null
+                commitCountThisYear
         );
     }
 }
