@@ -42,8 +42,8 @@ public class GithubContributionClient {
         GithubContributionGraphqlRequest request = GithubContributionGraphqlRequest.of(
                 COMMIT_COUNT_QUERY,
                 username,
-                from.toString(),
-                to.toString()
+                from.toInstant().toString(),
+                to.toInstant().toString()
         );
 
         GithubContributionGraphqlResponse response = githubWebClient.post()
