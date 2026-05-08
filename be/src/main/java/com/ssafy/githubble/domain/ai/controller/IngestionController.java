@@ -3,6 +3,7 @@ package com.ssafy.githubble.domain.ai.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.dto.request.IngestRequest;
 import com.ssafy.githubble.domain.ai.service.IngestionService;
+import com.ssafy.githubble.domain.sse.service.SseService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -19,13 +20,19 @@ import java.util.Map;
 public class IngestionController {
 
     private final IngestionService ingestionService;
+    private final SseService sseService;
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper;
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
-        return ingestionService.ingest(request);
+        Map<String, Object> result =  ingestionService.ingest(request);
+        String jobId = request.username() + "/" + request.repo();
+        sseService.send(jobId, "step-completed","RAG 생성 완료");
+        sseService.send(jobId, "completed", "전체 작업이 완료되었습니다.");
+        sseService.complete(jobId);
+        return result;
     }
 
     @PostMapping("/test")

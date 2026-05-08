@@ -39,29 +39,23 @@ public class GitHubRepositoryController {
         String jobId = request.owner() + "/" + request.repo();
         executor.execute(() -> {
             try {
-                sseService.send(jobId, "started", "작업이 시작되었습니다.");
+                sseService.send(jobId, "new job", "작업 시작");
 
                 // 1단계 작업
-                Thread.sleep(1000);
                 System.out.println("1단계");
-                sseService.send(jobId, "step-completed", "1단계가 완료되었습니다.");
+                // TODO: 데이터 있는지, 갱신 필요한지 확인
+                sseService.send(jobId, "step-completed", "파싱 완료");
+                // 이후에 프론트가 저장된 데이터를 요청하도록
 
                 // 2단계 작업
-                Thread.sleep(1000);
+                // TODO: 데이터 있는지, 갱신 필요한지 확인, 다이어그램 작업 진행
                 System.out.println("2단계");
-                sseService.send(jobId, "step-completed", "2단계가 완료되었습니다.");
-
-                // 3단계 작업
-                Thread.sleep(1000);
-                System.out.println("3단계");
-                sseService.send(jobId, "step-completed", "3단계가 완료되었습니다.");
-
-                sseService.send(jobId, "completed", "전체 작업이 완료되었습니다.");
-                sseService.complete(jobId);
+                sseService.send(jobId, "step-completed", "다이어그램 및 설명 생성 완료");
+                // 이후에 프론트가 저장된 데이터를 요청하도록
 
             } catch (Exception e) {
                 System.out.println(e.getMessage());
-                sseService.send(jobId, "failed", "작업 중 오류가 발생했습니다.");
+                sseService.send(jobId, "failed", "작업 중 오류가 발생했습니다.\n" + e.getMessage());
                 sseService.complete(jobId);
             }
         });
