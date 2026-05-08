@@ -88,11 +88,21 @@ export function PlanetCard({
   return (
     <div
       className={`fixed z-20 flex flex-col bg-linear-to-br from-[rgba(35,38,71,0.55)] to-[rgba(18,19,42,0.55)] backdrop-blur-md shadow-neumorph-box transition-all duration-500 ease-out overflow-hidden ${isExpanded
-        ? "top-8 left-8 w-[420px] max-h-[85vh] rounded-[24px] p-8 cursor-default overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[300px] h-auto rounded-[20px] p-5 cursor-pointer animate-[card-float_6s_ease-in-out_infinite]"
+        ? "top-8 left-8 w-[420px] max-h-[85vh] rounded-[24px] p-8 cursor-default overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-white/10"
+        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[320px] min-h-[180px] rounded-[28px] p-8 cursor-pointer animate-[card-float_6s_ease-in-out_infinite] hover:shadow-[0_0_40px_rgba(100,200,255,0.15)] hover:border-white/20 active:scale-[0.98] border border-transparent"
         }`}
       onClick={() => !isExpanded && setIsExpanded(true)}
     >
+      {/* 접혀있을 때 카드 전체를 덮는 투명 클릭 레이어 (모든 데드존 방지) */}
+      {!isExpanded && (
+        <div
+          className="absolute inset-0 z-[100] cursor-pointer"
+          onClick={(e) => {
+            e.stopPropagation(); // 클릭 이벤트가 뒤쪽 3D 배경 등으로 빠져나가는 것 방지
+            setIsExpanded(true);
+          }}
+        />
+      )}
       {/* 닫기 버튼 */}
       <button
         className={`absolute top-5 right-5 w-8 h-8 rounded-full border-none bg-white/5 text-text-dim flex items-center justify-center transition-all duration-300 z-30 ${isExpanded
@@ -108,79 +118,76 @@ export function PlanetCard({
         ✕
       </button>
 
-      <div className="relative w-full h-full">
+      <div className={`relative w-full h-full ${!isExpanded ? 'flex flex-col justify-center' : ''}`}>
         {/* ================= MINI VIEW ================= */}
-        <div
-          className={`w-full transition-opacity duration-300 ${isExpanded ? "absolute top-0 left-0 opacity-0 pointer-events-none" : "relative opacity-100 pointer-events-auto"
-            }`}
-        >
-          <div className="font-mono-jb text-[10px] tracking-widest text-accent mb-2 opacity-90">
-            관측 대상
+        {!isExpanded && (
+          <div className="w-full relative opacity-100 animate-[fade-in_0.3s_ease-out]">
+            <div className="font-mono-jb text-[10px] tracking-widest text-accent mb-2 opacity-90">
+              관측 대상
+            </div>
+            <div className="text-2xl font-light tracking-tight leading-snug">
+              <span className="opacity-70">{owner}</span> / <span className="font-medium">{name}</span>
+            </div>
+            <div className="mt-3 font-mono-jb text-[10px] text-text-muted flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)] animate-pulse"></span>
+              탭하여 자세히 보기
+            </div>
           </div>
-          <div className="text-2xl font-light tracking-tight leading-snug">
-            <span className="opacity-70">{owner}</span> / <span className="font-medium">{name}</span>
-          </div>
-          <div className="mt-3 font-mono-jb text-[10px] text-text-muted flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_8px_var(--color-accent)] animate-pulse"></span>
-            탭하여 자세히 보기
-          </div>
-        </div>
+        )}
 
         {/* ================= FULL VIEW ================= */}
-        <div
-          className={`w-full flex flex-col gap-6 transition-opacity duration-300 delay-100 ${isExpanded ? "relative opacity-100 pointer-events-auto" : "absolute top-0 left-0 opacity-0 pointer-events-none"
-            }`}
-        >
+        {isExpanded && (
+          <div className="w-full flex flex-col gap-6 animate-[fade-in_0.3s_ease-out]">
+            {/* Repo Info */}
+            <div className="flex flex-col gap-3">
+              <h2 className="text-3xl font-light tracking-tight leading-tight m-0">
+                <span className="text-text-muted">{owner}</span>
+                <span className="text-text-muted"> / </span>
+                <span className="font-medium">{name}</span>
+              </h2>
+              <p className="text-[13px] text-text-dim leading-relaxed m-0">
+                {tagline}
+              </p>
+            </div>
 
-          {/* Repo Info */}
-          <div className="flex flex-col gap-3">
-            <h2 className="text-3xl font-light tracking-tight leading-tight m-0">
-              <span className="text-text-muted">{owner}</span>
-              <span className="text-text-muted"> / </span>
-              <span className="font-medium">{name}</span>
-            </h2>
-            <p className="text-[13px] text-text-dim leading-relaxed m-0">
-              {tagline}
-            </p>
-          </div>
-
-          {/* Stats Grid - 2x2 */}
-          <div className="grid grid-cols-2 gap-3">
-            {parts.map((p) => {
-              const isSelected = selectedPart === p.id;
-              return (
-                <div
-                  key={p.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectPart(isSelected ? null : p.id);
-                  }}
-                  className={`backdrop-blur-md rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col justify-between
-                    ${isSelected
-                      ? "bg-white/10 shadow-[inset_0_0_0_1px_var(--color-accent)] transform scale-[1.02]"
-                      : "bg-white/5 shadow-neumorph-mark hover:bg-white/10 hover:-translate-y-0.5"
-                    }`}
-                >
-                  <div className={`font-mono-jb text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
-                    <span className={p.id === 'issues' ? 'text-[#ff5555]' : 'text-accent'}>{p.icon}</span> {p.label}
+            {/* Stats Grid - 2x2 */}
+            <div className="grid grid-cols-2 gap-3">
+              {parts.map((p) => {
+                const isSelected = selectedPart === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectPart(isSelected ? null : p.id);
+                    }}
+                    className={`backdrop-blur-md rounded-2xl p-4 cursor-pointer transition-all duration-300 flex flex-col justify-between
+                      ${isSelected
+                        ? "bg-white/10 shadow-[inset_0_0_0_1px_var(--color-accent)] transform scale-[1.02]"
+                        : "bg-white/5 shadow-neumorph-mark hover:bg-white/10 hover:-translate-y-0.5"
+                      }`}
+                  >
+                    <div className={`font-mono-jb text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
+                      <span className={p.id === 'issues' ? 'text-[#ff5555]' : 'text-accent'}>{p.icon}</span> {p.label}
+                    </div>
+                    <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
                   </div>
-                  <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          {/* Detailed Info Section based on selection */}
-          <div className="min-h-[120px] transition-all duration-300">
-            {selectedPart ? renderDetail() : (
-              <div className="mt-4 p-4 border border-dashed border-white/10 rounded-2xl flex items-center justify-center h-full opacity-50">
-                <span className="text-[12px] font-mono-jb text-text-muted tracking-wide text-center">
-                  위의 항목을 선택하거나<br />우주 공간의 천체를 클릭하여<br />자세한 정보를 확인하세요.
-                </span>
-              </div>
-            )}
+            {/* Detailed Info Section based on selection */}
+            <div className="min-h-[120px] transition-all duration-300">
+              {selectedPart ? renderDetail() : (
+                <div className="mt-4 p-4 border border-dashed border-white/10 rounded-2xl flex items-center justify-center h-full opacity-50">
+                  <span className="text-[12px] font-mono-jb text-text-muted tracking-wide text-center">
+                    위의 항목을 선택하거나<br />우주 공간의 천체를 클릭하여<br />자세한 정보를 확인하세요.
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

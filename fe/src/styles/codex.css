@@ -201,7 +201,8 @@
   pointer-events: none;
   transform-style: preserve-3d;
 }
-#bookSheets .sheet { pointer-events: auto; }
+.codex-modal.active #bookSheets .sheet { pointer-events: auto; }
+#bookSheets .sheet { pointer-events: none; }
 
 /* 넘기는 시트(프론트+백) — 모두 오른쪽 반쪽에 쌓임 */
 .sheet {

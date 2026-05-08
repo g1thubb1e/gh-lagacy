@@ -1,5 +1,3 @@
-// src/features/useKeyboard.ts
-
 import { useRef, useEffect } from 'react';
 
 interface Keys {
@@ -10,7 +8,11 @@ interface Keys {
   space: boolean;
 }
 
-export default function useKeyboard() {
+/**
+ * Hook for polling keyboard state (movement keys)
+ * Returns a ref to the keys state.
+ */
+export function useKeyboard() {
   const keys = useRef<Keys>({
     forward: false,
     backward: false,
@@ -51,3 +53,27 @@ export default function useKeyboard() {
 
   return keys;
 }
+
+/**
+ * Hook for listening to a specific key event.
+ * @param key The key to listen for (e.g., 'Escape')
+ * @param callback The callback to execute on key down
+ * @param active Whether the listener should be active
+ */
+export function useKey(key: string, callback: (e: KeyboardEvent) => void, active: boolean = true) {
+  useEffect(() => {
+    if (!active) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === key) {
+        callback(e);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [key, callback, active]);
+}
+
+// Default export for backward compatibility with movement hook
+export default useKeyboard;

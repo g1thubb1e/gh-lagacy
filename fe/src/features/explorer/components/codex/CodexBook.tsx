@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useKey } from '../../../../hooks/useKeyboard';
 
 export interface CodexBookProps {
   pages: React.ReactNode[];
@@ -8,16 +9,8 @@ export function CodexBook({ pages }: CodexBookProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
 
-  // Close on Escape key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen]);
+  // Close on Escape key using the new shared hook
+  useKey('Escape', () => setIsOpen(false), isOpen);
 
   // Ensure even number of pages, min 2 pages (base left and right)
   let validPages = [...pages];
