@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useKey } from '../../../../hooks/useKeyboard';
 
 export interface CodexBookProps {
@@ -14,7 +14,7 @@ export function CodexBook({ pages }: CodexBookProps) {
 
   // Ensure even number of pages, min 2 pages (base left and right)
   let validPages = [...pages];
-  if (validPages.length === 0) validPages = [<div key="b1"/>, <div key="b2"/>];
+  if (validPages.length === 0) validPages = [<div key="b1" />, <div key="b2" />];
   if (validPages.length % 2 !== 0) validPages.push(<div key="blank" />);
 
   // pages[0] = base left, pages[pages.length-1] = base right

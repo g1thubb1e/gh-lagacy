@@ -39,7 +39,7 @@ import { IssueAsteroids } from './IssueAsteroids';
 
 
 
-export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = false, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart }: RepoPlanetProps) {
+export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart }: RepoPlanetProps) {
   const groupRef = useRef<THREE.Group>(null)
 
   // Refs for tracking
@@ -149,10 +149,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
             <PlanetAsteroidBelt
               count={asteroidCount}
               radius={beltRadius}
-              title={`Pull Requests (${repo.prs_count || 0})`}
               onCardClick={() => handlePartClick('prs')}
-              isVisible={isSceneVisible && !isWarping}
-              occludeRef={[planetRef as any]}
             />
           </group>
 
@@ -165,10 +162,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isWarping = 
               <IssueAsteroids
                 count={issueAsteroidCount}
                 radius={issueRadius}
-                title={`Issues (${repo.open_issues_count})`}
                 onCardClick={() => handlePartClick('issues')}
-                isVisible={isSceneVisible && !isWarping}
-                occludeRef={[planetRef as any]}
               />
             </group>
           )}
