@@ -31,6 +31,7 @@ interface RepoPlanetProps {
   selectedPart?: SelectedPart | null;
   onTrackObject?: (obj: THREE.Object3D | null) => void;
   onClickPart?: (part: SelectedPart) => void;
+  onHoverPart?: (part: SelectedPart | null) => void;
 }
 
 import { RingSystem } from './RingSystem';
@@ -39,7 +40,7 @@ import { IssueAsteroids } from './IssueAsteroids';
 
 
 
-export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart }: RepoPlanetProps) {
+export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart, onHoverPart }: RepoPlanetProps) {
   const groupRef = useRef<THREE.Group>(null)
 
   // Refs for tracking
@@ -138,14 +139,25 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
       }}
       onPointerOut={() => {
         document.body.style.cursor = 'auto'
+        onHoverPart?.(null)
       }}
     >
       <group ref={groupRef}>
-        <group ref={planetRef} onClick={(e) => { e.stopPropagation(); handlePartClick('planet'); }}>
+        <group
+          ref={planetRef}
+          onClick={(e) => { e.stopPropagation(); handlePartClick('planet'); }}
+          onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('planet'); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+        >
           <primitive object={clonedPlanetScene} scale={[planetScale, planetScale, planetScale]} />
         </group>
         <RingSystem isVisible={isSceneVisible}>
-          <group ref={prsRef} onClick={(e) => { e.stopPropagation(); handlePartClick('prs'); }}>
+          <group
+            ref={prsRef}
+            onClick={(e) => { e.stopPropagation(); handlePartClick('prs'); }}
+            onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('prs'); document.body.style.cursor = 'pointer'; }}
+            onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+          >
             <PlanetAsteroidBelt
               count={asteroidCount}
               radius={beltRadius}
@@ -153,12 +165,22 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
             />
           </group>
 
-          <group ref={commitsRef} onClick={(e) => { e.stopPropagation(); handlePartClick('commits'); }}>
+          <group
+            ref={commitsRef}
+            onClick={(e) => { e.stopPropagation(); handlePartClick('commits'); }}
+            onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('commits'); document.body.style.cursor = 'pointer'; }}
+            onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+          >
             <SaturnRing planetScale={planetScale} commitsCount={repo.commits_count} />
           </group>
 
           {issueAsteroidCount > 0 && (
-            <group ref={issuesRef} onClick={(e) => { e.stopPropagation(); handlePartClick('issues'); }}>
+            <group
+              ref={issuesRef}
+              onClick={(e) => { e.stopPropagation(); handlePartClick('issues'); }}
+              onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('issues'); document.body.style.cursor = 'pointer'; }}
+              onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+            >
               <IssueAsteroids
                 count={issueAsteroidCount}
                 radius={issueRadius}

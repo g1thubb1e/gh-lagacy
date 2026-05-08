@@ -21,10 +21,11 @@ export interface GithubSpaceSceneProps {
   isWarping?: boolean;
   selectedPart?: SelectedPart;
   onSelectPart?: (part: SelectedPart | null) => void;
+  onHoverPart?: (part: SelectedPart) => void;
 }
 
 
-export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart }: GithubSpaceSceneProps) {
+export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
   const [trackedObject, setTrackedObject] = useState<THREE.Object3D | null>(null);
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -34,6 +35,13 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
       setTrackedObject(null);
     }
   }, [selectedPart]);
+
+  // Wrap hover handler to respect global state
+  const handleHoverPart = (part: SelectedPart) => {
+    if (!isWarping && !selectedPart) {
+      onHoverPart?.(part);
+    }
+  };
 
   // Calculate Stars based on Contributors
 
@@ -92,6 +100,7 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
                   onSelectPart?.(part);
                 }
               }}
+              onHoverPart={handleHoverPart}
             />
           ))}
 

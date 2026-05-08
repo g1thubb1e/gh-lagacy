@@ -4,6 +4,7 @@ import { useGithubData } from '../features/explorer/hooks/useGithubData'
 import { RepoExplorerOverlay } from '../features/explorer/components/hud/RepoExplorerOverlay'
 import { PlanetCard } from '../features/explorer/components/hud/PlanetCard'
 import { CodexBook } from '../features/explorer/components/codex/CodexBook'
+import { ScannerTooltip } from '../features/explorer/components/hud/ScannerTooltip'
 import { getMockPages } from '../utils/mockData'
 import { TopHUD } from '../features/explorer/components/hud/TopHUD'
 import { Minimap } from '../features/explorer/components/hud/Minimap'
@@ -19,6 +20,7 @@ export default function ExplorerPage() {
   const [selectedPart, setSelectedPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [hudSearchQuery, setHudSearchQuery] = useState('')
   const [activeRepoIdx, setActiveRepoIdx] = useState(0)
+  const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
 
   const { data: repos, loading } = useGithubData(searchQuery)
 
@@ -34,6 +36,9 @@ export default function ExplorerPage() {
 
   return (
     <div className="w-screen h-screen relative bg-[#0a0b14] overflow-hidden">
+      {/* 스캐너 툴팁 UI 렌더링 (최상위 HUD 레이어) */}
+      <ScannerTooltip hoveredPart={hoveredPart} />
+
       <RepoExplorerOverlay
         externalSearchQuery={searchQuery}
         onSearch={handleSearch}
@@ -63,6 +68,7 @@ export default function ExplorerPage() {
         isWarping={isWarping}
         selectedPart={selectedPart}
         onSelectPart={setSelectedPart}
+        onHoverPart={setHoveredPart}
       />
 
       {/* HUD Elements */}
@@ -93,6 +99,7 @@ export default function ExplorerPage() {
             onWarp={setActiveRepoIdx}
             onSelectPart={setSelectedPart}
             selectedPart={selectedPart}
+            onHoverPart={setHoveredPart}
           />
 
           <Analyzer

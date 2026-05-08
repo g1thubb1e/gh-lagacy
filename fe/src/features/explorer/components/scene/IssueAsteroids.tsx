@@ -83,13 +83,8 @@ export function IssueAsteroids({ count, radius, onCardClick, onPointerOver, onPo
           e.stopPropagation();
           onCardClick?.();
         }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
-        }}
+        onPointerOver={() => {}}
+        onPointerOut={() => {}}
       />
       {repPos && (
         <group position={repPos} name="issue-tracker">

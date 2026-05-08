@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import type { RepoData } from '../../../../types/github';
 
-export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, hue = 220 }: {
+export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, onHoverPart, hue = 220 }: {
   repos: RepoData[],
   activeIdx: number,
   onWarp: (i: number) => void,
   onSelectPart?: (p: any) => void,
+  onHoverPart?: (p: any) => void,
   selectedPart?: string | null,
   hue?: number
 }) {
@@ -93,6 +94,8 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
                 onWarp(activeIdx);
                 onSelectPart?.('planet');
               }}
+              onMouseEnter={() => onHoverPart?.('planet')}
+              onMouseLeave={() => onHoverPart?.(null)}
             />
 
             {/* Rings (Commits) */}
@@ -103,6 +106,8 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
               strokeWidth={selectedPart === 'commits' ? "2.5" : "4"}
               className="cursor-pointer transition-all hover:stroke-white/40 pointer-events-auto"
               onClick={() => onSelectPart?.('commits')}
+              onMouseEnter={() => onHoverPart?.('commits')}
+              onMouseLeave={() => onHoverPart?.(null)}
             />
 
             {/* PRs (Asteroids) */}
@@ -126,6 +131,8 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
                     filter: highlighted ? `drop-shadow(0 0 2px oklch(0.70 0.14 ${hue} / 0.5))` : 'none'
                   }}
                   onClick={() => onSelectPart?.('prs')}
+                  onMouseEnter={() => onHoverPart?.('prs')}
+                  onMouseLeave={() => onHoverPart?.(null)}
                 />
               );
             })}
@@ -151,6 +158,8 @@ export function Minimap({ repos, activeIdx, selectedPart, onWarp, onSelectPart, 
                     filter: highlighted ? `drop-shadow(0 0 2px oklch(0.70 0.14 ${hue} / 0.4))` : 'none'
                   }}
                   onClick={() => onSelectPart?.('issues')}
+                  onMouseEnter={() => onHoverPart?.('issues')}
+                  onMouseLeave={() => onHoverPart?.(null)}
                 />
               );
             })}
