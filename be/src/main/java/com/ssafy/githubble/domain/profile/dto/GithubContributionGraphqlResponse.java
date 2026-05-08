@@ -2,7 +2,7 @@ package com.ssafy.githubble.domain.profile.dto;
 
 import java.util.List;
 
-// GitHub totalCommitContributions 응답 DTO
+// GitHub totalContributions 응답 DTO
 public record GithubContributionGraphqlResponse(
         Data data,
         List<GraphqlError> errors
@@ -18,7 +18,12 @@ public record GithubContributionGraphqlResponse(
     }
 
     public record ContributionsCollection(
-            Integer totalCommitContributions
+            ContributionCalendar contributionCalendar
+    ) {
+    }
+
+    public record ContributionCalendar(
+            Integer totalContributions
     ) {
     }
 
@@ -35,12 +40,14 @@ public record GithubContributionGraphqlResponse(
         if (data == null
                 || data.user() == null
                 || data.user().contributionsCollection() == null
-                || data.user().contributionsCollection().totalCommitContributions() == null) {
+                || data.user().contributionsCollection().contributionCalendar() == null
+                || data.user().contributionsCollection().contributionCalendar().totalContributions() == null) {
             return 0;
         }
 
         return data.user()
                 .contributionsCollection()
-                .totalCommitContributions();
+                .contributionCalendar()
+                .totalContributions();
     }
 }

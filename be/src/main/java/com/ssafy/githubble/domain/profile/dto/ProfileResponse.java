@@ -16,7 +16,7 @@ public record ProfileResponse(
         String bio,
         Integer publicReposCount,
         LocalDateTime createdAt,
-        Integer commitCountThisYear
+        Integer thisYearContributions
 ) {
 
     // 서비스 사용자 조회
@@ -33,7 +33,7 @@ public record ProfileResponse(
                 profile.getBio(),
                 profile.getPublicReposCount(),
                 profile.getCreatedAt(),
-                profile.getCommitCountThisYear()
+                profile.getThisYearContributions()
         );
     }
 
@@ -44,7 +44,7 @@ public record ProfileResponse(
 
     public static ProfileResponse from(
             GithubUserApiResponse githubUser,
-            Integer commitCountThisYear
+            Integer thisYearContributions
     ) {
         return new ProfileResponse(
                 githubUser.login(),
@@ -58,7 +58,7 @@ public record ProfileResponse(
                 githubUser.bio(),
                 githubUser.publicRepos(),
                 githubUser.createdAt(),
-                commitCountThisYear
+                thisYearContributions
         );
     }
 }

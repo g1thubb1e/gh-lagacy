@@ -68,8 +68,8 @@ public class GithubProfile {
     @Column
     private LocalDateTime updatedAt;
 
-    @Column(name = "commit_count_this_year")
-    private Integer commitCountThisYear;
+    @Column(name = "this_year_contributions")
+    private Integer thisYearContributions;
 
     @Column(name = "gitprofile_uuid", nullable = false, unique = true)
     private String gitprofileUuid;
@@ -94,7 +94,7 @@ public class GithubProfile {
             String bio,
             Integer publicReposCount,
             LocalDateTime createdAt,
-            Integer commitCountThisYear
+            Integer thisYearContributions
     ) {
         this.appuserId = appuserId;
         this.username = username;
@@ -108,7 +108,7 @@ public class GithubProfile {
         this.bio = bio;
         this.publicReposCount = publicReposCount;
         this.createdAt = createdAt;
-        this.commitCountThisYear = commitCountThisYear;
+        this.thisYearContributions = thisYearContributions;
         this.updatedAt = LocalDateTime.now();
     }
 
