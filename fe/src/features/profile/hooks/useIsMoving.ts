@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import useKeyboard from './useKeyboard';
+import useKeyboard from '../../../hooks/useKeyboard';
 
 /**
  * WASD/Arrow 키 입력 여부를 boolean으로 반환.

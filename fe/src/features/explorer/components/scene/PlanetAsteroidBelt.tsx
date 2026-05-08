@@ -1,7 +1,6 @@
 import { useRef, useMemo, useState, useEffect } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { AsteroidCard } from './AsteroidCard'
 
 export function PlanetAsteroidBelt({ count, radius, title, onCardClick, isVisible = true, occludeRef }: { count: number; radius: number; title?: string; onCardClick?: () => void; isVisible?: boolean; occludeRef?: React.RefObject<THREE.Object3D>[] }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
@@ -27,14 +26,14 @@ export function PlanetAsteroidBelt({ count, radius, title, onCardClick, isVisibl
     for (let i = 0; i < count; i++) {
       // For i === 0 (the one with the label), we use a more predictable position
       const isRepresentative = i === 0;
-      const angle = isRepresentative 
+      const angle = isRepresentative
         ? Math.PI * 0.2 // Slightly to the side but predictable
         : (i / count) * Math.PI * 2 + Math.random() * 0.5;
-      
+
       const r = isRepresentative
         ? radius // Exactly at the belt radius
         : radius + (Math.random() - 0.5) * 4;
-        
+
       const y = isRepresentative
         ? 0.2 // Slightly above the plane
         : (Math.random() - 0.5) * 0.5;
@@ -75,7 +74,6 @@ export function PlanetAsteroidBelt({ count, radius, title, onCardClick, isVisibl
       />
       {repPos && (
         <group position={repPos} name="pr-tracker">
-          {title && onCardClick && <AsteroidCard title={title} onClick={onCardClick} visible={isVisible} occlude={occludeRef} />}
         </group>
       )}
     </>

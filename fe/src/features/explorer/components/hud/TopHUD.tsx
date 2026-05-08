@@ -43,8 +43,8 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
           </svg>
         </div>
         <div className="flex flex-col gap-0.5">
-          <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">SPACESCENE</div>
-          <div className="font-mono-jb text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v0.4</div>
+          <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">GITHUBBLE</div>
+          <div className="font-mono-jb text-[10px] tracking-[0.18em] text-(--text-muted)">Repository Observatory · v1.0</div>
         </div>
       </div>
 
@@ -99,7 +99,7 @@ export function TopHUD({ searchQuery, onSearchChange, onExecuteSearch, onReturn,
         <div className="flex items-center gap-2.5 h-11 px-3.5 bg-(--surface) backdrop-blur-[14px] rounded-xl shadow-(--shadow-tile) font-mono-jb text-[10.5px] tracking-[0.16em] whitespace-nowrap xl:flex">
           <span className="w-2 h-2 rounded-full bg-[oklch(0.78_0.16_145)] shadow-[0_0_12px_oklch(0.78_0.16_145)] animate-[pulse-dot_2.4s_ease-in-out_infinite]" />
           <span className="text-(--text-dim) hidden 2xl:inline">LIVE TELEMETRY</span>
-          <span className="text-(--accent)">ORB 04</span>
+          <span className="text-(--accent)">행성 탐색</span>
         </div>
 
         {/* Back to search button */}

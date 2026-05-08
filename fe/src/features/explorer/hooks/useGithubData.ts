@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { parseGithubRepo } from '../../../api/explorerApi';
 import { MOCK_API_RESPONSE } from '../../../api/mocks';
-import type { RepoData } from '../../../types/github';
+import type { GithubRepoParseData, RepoData } from '../../../types/github';
 
-const mapToRepoData = (data: any): RepoData => ({
+/**
+ * 원본 API 응답 데이터를 UI에서 사용하기 좋은 RepoData 구조로 변환합니다.
+ */
+const mapToRepoData = (data: GithubRepoParseData): RepoData => ({
   id: Math.random(),
   name: data.repo,
   full_name: data.fullName,
@@ -11,24 +15,54 @@ const mapToRepoData = (data: any): RepoData => ({
   stargazers_count: data.stars,
   forks_count: data.forks,
   open_issues_count: data.openIssueCount,
+  // 3D 씬(토성 고리, 소행성 개수 등)에 사용될 파생 값들
   commits_count: Math.floor(data.stars * 0.5 + data.forks * 2),
   contributors_count: Math.floor(Math.sqrt(data.forks) + 5),
   prs_count: Math.floor(data.openIssueCount * 0.4),
   parseData: data,
 });
 
+/**
+ * 익스플로러에서 사용할 GitHub 저장소 데이터를 가져오고 관리하는 훅입니다.
+ * 로컬 개발을 위한 Mock 데이터와 실제 API 호출을 모두 지원합니다.
+ * 
+ * @param searchQuery 검색할 "owner/repo" 형식의 문자열
+ * @param useMock true일 경우 백엔드 호출 대신 Mock 데이터를 반환
+ */
 export function useGithubData(searchQuery: string, useMock = true) {
-  const { data, isLoading } = useQuery({
-    queryKey: ['github-repos', searchQuery],
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['github-repos', searchQuery, useMock],
     queryFn: async () => {
       if (useMock) {
+        // Mock 데이터를 위한 약간의 네트워크 지연 시뮬레이션
+        await new Promise(resolve => setTimeout(resolve, 800));
         return [mapToRepoData(MOCK_API_RESPONSE.data)];
       }
-      throw new Error('백엔드 없음: mock만 사용하세요');
+
+      const parts = searchQuery.split('/');
+      const owner = parts[0];
+      const repo = parts[1] || '';
+
+      if (!owner || !repo) {
+        throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
+      }
+
+      const response = await parseGithubRepo({ owner, repo });
+      
+      if (response.status === 'FAILURE') {
+        throw new Error(response.message || '저장소 분석에 실패했습니다.');
+      }
+
+      return [mapToRepoData(response.data)];
     },
+    // 검색어가 유효할 때만(슬래시 포함) 요청 실행
     enabled: !!searchQuery && searchQuery.includes('/'),
     refetchOnWindowFocus: false,
   });
 
-  return { data: data || [], loading: isLoading };
+  return { 
+    data: data || [], 
+    loading: isLoading,
+    error 
+  };
 }
