@@ -8,21 +8,21 @@ import java.util.UUID;
 public record ConversationResponse(
         Long conversationId,
         Long appuserId,
-        Long snapshotId,
+        UUID conversationUuid,
+        Long repoId,
         String title,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt,
-        UUID conversationUuid
+        LocalDateTime updatedAt
 ) {
     public static ConversationResponse from(AgentConversation conversation) {
         return new ConversationResponse(
                 conversation.getConversationId(),
                 conversation.getAppuserId(),
-                conversation.getSnapshotId(),
+                conversation.getConversationUuid(),
+                conversation.getRepoId(),
                 conversation.getTitle(),
                 conversation.getCreatedAt(),
-                conversation.getUpdatedAt(),
-                conversation.getConversationUuid()
+                conversation.getUpdatedAt()
         );
     }
 }

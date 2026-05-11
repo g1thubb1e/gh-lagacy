@@ -10,22 +10,24 @@ public record MessageResponse(
         Long messageId,
         Long conversationId,
         Long appuserId,
+        UUID messageUuid,
+        UUID conversationUuid,
         AgentMessageRole role,
         String content,
         String errorMessage,
-        LocalDateTime createdAt,
-        UUID messageUuid
+        LocalDateTime createdAt
 ) {
     public static MessageResponse from(AgentMessage message) {
         return new MessageResponse(
                 message.getMessageId(),
                 message.getConversation().getConversationId(),
                 message.getAppuserId(),
+                message.getMessageUuid(),
+                message.getConversation().getConversationUuid(),
                 message.getRole(),
                 message.getContent(),
                 message.getErrorMessage(),
-                message.getCreatedAt(),
-                message.getMessageUuid()
+                message.getCreatedAt()
         );
     }
 }

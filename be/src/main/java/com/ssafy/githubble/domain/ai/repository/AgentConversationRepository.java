@@ -5,8 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface AgentConversationRepository extends JpaRepository<AgentConversation, Long> {
-    Optional<AgentConversation> findByConversationIdAndDeletedFalse(Long conversationId);
+    Optional<AgentConversation> findByConversationUuidAndDeletedFalse(UUID conversationUuid);
     List<AgentConversation> findAllByAppuserIdAndDeletedFalseOrderByUpdatedAtDesc(Long appuserId);
 }

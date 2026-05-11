@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.util.List;
+import java.util.UUID;
 
 @Getter
 @Builder
@@ -16,4 +17,5 @@ public class QueryResponse {
     private final boolean truncated;
     private final String resolvedArchId; // archId 생략 시 자동 채택된 값 (정보 제공용)
     private final Long conversationId;
+    private final UUID conversationUuid;
 }

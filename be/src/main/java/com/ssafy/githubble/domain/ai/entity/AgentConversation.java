@@ -26,10 +26,8 @@ public class AgentConversation {
     @Column(name = "app_user_id", nullable = false)
     private Long appuserId;
 
-    // TODO: repository_snapshot 연동 구현 전까지 null을 허용한다.
-    // gitdiagram/agent_source 파트가 완성되면 repository_snapshot.snapshot_id FK 기준으로 필수화한다.
-    @Column(name = "snapshot_id")
-    private Long snapshotId;
+    @Column(name = "repo_id")
+    private Long repoId;
 
     @Column(name = "title", length = 200)
     private String title;
@@ -48,10 +46,10 @@ public class AgentConversation {
     @Column(name = "is_deleted", nullable = false)
     private Boolean deleted;
 
-    public static AgentConversation create(Long appuserId, Long snapshotId, String title) {
+    public static AgentConversation create(Long appuserId, Long repoId, String title) {
         AgentConversation conversation = new AgentConversation();
         conversation.appuserId = appuserId;
-        conversation.snapshotId = snapshotId;
+        conversation.repoId = repoId;
         conversation.title = normalizeTitle(title);
         conversation.conversationUuid = UUID.randomUUID();
         conversation.deleted = false;

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -33,18 +34,18 @@ public class AgentConversationService {
         validateAuthenticated(appuserId);
         return conversationRepository.save(AgentConversation.create(
                 appuserId,
-                request.snapshotId(),
+                request.repoId(),
                 makeTitle(request.firstQuestion())
         ));
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
-    public AgentConversation getOrCreateForQuery(Long appuserId, Long conversationId, Long snapshotId, String question) {
+    public AgentConversation getOrCreateForQuery(Long appuserId, UUID conversationUuid, Long repoId, String question) {
         validateAuthenticated(appuserId);
-        if (conversationId != null) {
-            return getOwnedConversation(appuserId, conversationId);
+        if (conversationUuid != null) {
+            return getOwnedConversation(appuserId, conversationUuid);
         }
-        return conversationRepository.save(AgentConversation.create(appuserId, snapshotId, makeTitle(question)));
+        return conversationRepository.save(AgentConversation.create(appuserId, repoId, makeTitle(question)));
     }
 
     public List<ConversationResponse> list(Long appuserId) {
@@ -54,10 +55,10 @@ public class AgentConversationService {
                 .toList();
     }
 
-    public ConversationDetailResponse detail(Long appuserId, Long conversationId) {
-        AgentConversation conversation = getOwnedConversation(appuserId, conversationId);
+    public ConversationDetailResponse detail(Long appuserId, UUID conversationUuid) {
+        AgentConversation conversation = getOwnedConversation(appuserId, conversationUuid);
         List<MessageResponse> messages = messageRepository
-                .findAllByConversationConversationIdAndAppuserIdOrderByCreatedAtAsc(conversationId, appuserId)
+                .findAllByConversationConversationIdAndAppuserIdOrderByCreatedAtAsc(conversation.getConversationId(), appuserId)
                 .stream()
                 .map(MessageResponse::from)
                 .toList();
@@ -65,21 +66,21 @@ public class AgentConversationService {
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
-    public ConversationResponse updateTitle(Long appuserId, Long conversationId, ConversationTitleUpdateRequest request) {
-        AgentConversation conversation = getOwnedConversation(appuserId, conversationId);
+    public ConversationResponse updateTitle(Long appuserId, UUID conversationUuid, ConversationTitleUpdateRequest request) {
+        AgentConversation conversation = getOwnedConversation(appuserId, conversationUuid);
         conversation.updateTitle(request.title());
         return ConversationResponse.from(conversation);
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
-    public void delete(Long appuserId, Long conversationId) {
-        AgentConversation conversation = getOwnedConversation(appuserId, conversationId);
+    public void delete(Long appuserId, UUID conversationUuid) {
+        AgentConversation conversation = getOwnedConversation(appuserId, conversationUuid);
         conversation.markDeleted();
     }
 
-    public AgentConversation getOwnedConversation(Long appuserId, Long conversationId) {
+    public AgentConversation getOwnedConversation(Long appuserId, UUID conversationUuid) {
         validateAuthenticated(appuserId);
-        AgentConversation conversation = conversationRepository.findByConversationIdAndDeletedFalse(conversationId)
+        AgentConversation conversation = conversationRepository.findByConversationUuidAndDeletedFalse(conversationUuid)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "채팅방을 찾을 수 없습니다."));
         if (!conversation.getAppuserId().equals(appuserId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "채팅방 접근 권한이 없습니다.");

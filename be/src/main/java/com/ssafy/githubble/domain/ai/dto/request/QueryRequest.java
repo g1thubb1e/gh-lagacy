@@ -19,7 +19,6 @@ public class QueryRequest {
     @Schema(hidden = true)
     private Long conversationId; // null이면 첫 질문 제목으로 채팅방 자동 생성
 
-    // TODO: repository_snapshot 연동 구현 전까지 null 허용. 추후 snapshot_id 필수 전환 예정.
-    @Schema(description = "선택(nullable). repository_snapshot FK입니다. 현재 repository_snapshot 연동 구현 전까지 null을 허용합니다.", example = "10", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
-    private Long snapshotId;
+    @Schema(description = "선택(nullable). 서비스 기준 저장소 ID입니다.", example = "10", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private Long repoId;
 }

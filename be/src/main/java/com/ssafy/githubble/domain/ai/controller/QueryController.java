@@ -18,6 +18,7 @@ import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
@@ -29,6 +30,10 @@ public class QueryController {
 
     private final QueryService queryService;
 
+    @Operation(
+            summary = "AI 답변 A/B 비교 생성",
+            description = "질문과 archId를 기준으로 Graph RAG 답변과 Vector RAG 답변을 함께 생성하고 라우팅 결과를 반환합니다. QA 평가용 공개 API이며 대화방에는 저장하지 않습니다."
+    )
     @PostMapping("/agent/qa-answer")
     public QaResponse queryQaAnswer(@Valid @RequestBody QueryRequest request) {
         QueryIntent route = queryService.route(request.getQuestion());
@@ -42,21 +47,37 @@ public class QueryController {
         //return new QaResponse(null, null, route);
     }
 
+    @Operation(
+            summary = "레거시 AI 채팅 HTTP 질의",
+            description = "대화방 저장 없이 질문과 archId만으로 AI 답변을 HTTP 응답으로 반환합니다. 기존 공개 채팅 API 호환을 위해 유지합니다."
+    )
     @PostMapping("/agent/chat/http")
     public QueryResponse legacyQueryHttp(@Valid @RequestBody QueryRequest request) {
         return queryService.answer(request.getQuestion(), request.getArchId(), false);
     }
 
+    @Operation(
+            summary = "레거시 AI 채팅 SSE 질의",
+            description = "대화방 저장 없이 질문과 archId만으로 AI 답변을 SSE 스트림으로 반환합니다. 기존 공개 채팅 API 호환을 위해 유지합니다."
+    )
     @PostMapping(value = "/agent/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> legacyQuery(@Valid @RequestBody QueryRequest request) {
         return queryService.answerFlux(request.getQuestion(), request.getArchId());
     }
 
+    @Operation(
+            summary = "레거시 AI 검색 컨텍스트 조회",
+            description = "질문과 archId를 기준으로 답변 생성 전 검색 컨텍스트를 조회합니다. 대화방 저장 없이 raw context 확인 용도로 사용합니다."
+    )
     @PostMapping(value = "/agent/retrieve")
     public QueryResponse legacyQueryRetrieve(@Valid @RequestBody QueryRequest request) {
         return queryService.retrieve(request.getQuestion(), request.getArchId());
     }
 
+    @Operation(
+            summary = "레거시 AI 채팅 테스트",
+            description = "고정 질문과 고정 archId로 테스트 답변을 반환합니다. 요청 body는 형식 검증용이며 실제 질문과 archId는 서버의 테스트 값으로 덮어씁니다."
+    )
     @PostMapping("/agent/chat/test")
     public QueryResponse legacyQueryTest(@Valid @RequestBody QueryRequest request) {
         String question = "이 프로젝트의 github 관련된 부분 설명해주세요";
@@ -64,77 +85,76 @@ public class QueryController {
         return queryService.answer(question, archId, true);
     }
 
+    @Operation(
+            summary = "AI 질문 라우팅 확인",
+            description = "질문을 분석해 AI 질의 의도를 분류한 QueryIntent를 반환합니다. 답변 생성이나 대화방 저장은 수행하지 않습니다."
+    )
     @PostMapping("/agent/route")
     public QueryIntent routeTest(@Valid @RequestBody QueryRequest request) {
         return queryService.route(request.getQuestion());
     }
 
-    @Operation(summary = "새 AI 채팅 HTTP 질의", description = "새 채팅방을 생성하고 질문에 대한 AI 답변을 HTTP 응답으로 반환합니다. 요청 필드: question 필수, archId 선택, snapshotId 선택(nullable, repository_snapshot FK). conversationId는 body로 받지 않고 새 채팅이므로 서버에서 null 처리합니다.")
+    @Operation(summary = "새 AI 채팅 HTTP 질의", description = "새 채팅방을 생성하고 질문에 대한 AI 답변을 HTTP 응답으로 반환합니다. 요청 필드: question 필수, archId 선택, repoId 선택. conversationUuid는 body로 받지 않고 새 채팅이므로 서버에서 null 처리합니다.")
     @PostMapping("/query/http")
     public ResponseEntity<ApiResult<QueryResponse>> queryHttp(
             HttpServletRequest httpServletRequest,
             @Valid @RequestBody QueryRequest request
     ) {
         Long appuserId = getAppuserId(httpServletRequest);
-        request.setConversationId(null);
-        QueryResponse response = queryService.answerWithConversation(appuserId, request, false);
+        QueryResponse response = queryService.answerWithConversation(appuserId, null, request, false);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
-    @Operation(summary = "기존 AI 채팅방 HTTP 질의", description = "path의 conversationId 필수. 해당 채팅방에서 이어서 질문하고 HTTP 응답으로 반환합니다. 요청 필드: question 필수, archId 선택, snapshotId 선택(nullable, repository_snapshot FK).")
-    @PostMapping("/agent/conversations/{conversationId}/query/http")
+    @Operation(summary = "기존 AI 채팅방 HTTP 질의", description = "path의 conversationUuid 필수. 해당 채팅방에서 이어서 질문하고 HTTP 응답으로 반환합니다. 요청 필드: question 필수, archId 선택, repoId 선택.")
+    @PostMapping("/agent/conversations/{conversationUuid}/query/http")
     public ResponseEntity<ApiResult<QueryResponse>> queryHttpInConversation(
             HttpServletRequest httpServletRequest,
-            @PathVariable Long conversationId,
+            @PathVariable UUID conversationUuid,
             @Valid @RequestBody QueryRequest request
     ) {
         Long appuserId = getAppuserId(httpServletRequest);
-        request.setConversationId(conversationId);
-        QueryResponse response = queryService.answerWithConversation(appuserId, request, false);
+        QueryResponse response = queryService.answerWithConversation(appuserId, conversationUuid, request, false);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
-    @Operation(summary = "새 AI 채팅 SSE 질의", description = "새 채팅방을 생성하고 질문에 대한 AI 답변을 SSE로 스트리밍합니다. 요청 필드: question 필수, archId 선택, snapshotId 선택(nullable, repository_snapshot FK). conversationId는 body로 받지 않고 새 채팅이므로 서버에서 null 처리합니다.")
+    @Operation(summary = "새 AI 채팅 SSE 질의", description = "새 채팅방을 생성하고 질문에 대한 AI 답변을 SSE로 스트리밍합니다. 요청 필드: question 필수, archId 선택, repoId 선택. conversationUuid는 body로 받지 않고 새 채팅이므로 서버에서 null 처리합니다.")
     @PostMapping(value = "/query", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> query(
             HttpServletRequest httpServletRequest,
             @Valid @RequestBody QueryRequest request
     ) {
         Long appuserId = getAppuserId(httpServletRequest);
-        request.setConversationId(null);
-        return queryService.answerFluxWithConversation(appuserId, request);
+        return queryService.answerFluxWithConversation(appuserId, null, request);
     }
 
-    @Operation(summary = "기존 AI 채팅방 SSE 질의", description = "path의 conversationId 필수. 해당 채팅방에서 이어서 질문하고 SSE로 스트리밍합니다. 요청 필드: question 필수, archId 선택, snapshotId 선택(nullable, repository_snapshot FK).")
-    @PostMapping(value = "/agent/conversations/{conversationId}/query", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "기존 AI 채팅방 SSE 질의", description = "path의 conversationUuid 필수. 해당 채팅방에서 이어서 질문하고 SSE로 스트리밍합니다. 요청 필드: question 필수, archId 선택, repoId 선택.")
+    @PostMapping(value = "/agent/conversations/{conversationUuid}/query", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> queryInConversation(
             HttpServletRequest httpServletRequest,
-            @PathVariable Long conversationId,
+            @PathVariable UUID conversationUuid,
             @Valid @RequestBody QueryRequest request
     ) {
         Long appuserId = getAppuserId(httpServletRequest);
-        request.setConversationId(conversationId);
-        return queryService.answerFluxWithConversation(appuserId, request);
+        return queryService.answerFluxWithConversation(appuserId, conversationUuid, request);
     }
 
-    @Operation(summary = "AI 검색 컨텍스트 조회", description = "질문과 아키텍처 ID를 기준으로 답변 생성 전 검색 컨텍스트를 조회합니다. 요청 필드: question 필수, archId 선택. snapshotId와 conversationId는 이 API에서 사용하지 않습니다.")
+    @Operation(summary = "AI 검색 컨텍스트 조회", description = "질문과 아키텍처 ID를 기준으로 답변 생성 전 검색 컨텍스트를 조회합니다. 요청 필드: question 필수, archId 선택. repoId와 conversationUuid는 이 API에서 사용하지 않습니다.")
     @PostMapping(value = "/query/retrieve")
     public ResponseEntity<ApiResult<QueryResponse>> queryRetrieve(@Valid @RequestBody QueryRequest request) {
         QueryResponse response = queryService.retrieve(request.getQuestion(), request.getArchId());
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
-    @Operation(summary = "AI 질의응답 테스트", description = "고정된 테스트 질문과 아키텍처 ID로 AI 질의응답 저장 흐름을 검증합니다. 요청 body는 형식 검증용이며 question은 필수지만 서버에서 테스트 값으로 덮어씁니다. conversationId는 서버에서 null 처리해 새 채팅으로 실행합니다.")
+    @Operation(summary = "AI 질의응답 테스트", description = "고정된 테스트 질문과 아키텍처 ID로 AI 질의응답 저장 흐름을 검증합니다. 요청 body는 형식 검증용이며 question은 필수지만 서버에서 테스트 값으로 덮어씁니다. conversationUuid는 서버에서 null 처리해 새 채팅으로 실행합니다.")
     @PostMapping("/query/test")
     public ResponseEntity<ApiResult<QueryResponse>> queryTest(
             HttpServletRequest httpServletRequest,
             @Valid @RequestBody QueryRequest request
     ) {
         Long appuserId = getAppuserId(httpServletRequest);
-        request.setConversationId(null);
         request.setQuestion("이 프로젝트의 github 관련된 부분 설명해주세요");
         request.setArchId("ahmedkhaleel2004__gitdiagram");
-        QueryResponse response = queryService.answerWithConversation(appuserId, request, true);
+        QueryResponse response = queryService.answerWithConversation(appuserId, null, request, true);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 

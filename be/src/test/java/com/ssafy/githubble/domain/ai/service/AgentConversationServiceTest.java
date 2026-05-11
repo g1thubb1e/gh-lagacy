@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -27,6 +28,7 @@ import static org.mockito.Mockito.when;
 class AgentConversationServiceTest {
 
     private static final Long APPUSER_ID = 1L;
+    private static final UUID CONVERSATION_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     private AgentConversationRepository conversationRepository;
     private AgentMessageRepository messageRepository;
@@ -40,8 +42,8 @@ class AgentConversationServiceTest {
     }
 
     @Test
-    @DisplayName("채팅방 생성 시 첫 질문을 제목으로 사용하고 임시 null snapshotId를 허용한다")
-    void createConversationUsesFirstQuestionAsTitleAndAllowsTemporaryNullSnapshotId() {
+    @DisplayName("채팅방 생성 시 첫 질문을 제목으로 사용하고 null repoId를 허용한다")
+    void createConversationUsesFirstQuestionAsTitleAndAllowsNullRepoId() {
         when(conversationRepository.save(any(AgentConversation.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -51,13 +53,13 @@ class AgentConversationServiceTest {
         ArgumentCaptor<AgentConversation> captor = ArgumentCaptor.forClass(AgentConversation.class);
         verify(conversationRepository).save(captor.capture());
         assertThat(captor.getValue().getAppuserId()).isEqualTo(APPUSER_ID);
-        assertThat(captor.getValue().getSnapshotId()).isNull();
+        assertThat(captor.getValue().getRepoId()).isNull();
         assertThat(conversation.getTitle()).isEqualTo("이 프로젝트의 인증 흐름을 설명해주세요");
     }
 
     @Test
-    @DisplayName("Query 요청에 conversationId가 없으면 새 채팅방을 생성한다")
-    void getOrCreateForQueryCreatesNewConversationWhenConversationIdIsNull() {
+    @DisplayName("Query 요청에 conversationUuid가 없으면 새 채팅방을 생성한다")
+    void getOrCreateForQueryCreatesNewConversationWhenConversationUuidIsNull() {
         when(conversationRepository.save(any(AgentConversation.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -68,31 +70,31 @@ class AgentConversationServiceTest {
         verify(conversationRepository).save(captor.capture());
         assertThat(conversation).isSameAs(captor.getValue());
         assertThat(captor.getValue().getAppuserId()).isEqualTo(APPUSER_ID);
-        assertThat(captor.getValue().getSnapshotId()).isEqualTo(20L);
+        assertThat(captor.getValue().getRepoId()).isEqualTo(20L);
         assertThat(captor.getValue().getTitle()).isEqualTo("첫 질문으로 제목을 만듭니다");
     }
 
     @Test
-    @DisplayName("Query 요청에 conversationId가 있으면 기존 채팅방을 사용한다")
-    void getOrCreateForQueryUsesExistingConversationWhenConversationIdExists() {
+    @DisplayName("Query 요청에 conversationUuid가 있으면 기존 채팅방을 사용한다")
+    void getOrCreateForQueryUsesExistingConversationWhenConversationUuidExists() {
         AgentConversation existing = AgentConversation.create(APPUSER_ID, 30L, "기존 채팅");
-        when(conversationRepository.findByConversationIdAndDeletedFalse(10L))
+        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(existing));
 
-        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, 10L, 99L, "새 질문");
+        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, CONVERSATION_UUID, 99L, "새 질문");
 
         assertThat(conversation).isSameAs(existing);
-        verify(conversationRepository).findByConversationIdAndDeletedFalse(10L);
+        verify(conversationRepository).findByConversationUuidAndDeletedFalse(CONVERSATION_UUID);
         verify(conversationRepository, never()).save(any(AgentConversation.class));
     }
 
     @Test
     @DisplayName("채팅방이 존재하지 않으면 NOT_FOUND 예외가 발생한다")
     void getOwnedConversationThrowsNotFoundWhenConversationDoesNotExist() {
-        when(conversationRepository.findByConversationIdAndDeletedFalse(10L))
+        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, 10L))
+        assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, CONVERSATION_UUID))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.NOT_FOUND);
@@ -102,10 +104,10 @@ class AgentConversationServiceTest {
     @DisplayName("다른 사용자의 채팅방에 접근하면 FORBIDDEN 예외가 발생한다")
     void getOwnedConversationRejectsOtherUsersConversation() {
         AgentConversation conversation = AgentConversation.create(2L, null, "다른 사용자 채팅");
-        when(conversationRepository.findByConversationIdAndDeletedFalse(10L))
+        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(conversation));
 
-        assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, 10L))
+        assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, CONVERSATION_UUID))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.FORBIDDEN);
@@ -115,10 +117,10 @@ class AgentConversationServiceTest {
     @DisplayName("채팅방 삭제 시 soft delete 처리한다")
     void deleteMarksConversationAsDeleted() {
         AgentConversation conversation = AgentConversation.create(APPUSER_ID, null, "삭제할 채팅");
-        when(conversationRepository.findByConversationIdAndDeletedFalse(10L))
+        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(conversation));
 
-        service.delete(APPUSER_ID, 10L);
+        service.delete(APPUSER_ID, CONVERSATION_UUID);
 
         assertThat(conversation.getDeleted()).isTrue();
     }
