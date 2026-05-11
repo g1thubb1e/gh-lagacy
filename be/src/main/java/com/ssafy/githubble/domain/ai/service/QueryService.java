@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,6 +55,8 @@ public class QueryService {
     private final ObjectMapper objectMapper;
 
     private static final Pattern SCORE_PATTERN = Pattern.compile("\\b(10|[1-9])\\b");
+    private static final Pattern NODE_META_PATTERN = Pattern.compile(
+            "\\s*<node-meta>\\s*(\\{.*?\\})\\s*</node-meta>\\s*$", Pattern.DOTALL);
 
     @Value("${graphrag.context.maxTokens:6000}")
     private int maxTokens;
@@ -61,7 +64,30 @@ public class QueryService {
     @Value("${graphrag.context.maxTokensLarge:20000}")
     private int maxTokensLarge;
 
-    private final String TEST_ANSWER = "### 1️⃣ 한눈에 보는 요약\n이 프로젝트는 **FastAPI 기반 백엔드가 전체 파이프라인을 오케스트레이션**하면서, GitHub에서 저장소 정보를 수집하고(`backend/app/services/github_service.py`), LLM(OpenAI)을 호출해 아키텍처 그래프/머메이드 결과를 생성한 뒤 검증까지 수행하는 구조입니다. 핵심은 `backend/app/main.py`의 **FastAPI Orchestrator**가 각 모듈을 연결해 “수집 → 프롬프트 구성 → LLM 호출 → 그래프 구성 → Mermaid 검증” 흐름을 완성한다는 점입니다.\n\n---\n\n### 2️⃣ 핵심 요소 (최대 3개)\n\n| 그룹 | 핵심 요소 | 위치 | 핵심 역할 |\n|------|---------|------|---------|\n| Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 요청 흐름을 조율하고 각 서비스(수집/프롬프트/생성/검증)를 연결하는 메인 엔트리포인트 |\n| Generation Backend Core (FastAPI) | Graph Structure Logic | `backend/app/services/graph_service.py` | LLM 출력과 원천 데이터를 바탕으로 최종 아키텍처 그래프 표현(예: JSON/Mermaid)을 구조화 |\n| Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법/형식을 검증해 최종 산출물 품질을 보장 |\n\n---\n\n### 3️⃣ 핵심 흐름 (최대 3개)\n\n| 핵심 흐름 | 설명 |\n|---------|------|\n| FastAPI Orchestrator -- Fetch Raw Data --> GitHub Data Fetching | `backend/app/main.py`가 `backend/app/services/github_service.py`를 통해 GitHub API에서 메타데이터/파일 트리/README 등을 수집 |\n| FastAPI Orchestrator -- Contextual Prompting --> Prompt Generation Logic -- Instructions & Context --> AI Service Orchestration -- LLM API Call --> AI Model Provider (OpenAI) | 수집된 정보를 바탕으로 `backend/app/prompts.py`에서 프롬프트를 구성하고, `backend/app/services/openai_service.py`가 OpenAI 호출을 수행 |\n| AI Model Provider (OpenAI) -- Raw Output Data --> Graph Structure Logic -- Code Validation --> Mermaid Validation Utility -- Validated Code --> FastAPI Orchestrator | LLM 결과를 `backend/app/services/graph_service.py`가 그래프 형태로 정리한 뒤 `backend/scripts/validate_mermaid.mjs`로 Mermaid를 검증하고, 검증된 결과를 오케스트레이터로 반환 |\n\n";
+    private final String TEST_ANSWER = """
+            ### AI Agent 답변
+            이 프로젝트는 **FastAPI Orchestrator**가 전체 파이프라인을 관장하면서, GitHub에서 저장소 데이터를 수집하고(**GitHub Data Fetching**), 이를 바탕으로 프롬프트를 구성해(**Prompt Generation Logic**) 외부 LLM(**AI Model Provider (OpenAI)**)에 요청하는 구조입니다. LLM의 결과는 **Graph Structure Logic**에서 아키텍처 그래프 형태로 정리되고, 최종 Mermaid 산출물은 **Mermaid Validation Utility**로 문법 검증을 거쳐 다시 오케스트레이터로 반환됩니다. 즉 “수집 → 프롬프트 구성 → LLM 호출 → 그래프/코드 구조화 → Mermaid 검증”의 생산 파이프라인이 핵심입니다.
+            
+            ---
+            
+            ### 1️⃣ 핵심 요소 (최대 3개)
+            | 그룹 | 핵심 요소 | 위치 | 핵심 역할 |
+            |------|---------|------|---------|
+            | Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 생성 파이프라인의 진입점이자 데이터 수집·LLM 호출·검증 흐름을 총괄 |
+            | External Services & Data Sources | AI Model Provider (OpenAI) | `` | 복잡한 해석/생성을 수행하는 외부 LLM 엔진 |
+            | Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법 유효성을 검증해 최종 출력 품질을 보장 |
+            
+            ### 2️⃣ 핵심 흐름 (최대 3개)
+            | 핵심 흐름 | 설명 |
+            |---------|------|
+            | [FastAPI Orchestrator] --Fetch Raw Data--> [GitHub Data Fetching] | GitHub API로부터 저장소 메타데이터/트리/README 등 원천 데이터를 수집 |
+            | [FastAPI Orchestrator] --Contextual Prompting--> [Prompt Generation Logic] | 수집된 데이터를 기반으로 LLM에 보낼 지시문/컨텍스트를 구성 |
+            | [Graph Structure Logic] --Code Validation--> [Mermaid Validation Utility] | 생성된 Mermaid 산출물을 검증 단계로 보내 문법 오류를 제거/차단 |
+
+            <node-meta>
+            {"topNode":"fastapi_orchestrator","keyNodes":["fastapi_orchestrator","ai_model_provider","mermaid_validation_utility"]}
+            </node-meta>
+            """;
 
     public QueryResponse answer(String question, String archId, boolean testMode) {
         String resolvedArchId = resolveArchId(archId);
@@ -73,18 +99,17 @@ public class QueryService {
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
-                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String answer = TEST_ANSWER;
-        if (!testMode) {
-            answer = assistant.ask(wrappedContext, question);
-        }
+        String rawAnswer = testMode ? TEST_ANSWER : assistant.ask(wrappedContext, question);
+        NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
-                .answer(answer)
+                .answer(meta.answer())
                 .intent(intent)
-                .sources(ctx.sources())
+                .topNode(meta.topNode())
+                .keyNodes(meta.keyNodes())
                 .truncated(truncated)
                 .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
                 .build();
@@ -96,23 +121,25 @@ public class QueryService {
 
     public QueryResponse answerVector(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
-
         QueryIntent intent = QueryIntent.FALLBACK;
+        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
-                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String answer = assistant.ask(wrappedContext, question);
+        String rawAnswer = assistant.ask(wrappedContext, question);
+        NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
-                .answer(answer)
+                .answer(meta.answer())
                 .intent(intent)
-                .sources(ctx.sources())
+                .topNode(meta.topNode())
+                .keyNodes(meta.keyNodes())
                 .truncated(truncated)
                 .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
                 .build();
@@ -128,7 +155,8 @@ public class QueryService {
         return QueryResponse.builder()
                 .answer(ctx.rawContext())
                 .intent(intent)
-                .sources(ctx.sources())
+                .topNode(null)
+                .keyNodes(List.of())
                 .truncated(false)
                 .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
                 .build();
@@ -146,26 +174,44 @@ public class QueryService {
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
 
         if (testMode) {
+            NodeMetaResult testMeta = extractNodeMeta(TEST_ANSWER);
             List<String> chunks = new ArrayList<>();
-            for (int i = 0; i < TEST_ANSWER.length(); i += 4) {
-                chunks.add(TEST_ANSWER.substring(i, Math.min(i + 4, TEST_ANSWER.length())));
+            for (int i = 0; i < testMeta.answer().length(); i += 4) {
+                chunks.add(testMeta.answer().substring(i, Math.min(i + 4, testMeta.answer().length())));
             }
             return Flux.fromIterable(chunks)
                     .map(this::toTokenEvent)
                     .delayElements(Duration.ofMillis(20))
-                    .concatWith(Flux.just(toDoneEvent(intent, ctx.sources(), truncated)));
+                    .concatWith(Flux.just(toDoneEvent(intent, testMeta.topNode(), testMeta.keyNodes(), truncated)));
         }
+
+        StringBuilder accumulated = new StringBuilder();
+        AtomicBoolean suppressing = new AtomicBoolean(false);
 
         return Flux.<ServerSentEvent<String>>create(sink ->
             streamingAssistant.askStream(wrappedContext, question)
                 .onPartialResponse(token -> {
                     if (!sink.isCancelled()) {
-                        sink.next(toTokenEvent(token));
+                        int prevLen = accumulated.length();
+                        accumulated.append(token);
+                        if (!suppressing.get()) {
+                            int metaStart = accumulated.indexOf("<node-meta>");
+                            if (metaStart < 0) {
+                                sink.next(toTokenEvent(token));
+                            } else {
+                                suppressing.set(true);
+                                String prefix = accumulated.substring(prevLen, metaStart).stripTrailing();
+                                if (!prefix.isEmpty()) {
+                                    sink.next(toTokenEvent(prefix));
+                                }
+                            }
+                        }
                     }
                 })
                 .onCompleteResponse(response -> {
                     if (!sink.isCancelled()) {
-                        sink.next(toDoneEvent(intent, ctx.sources(), truncated));
+                        NodeMetaResult meta = extractNodeMeta(accumulated.toString());
+                        sink.next(toDoneEvent(intent, meta.topNode(), meta.keyNodes(), truncated));
                         sink.complete();
                     }
                 })
@@ -192,12 +238,13 @@ public class QueryService {
         }
     }
 
-    private ServerSentEvent<String> toDoneEvent(QueryIntent intent, List<SourceRef> sources, boolean truncated) {
+    private ServerSentEvent<String> toDoneEvent(QueryIntent intent, String topNode, List<String> keyNodes, boolean truncated) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("type", "done");
             payload.put("intent", intent.name());
-            payload.put("sources", sources);
+            payload.put("topNode", topNode);
+            payload.put("keyNodes", keyNodes != null ? keyNodes : List.of());
             payload.put("truncated", truncated);
             return ServerSentEvent.<String>builder()
                     .data(objectMapper.writeValueAsString(payload))
@@ -414,6 +461,26 @@ public class QueryService {
     }
 
     private record ContextResult(String rawContext, List<SourceRef> sources) {}
+
+    private record NodeMetaResult(String answer, String topNode, List<String> keyNodes) {}
+
+    @SuppressWarnings("unchecked")
+    private NodeMetaResult extractNodeMeta(String raw) {
+        Matcher m = NODE_META_PATTERN.matcher(raw);
+        if (!m.find()) {
+            return new NodeMetaResult(raw, null, List.of());
+        }
+        String cleanAnswer = raw.substring(0, m.start()).stripTrailing();
+        try {
+            Map<String, Object> map = objectMapper.readValue(m.group(1), Map.class);
+            String topNode = (String) map.get("topNode");
+            List<String> keyNodes = (List<String>) map.getOrDefault("keyNodes", List.of());
+            return new NodeMetaResult(cleanAnswer, topNode, keyNodes);
+        } catch (JsonProcessingException e) {
+            log.warn("node-meta 파싱 실패: {}", m.group(1));
+            return new NodeMetaResult(cleanAnswer, null, List.of());
+        }
+    }
 
     // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
 

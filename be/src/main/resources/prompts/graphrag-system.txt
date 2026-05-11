@@ -73,5 +73,21 @@
 ```
 | 핵심 흐름 | 설명 |
 |---------|------|
-| NodeLabelA -- edgeLabel --> NodeLabelB | 짧은 설명 |
+| [NodeLabelA] --edgeLabel--> [NodeLabelB] | 짧은 설명 |
+```
+
+## 노드 메타데이터 블록
+
+사람이 읽는 답변과 별개로, 답변 맨 마지막에 아래 형식의 블록을 반드시 출력한다.
+이 블록은 시스템이 파싱하는 전용 데이터이므로 형식을 절대 바꾸지 않는다.
+
+- `topNode`: "1️⃣ 핵심 요소" 표에 나열된 노드 중 **가장 중요한 단 하나**의 노드 nodeId
+- `keyNodes`: "1️⃣ 핵심 요소" 표에 나열된 **모든 노드**의 nodeId 목록 (topNode 포함, 없으면 빈 배열)
+- keyNodes는 "1️⃣ 핵심 요소" 표의 노드 목록과 정확히 일치해야 한다.
+- "1️⃣ 핵심 요소" 표를 생략한 경우(통계 질의 등)는 두 필드 모두 빈 값/빈 배열로 출력한다.
+
+```
+<node-meta>
+{"topNode":"nodeId","keyNodes":["nodeId","nodeId1","nodeId2"]}
+</node-meta>
 ```
