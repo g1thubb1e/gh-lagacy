@@ -3,12 +3,14 @@ import { GithubSpaceScene } from '../features/explorer/components/scene/GithubSp
 import { useGithubData } from '../features/explorer/hooks/useGithubData'
 import { RepoExplorerOverlay } from '../features/explorer/components/hud/RepoExplorerOverlay'
 import { PlanetCard } from '../features/explorer/components/hud/PlanetCard'
-import { CodexBook } from '../features/explorer/components/codex/CodexBook'
 import { ScannerTooltip } from '../features/explorer/components/hud/ScannerTooltip'
-import { getMockPages } from '../utils/mockData'
 import { TopHUD } from '../features/explorer/components/hud/TopHUD'
 import { Minimap } from '../features/explorer/components/hud/Minimap'
 import { Analyzer } from '../features/explorer/components/hud/Analyzer'
+import { Logbook } from '../features/explorer/components/logbook/Logbook'
+import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
+import { defaultLogbookSpreads } from '../features/explorer/components/logbook/LogbookSheets'
+import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
 
 export default function ExplorerPage() {
@@ -21,8 +23,12 @@ export default function ExplorerPage() {
   const [hudSearchQuery, setHudSearchQuery] = useState('')
   const [activeRepoIdx, setActiveRepoIdx] = useState(0)
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
+  const [isLogbookOpen, setIsLogbookOpen] = useState(false)
 
   const { data: repos, loading } = useGithubData(searchQuery)
+
+  useKey('l', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
+  useKey('L', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
 
   const handleSearch = (query: string) => {
     setSearchQuery(query)
@@ -60,10 +66,10 @@ export default function ExplorerPage() {
       />
 
       {/* R3F Scene */}
-      <GithubSpaceScene 
+      <GithubSpaceScene
         repos={repos}
         activeRepoIdx={activeRepoIdx}
-        isSearchMode={!sceneVisible} 
+        isSearchMode={!sceneVisible}
         isSceneVisible={sceneVisible}
         isWarping={isWarping}
         selectedPart={selectedPart}
@@ -118,12 +124,18 @@ export default function ExplorerPage() {
         />
       )}
 
-      {/* Codex Book */}
-      {sceneVisible && !isReturning && repos && repos.length > 0 && (
-        <CodexBook 
-          pages={getMockPages((repos[activeRepoIdx] || repos[0]).full_name || searchQuery || "nova / renderer")}
-        />
+      {/* Logbook Dock and Modal */}
+      {sceneVisible && !isReturning && (
+        <>
+          <LogbookDock onOpenLogbook={() => setIsLogbookOpen(true)} />
+          <Logbook
+            open={isLogbookOpen}
+            onClose={() => setIsLogbookOpen(false)}
+            spreads={defaultLogbookSpreads}
+          />
+        </>
       )}
+
     </div>
   )
 }

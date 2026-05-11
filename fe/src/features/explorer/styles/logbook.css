@@ -1,0 +1,150 @@
+:root {
+  --logbook-accent: oklch(0.82 0.14 220);
+  --logbook-accent-glow: oklch(0.82 0.14 220 / 0.45);
+  --logbook-surface: oklch(0.22 0.025 230 / 0.55);
+  --logbook-surface-2: oklch(0.18 0.025 230 / 0.7);
+  --logbook-text-dim: oklch(0.78 0.02 230);
+}
+
+@keyframes aurora {
+  0%,100%{ transform: translate(-50%,-50%) rotate(0deg) scale(1); opacity:.6; }
+  50%{ transform: translate(-50%,-50%) rotate(180deg) scale(1.15); opacity:.9; }
+}
+@keyframes inkSettle {
+  0%{ opacity:0; transform: translateY(4px); filter: blur(2px); }
+  100%{ opacity:1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes draw {
+  from{ stroke-dashoffset: 1000;}
+  to{ stroke-dashoffset:0; }
+}
+
+/* === Logbook === */
+.logbook-scene {
+  perspective: 2400px;
+  perspective-origin: 50% 30%;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logbook-book {
+  width: 880px; height: 560px;
+  transform-style: preserve-3d;
+  transform: rotateX(8deg);
+  position: relative;
+}
+.logbook-sheet {
+  position: absolute; top: 0; left: 50%; width: 50%; height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 900ms cubic-bezier(.7,.05,.25,1);
+  will-change: transform;
+}
+.logbook-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, oklch(0.97 0.012 80) 0%, oklch(0.93 0.018 75) 60%, oklch(0.88 0.022 70) 100%);
+  color: #2a2620;
+  overflow: hidden;
+}
+.logbook-face.back { transform: rotateY(180deg); }
+.logbook-sheet.flipped { transform: rotateY(-180deg); }
+
+/* paper grain */
+.logbook-face::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(rgba(80,55,30,.04) 1px, transparent 1px),
+    radial-gradient(rgba(80,55,30,.03) 1px, transparent 1px);
+  background-size: 3px 3px, 7px 7px;
+  background-position: 0 0, 1.5px 1.5px;
+  mix-blend-mode: multiply;
+}
+/* edge shading near the spine */
+.logbook-face.front::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 60px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(40,25,10,.28), transparent);
+}
+.logbook-face.back::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 60px; pointer-events: none;
+  background: linear-gradient(-90deg, rgba(40,25,10,.28), transparent);
+}
+/* foxing dots */
+.foxing {
+  position: absolute; inset: 0; pointer-events: none; opacity: .45;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(120,70,30,.16) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 88% 72%, rgba(120,70,30,.13) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 34% 88%, rgba(120,70,30,.12) 0 1.4px, transparent 2.2px),
+    radial-gradient(circle at 72% 22%, rgba(120,70,30,.10) 0 1px, transparent 1.8px);
+}
+
+/* Cover */
+.logbook-cover {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 30% 20%, oklch(0.27 0.04 250) 0%, oklch(0.18 0.035 245) 55%, oklch(0.12 0.03 240) 100%);
+  box-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / .06),
+    inset 0 0 80px rgba(0,0,0,.5),
+    0 30px 80px -20px rgba(0,0,0,.7);
+  overflow: hidden;
+}
+.logbook-cover::before { /* leather grain */
+  content: ""; position: absolute; inset: 0; opacity: .35; mix-blend-mode: overlay;
+  background-image:
+    radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px),
+    radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px);
+  background-size: 4px 4px, 7px 7px;
+  background-position: 0 0, 2px 2px;
+}
+.logbook-cover::after { /* gilded border */
+  content: ""; position: absolute; inset: 18px;
+  border: 1px solid oklch(0.78 0.10 80 / .35);
+  box-shadow: inset 0 0 0 1px oklch(0.78 0.10 80 / .12);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.logbook-stitch { stroke: oklch(0.78 0.10 80 / .55); stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+
+/* contribution grid cell */
+.logbook-cell { width: 11px; height: 11px; border-radius: 2px; }
+
+/* book spine binding ribbon */
+.logbook-ribbon {
+  position: absolute; top: -6px; bottom: -6px; left: calc(50% - 12px); width: 24px;
+  background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(0,0,0,.1) 35%, rgba(0,0,0,.1) 65%, rgba(0,0,0,.45));
+  pointer-events: none; z-index: 5;
+}
+.logbook-bookmark {
+  position: absolute; top: -2px; right: 64px; width: 18px; height: 120px;
+  background: linear-gradient(180deg, oklch(0.55 0.16 25) 0%, oklch(0.42 0.14 22) 100%);
+  box-shadow: 0 6px 16px -6px rgba(0,0,0,.6);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+  z-index: 6;
+}
+
+/* === Dock buttons === */
+.dock-btn {
+  transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s ease, background .25s ease;
+}
+.dock-btn:hover { transform: translateY(-2px); }
+.dock-btn:active { transform: translateY(0); }
+.aurora-halo {
+  position: absolute; inset: -20%;
+  background: conic-gradient(from 0deg,
+    oklch(0.78 0.14 220 / .0),
+    oklch(0.82 0.16 200 / .55),
+    oklch(0.75 0.18 280 / .55),
+    oklch(0.82 0.16 165 / .55),
+    oklch(0.78 0.14 220 / .0));
+  filter: blur(14px); border-radius: 999px;
+  animation: aurora 8s linear infinite; opacity: .65;
+  pointer-events: none;
+}
+
+.ink-line { animation: inkSettle .5s ease-out both; }

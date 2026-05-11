@@ -38,7 +38,7 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
 
   // Wrap hover handler to respect global state
   const handleHoverPart = (part: SelectedPart) => {
-    if (!isWarping && !selectedPart) {
+    if (!isWarping) {
       onHoverPart?.(part);
     }
   };
