@@ -4,7 +4,7 @@ import * as THREE from 'three'
 
 export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
-  const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
+  const { scene } = useGLTF('/models/rocky_Asteroids.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
 
   const { geometry, material } = useMemo(() => {
@@ -80,4 +80,4 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
   )
 }
 
-useGLTF.preload('/models/asteroids_pack_rocky_version.glb')
+useGLTF.preload('/models/rocky_Asteroids.glb')

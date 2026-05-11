@@ -12,9 +12,9 @@ interface AsteroidBeltProps {
 export function AsteroidBelt({ count, radius, onAsteroidClick }: AsteroidBeltProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
-  
-  const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
-  
+
+  const { scene } = useGLTF('/models/rocky_asteroids.glb')
+
   // Extract geometry and material from the loaded GLB
   const { geometry, material } = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null
@@ -31,21 +31,21 @@ export function AsteroidBelt({ count, radius, onAsteroidClick }: AsteroidBeltPro
   // Initialize the instance matrices
   useEffect(() => {
     if (!meshRef.current || !geometry) return
-    
+
     const dummy = new THREE.Object3D()
     for (let i = 0; i < count; i++) {
       // Distribute along a ring (orbit)
       const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5
       const r = radius + (Math.random() - 0.5) * 3 // Spread of the belt
       const y = (Math.random() - 0.5) * 1.5 // Thickness of the belt
-      
+
       dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
-      
+
       // Random rotation and varying scales - drastically reduced size!
       dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
       const scale = 0.05 + Math.random() * 0.1
       dummy.scale.set(scale, scale, scale)
-      
+
       dummy.updateMatrix()
       meshRef.current.setMatrixAt(i, dummy.matrix)
     }
@@ -69,7 +69,7 @@ export function AsteroidBelt({ count, radius, onAsteroidClick }: AsteroidBeltPro
         const matrix = new THREE.Matrix4()
         meshRef.current.getMatrixAt(instanceId, matrix)
         const position = new THREE.Vector3().setFromMatrixPosition(matrix)
-        
+
         // Since the mesh is inside a rotating group, we need to apply the group's rotation
         position.applyMatrix4(groupRef.current.matrixWorld)
         onAsteroidClick(position)
@@ -99,4 +99,4 @@ export function AsteroidBelt({ count, radius, onAsteroidClick }: AsteroidBeltPro
   )
 }
 
-useGLTF.preload('/models/asteroids_pack_rocky_version.glb')
+useGLTF.preload('/models/rocky_asteroids.glb')

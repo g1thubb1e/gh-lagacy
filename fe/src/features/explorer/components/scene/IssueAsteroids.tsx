@@ -3,10 +3,10 @@ import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function IssueAsteroids({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; }) {
+export function IssueAsteroids({ count, radius, onCardClick, onPointerOver, onPointerOut }: { count: number; radius: number; title?: string; onCardClick?: () => void; onPointerOver?: () => void; onPointerOut?: () => void; }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
-  const { scene } = useGLTF('/models/asteroids_pack_rocky_version.glb')
+  const { scene } = useGLTF('/models/rocky_Asteroids.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
 
   const { geometry, material } = useMemo(() => {
@@ -99,4 +99,4 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
   )
 }
 
-useGLTF.preload('/models/asteroids_pack_rocky_version.glb')
+useGLTF.preload('/models/rocky_Asteroids.glb')

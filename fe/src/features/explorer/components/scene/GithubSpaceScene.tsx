@@ -95,7 +95,7 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
             />
           ))}
 
-          <Environment files="/models/monochrome_studio_02_1k.hdr" background={false} />
+          <Environment files="/models/hdr_map.hdr" background={false} />
           <EffectComposer enableNormalPass={false} multisampling={4}>
             <Bloom
               luminanceThreshold={1.0}
