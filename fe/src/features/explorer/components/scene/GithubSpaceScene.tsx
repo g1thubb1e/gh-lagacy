@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber'
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, Vignette, SMAA } from '@react-three/postprocessing'
 import { Suspense, useRef, useState, useEffect } from 'react'
 import { Environment } from '@react-three/drei'
 import * as THREE from 'three'
@@ -21,10 +21,11 @@ export interface GithubSpaceSceneProps {
   isWarping?: boolean;
   selectedPart?: SelectedPart;
   onSelectPart?: (part: SelectedPart | null) => void;
+  onHoverPart?: (part: SelectedPart) => void;
 }
 
 
-export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart }: GithubSpaceSceneProps) {
+export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
   const [trackedObject, setTrackedObject] = useState<THREE.Object3D | null>(null);
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -34,6 +35,13 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
       setTrackedObject(null);
     }
   }, [selectedPart]);
+
+  // Wrap hover handler to respect global state
+  const handleHoverPart = (part: SelectedPart) => {
+    if (!isWarping) {
+      onHoverPart?.(part);
+    }
+  };
 
   // Calculate Stars based on Contributors
 
@@ -56,6 +64,13 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}
+        // gl 설정 추가 (기본 안티앨리어싱을 끄고 postprocessing에 맡김, 톤 매핑 고정)
+        gl={{
+          antialias: false,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.0
+        }}
       >
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />
@@ -92,14 +107,19 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
                   onSelectPart?.(part);
                 }
               }}
+              onHoverPart={handleHoverPart}
             />
           ))}
 
           <Environment files="/models/hdr_map.hdr" background={false} />
-          <EffectComposer enableNormalPass={false} multisampling={4}>
+          <EffectComposer enableNormalPass={false} multisampling={0}>
+            {/* 하드웨어 가속에 의존하지 않는 일관된 안티앨리어싱 */}
+            <SMAA />
+
             <Bloom
               luminanceThreshold={1.0}
-              mipmapBlur
+              luminanceSmoothing={0.1}
+              // mipmapBlur
               intensity={2.0}
             />
             <Vignette eskil={false} offset={0.1} darkness={1.1} />

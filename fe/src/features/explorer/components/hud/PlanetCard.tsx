@@ -89,14 +89,14 @@ export function PlanetCard({
     <div
       className={`fixed z-20 flex flex-col bg-linear-to-br from-[rgba(35,38,71,0.55)] to-[rgba(18,19,42,0.55)] backdrop-blur-md shadow-neumorph-box transition-all duration-500 ease-out overflow-hidden ${isExpanded
         ? "top-8 left-8 w-[420px] max-h-[85vh] rounded-[24px] p-8 cursor-default overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-white/10"
-        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[320px] min-h-[180px] rounded-[28px] p-8 cursor-pointer animate-[card-float_6s_ease-in-out_infinite] hover:shadow-[0_0_40px_rgba(100,200,255,0.15)] hover:border-white/20 active:scale-[0.98] border border-transparent"
+        : "top-1/2 left-1/2 -translate-x-1/2 translate-y-[-240px] w-[300px] h-auto rounded-[20px] p-5 cursor-pointer animate-[card-float_6s_ease-in-out_infinite] hover:shadow-[0_0_40px_rgba(100,200,255,0.15)] hover:border-white/20 active:scale-[0.98] border border-transparent"
         }`}
       onClick={() => !isExpanded && setIsExpanded(true)}
     >
       {/* 접혀있을 때 카드 전체를 덮는 투명 클릭 레이어 (모든 데드존 방지) */}
       {!isExpanded && (
         <div
-          className="absolute inset-0 z-[100] cursor-pointer"
+          className="absolute inset-0 z-100 cursor-pointer"
           onClick={(e) => {
             e.stopPropagation(); // 클릭 이벤트가 뒤쪽 3D 배경 등으로 빠져나가는 것 방지
             setIsExpanded(true);

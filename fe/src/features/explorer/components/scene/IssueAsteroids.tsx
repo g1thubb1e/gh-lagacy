@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function IssueAsteroids({ count, radius, onCardClick, onPointerOver, onPointerOut }: { count: number; radius: number; title?: string; onCardClick?: () => void; onPointerOver?: () => void; onPointerOut?: () => void; }) {
+export function IssueAsteroids({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; onPointerOver?: () => void; onPointerOut?: () => void; }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/rocky_Asteroids.glb')
@@ -83,13 +83,8 @@ export function IssueAsteroids({ count, radius, onCardClick, onPointerOver, onPo
           e.stopPropagation();
           onCardClick?.();
         }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          document.body.style.cursor = 'auto';
-        }}
+        onPointerOver={() => { }}
+        onPointerOut={() => { }}
       />
       {repPos && (
         <group position={repPos} name="issue-tracker">
