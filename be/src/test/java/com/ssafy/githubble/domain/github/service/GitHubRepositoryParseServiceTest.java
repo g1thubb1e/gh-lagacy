@@ -122,7 +122,6 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.warnings()).contains("README 파일을 찾을 수 없습니다.");
     }
 
-    // GitHub 파일 트리가 잘린 레포지토리 파싱
     @Test
     @DisplayName("GitHub 파일 트리가 잘린 경우 treeTruncated를 true로 반환한다")
     void parseRepositoryWithTruncatedTree() {
@@ -137,7 +136,6 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.treeTruncated()).isTrue();
     }
 
-    // README 내용 디코딩 실패 시 경고 포함 파싱
     @Test
     @DisplayName("README 내용 디코딩에 실패하면 경고와 null content를 반환한다")
     void parseRepositoryWithInvalidReadmeContent() {
@@ -163,7 +161,6 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.warnings()).contains("README 파일을 디코딩하지 못했습니다.");
     }
 
-    // owner 값이 비어 있을 때 입력 오류 검증
     @Test
     @DisplayName("owner 값이 비어 있으면 입력 오류가 발생한다")
     void parseRepositoryWithBlankOwner() {
@@ -197,7 +194,6 @@ class GitHubRepositoryParseServiceTest {
                 .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
-    // GitHub access token이 없을 때 인증 오류 검증
     @Test
     @DisplayName("GitHub access token이 없으면 인증 오류가 발생한다")
     void parseRepositoryWithoutGithubAccessToken() {

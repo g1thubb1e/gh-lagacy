@@ -44,8 +44,6 @@ public class AgentConversationService {
         if (conversationId != null) {
             return getOwnedConversation(appuserId, conversationId);
         }
-        // TODO: gitdiagram/agent_source -> repository_snapshot 연동 전까지 snapshotId null 또는 임시값을 허용한다.
-        // 추후 repository_snapshot 생성 흐름이 완성되면 snapshotId 필수 검증과 FK 매핑을 추가한다.
         return conversationRepository.save(AgentConversation.create(appuserId, snapshotId, makeTitle(question)));
     }
 
