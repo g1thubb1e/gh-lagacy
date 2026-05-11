@@ -4,7 +4,6 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 RUN corepack enable pnpm
-RUN pnpm config set node-linker hoisted
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
