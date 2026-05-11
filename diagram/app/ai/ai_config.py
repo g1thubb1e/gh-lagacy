@@ -10,9 +10,5 @@ def _read_env(name: str) -> str | None:
     return value or None
 
 
-def should_use_exact_input_token_count(api_key: str | None) -> bool:
-    return bool((api_key or "").strip())
-
-
 def get_model() -> str:
     return _read_env("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL

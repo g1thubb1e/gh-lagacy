@@ -22,19 +22,20 @@
 6. `get_generation_cost()`는 `asyncio.to_thread()`로 `_get_github_data()`를 실행합니다.
 7. `_get_github_data()`는 `app/generate/generate_gateway.py`의 `GitHubService`를 생성합니다.
 8. `GitHubService.get_github_data()`는 `get_repo_metadata()`로 기본 브랜치, private 여부, star 수를 조회합니다.
-9. `GitHubService.get_github_data()`는 `get_github_file_paths_as_list()`와 `get_github_readme()`를 병렬 실행합니다.
-10. `get_github_file_paths_as_list()`는 GitHub tree API 결과에서 제외 패턴을 걸러 file tree 문자열을 만듭니다.
-11. `get_github_readme()`는 GitHub README API 결과를 읽고 base64이면 디코딩합니다.
-12. `GitHubService.get_github_data()`는 `GithubData`를 반환합니다.
-13. `get_generation_cost()`는 `app/pricing/pricing_estimator.py`의 `estimate_generation_cost()`를 실행합니다.
-14. `estimate_generation_cost()`는 `_count_prompt_input_tokens()`로 설명 프롬프트와 그래프 프롬프트의 input token 수를 계산합니다.
-15. `_count_prompt_input_tokens()`는 사용자 API 키가 있고 정확한 token count를 사용할 수 있으면 `OpenAIService.count_input_tokens()`를 실행합니다.
-16. 정확한 token count가 불가능하거나 실패하면 `OpenAIService.estimate_tokens()` 로컬 추정값을 사용합니다.
-17. `estimate_generation_cost()`는 `pricing_service.create_estimate_cost_summary()`로 비용 요약을 만듭니다.
-18. `create_estimate_cost_summary()`는 `GenerationTokenUsage`를 만들고 `create_cost_summary()`를 실행합니다.
-19. `create_cost_summary()`는 `estimate_text_token_cost_usd()`로 USD 비용을 계산합니다.
-20. `get_generation_cost()`는 비용 정보를 JSON 응답으로 반환합니다.
-21. 예외 발생 시 `COST_ESTIMATION_FAILED` 응답을 반환합니다.
+9. `GitHubService.get_github_data()`는 요청의 `commitSha`로 commit tree SHA를 조회합니다.
+10. `GitHubService.get_github_data()`는 commit tree SHA 기반 `get_github_file_paths_as_list()`와 `commitSha` ref 기반 `get_github_readme()`를 병렬 실행합니다.
+11. `get_github_file_paths_as_list()`는 GitHub tree API 결과에서 제외 패턴을 걸러 file tree 문자열을 만듭니다.
+12. `get_github_readme()`는 GitHub README API 결과를 읽고 base64이면 디코딩합니다.
+13. `GitHubService.get_github_data()`는 `GithubData`를 반환합니다.
+14. `get_generation_cost()`는 `app/pricing/pricing_estimator.py`의 `estimate_generation_cost()`를 실행합니다.
+15. `estimate_generation_cost()`는 `_count_prompt_input_tokens()`로 설명 프롬프트와 그래프 프롬프트의 input token 수를 계산합니다.
+16. `_count_prompt_input_tokens()`는 가능한 경우 서버 기본 키로 `OpenAIService.count_input_tokens()`를 실행합니다.
+17. 정확한 token count가 불가능하거나 실패하면 `OpenAIService.estimate_tokens()` 로컬 추정값을 사용합니다.
+18. `estimate_generation_cost()`는 `pricing_service.create_estimate_cost_summary()`로 비용 요약을 만듭니다.
+19. `create_estimate_cost_summary()`는 `GenerationTokenUsage`를 만들고 `create_cost_summary()`를 실행합니다.
+20. `create_cost_summary()`는 `estimate_text_token_cost_usd()`로 USD 비용을 계산합니다.
+21. `get_generation_cost()`는 비용 정보를 JSON 응답으로 반환합니다.
+22. 예외 발생 시 `COST_ESTIMATION_FAILED` 응답을 반환합니다.
 
 ## 3. 생성 스트림 진입 흐름: POST /generate/stream
 
@@ -73,9 +74,8 @@
 ## 6. 입력 크기 제한 검사
 
 1. `event_generator()`는 estimate 결과의 `explanation_input_tokens`를 기준으로 입력 크기를 검사합니다.
-2. 입력이 `FREE_GENERATION_INPUT_TOKEN_LIMIT`보다 크고 사용자 `api_key`가 없으면 `API_KEY_REQUIRED` SSE 오류를 전송합니다.
-3. 입력이 `HARD_GENERATION_INPUT_TOKEN_LIMIT`보다 크면 `TOKEN_LIMIT_EXCEEDED` SSE 오류를 전송합니다.
-4. 제한에 걸리지 않으면 설명 생성 단계로 넘어갑니다.
+2. 입력이 `HARD_GENERATION_INPUT_TOKEN_LIMIT`보다 크면 `TOKEN_LIMIT_EXCEEDED` SSE 오류를 전송합니다.
+3. 제한에 걸리지 않으면 설명 생성 단계로 넘어갑니다.
 
 ## 7. 설명 생성 단계
 
@@ -85,7 +85,7 @@
 4. `event_generator()`는 `explanation` SSE 이벤트를 전송합니다.
 5. `event_generator()`는 `app/ai/ai_service.py`의 `OpenAIService.stream_completion()`을 실행합니다.
 6. `OpenAIService.stream_completion()`은 `format_user_message()`로 user prompt를 만듭니다.
-7. `OpenAIService.stream_completion()`은 `_resolve_api_key()`로 `OPENAI_API_KEY` 또는 요청의 `api_key`를 결정합니다.
+7. `OpenAIService.stream_completion()`은 `_resolve_api_key()`로 서버의 `OPENAI_API_KEY`를 결정합니다.
 8. `OpenAIService.stream_completion()`은 `_build_input()`으로 Responses API input payload를 만듭니다.
 9. `OpenAIService.stream_completion()`은 `_create_client()`로 OpenAI client를 생성합니다. `OPENAI_BASE_URL`이 설정되어 있으면 해당 URL을 client base URL로 사용합니다.
 10. `OpenAIService.stream_completion()`은 `client.responses.create(stream=True, ...)`를 호출합니다.

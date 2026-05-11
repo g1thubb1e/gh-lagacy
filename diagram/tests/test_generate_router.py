@@ -31,22 +31,24 @@ def test_generate_cost_success(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
+        lambda username, repo, commit_sha=None, github_pat=None: SimpleNamespace(
             default_branch="main",
+            commit_sha=commit_sha,
             file_tree="src/main.py",
             readme="# readme",
         ),
     )
     monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
 
-    async def unexpected_count_input_tokens(**kwargs):
-        raise AssertionError("default-key cost estimates should use the conservative local fallback")
+    async def fake_count_input_tokens(**kwargs):
+        assert "api_key" not in kwargs
+        return 100
 
-    monkeypatch.setattr(generate.openai_service, "count_input_tokens", unexpected_count_input_tokens)
+    monkeypatch.setattr(generate.openai_service, "count_input_tokens", fake_count_input_tokens)
 
     response = client.post(
         "/generate/cost",
-        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "demo", "commitSha": "abc123", "github_pat": "github_pat_test"},
     )
 
     assert response.status_code == 200
@@ -58,12 +60,13 @@ def test_generate_cost_success(monkeypatch):
     assert data["cost"] == data["cost_summary"]["display"]
 
 
-def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatch):
+def test_generate_cost_accepts_camel_case_request_body(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
+        lambda username, repo, commit_sha=None, github_pat=None: SimpleNamespace(
             default_branch="main",
+            commit_sha=commit_sha,
             file_tree="src/main.py",
             readme="# readme",
         ),
@@ -75,10 +78,8 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
         model,
         system_prompt,
         data,
-        api_key=None,
         reasoning_effort=None,
     ):
-        assert api_key == "sk-user"
         return 100
 
     monkeypatch.setattr(generate.openai_service, "count_input_tokens", fake_count_input_tokens)
@@ -88,8 +89,8 @@ def test_generate_cost_uses_exact_count_when_user_api_key_is_provided(monkeypatc
         json={
             "username": "acme",
             "repo": "demo",
-            "api_key": "sk-user",
-            "github_pat": "github_pat_test",
+            "commitSha": "abc123",
+            "githubPat": "github_pat_test",
         },
     )
 
@@ -107,7 +108,7 @@ def test_generate_cost_rejects_private_repository(monkeypatch):
 
     response = client.post(
         "/generate/cost",
-        json={"username": "acme", "repo": "private-demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "private-demo", "commitSha": "abc123", "github_pat": "github_pat_test"},
     )
 
     assert response.status_code == 400
@@ -123,8 +124,9 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
+        lambda username, repo, commit_sha=None, github_pat=None: SimpleNamespace(
             default_branch="main",
+            commit_sha=commit_sha,
             file_tree="src/main.py",
             readme="# readme",
         ),
@@ -157,7 +159,6 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
         model,
         system_prompt,
         data,
-        api_key=None,
         reasoning_effort=None,
         max_output_tokens=None,
     ):
@@ -231,7 +232,7 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
 
     response = client.post(
         "/generate/stream",
-        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "demo", "commitSha": "abc123", "githubPat": "github_pat_test"},
     )
 
     assert response.status_code == 200
@@ -246,6 +247,7 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     assert "graph_validating" in events
     assert "diagram_compiling" in events
     assert events[-1] == "complete"
+    assert "https://github.com/acme/demo/blob/abc123/src/main.py" in payloads[-1]["diagram"]
     assert payloads[-1]["graph"]["nodes"][0]["path"] == "src/main.py"
     assert payloads[-1]["tech_stacks"] == ["Python", "FastAPI"]
     assert "techStacks" not in payloads[-1]["graph"]
@@ -254,45 +256,19 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     assert payloads[-1]["cost_summary"]["kind"] == "actual"
 
 
-def test_generate_stream_requires_user_key_above_free_input_limit(monkeypatch):
-    monkeypatch.setattr(
-        generate,
-        "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
-            default_branch="main",
-            file_tree="src/main.py",
-            readme="# readme",
-        ),
-    )
-    monkeypatch.setattr(generate, "get_model", lambda: "gpt-5.4-mini")
-
-    async def fake_estimate_generation_cost(**kwargs):
-        return {
-            "cost_summary": {"kind": "estimate", "display": "$0.01 USD"},
-            "pricing": SimpleNamespace(input_per_million_usd=0.75, output_per_million_usd=4.5),
-            "pricing_model": "gpt-5.4-mini",
-            "estimated_input_tokens": 100_001,
-            "estimated_output_tokens": 18_000,
-            "explanation_input_tokens": 100_001,
-            "graph_static_input_tokens": 200,
-        }
-
-    async def unexpected_stream_completion(**kwargs):
-        raise AssertionError("generation should stop before model calls")
-
-    monkeypatch.setattr(generate, "estimate_generation_cost", fake_estimate_generation_cost)
-    monkeypatch.setattr(generate.openai_service, "stream_completion", unexpected_stream_completion)
-
+def test_generate_stream_rejects_api_key_request_body():
     response = client.post(
         "/generate/stream",
-        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+        json={
+            "username": "acme",
+            "repo": "demo",
+            "commitSha": "abc123",
+            "githubPat": "github_pat_test",
+            "api_key": "sk-user",
+        },
     )
 
-    assert response.status_code == 200
-    payloads = parse_sse_payloads(response.text)
-    assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "API_KEY_REQUIRED"
-    assert "100,000" in payloads[-1]["error"]
+    assert response.status_code == 422
 
 
 def test_generate_stream_rejects_private_repository(monkeypatch):
@@ -303,7 +279,7 @@ def test_generate_stream_rejects_private_repository(monkeypatch):
 
     response = client.post(
         "/generate/stream",
-        json={"username": "acme", "repo": "private-demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "private-demo", "commitSha": "abc123", "github_pat": "github_pat_test"},
     )
 
     assert response.status_code == 200
@@ -317,8 +293,9 @@ def test_generate_stream_completes_without_storage(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
+        lambda username, repo, commit_sha=None, github_pat=None: SimpleNamespace(
             default_branch="main",
+            commit_sha=commit_sha,
             file_tree="src/main.py",
             readme="# readme",
         ),
@@ -404,7 +381,7 @@ def test_generate_stream_completes_without_storage(monkeypatch):
 
     response = client.post(
         "/generate/stream",
-        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "demo", "commitSha": "abc123", "github_pat": "github_pat_test"},
     )
 
     assert response.status_code == 200
@@ -412,6 +389,7 @@ def test_generate_stream_completes_without_storage(monkeypatch):
     assert payloads[-1]["status"] == "complete"
     assert posted_payloads[0]["username"] == "acme"
     assert posted_payloads[0]["repo"] == "demo"
+    assert posted_payloads[0]["commitSha"] == "abc123"
     assert posted_payloads[0]["diagram"] == payloads[-1]["diagram"]
     assert posted_payloads[0]["explanation"] == payloads[-1]["explanation"]
     assert posted_payloads[0]["graph"] == payloads[-1]["graph"]
@@ -437,8 +415,9 @@ def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
     monkeypatch.setattr(
         generate,
         "_get_github_data",
-        lambda username, repo, github_pat=None: SimpleNamespace(
+        lambda username, repo, commit_sha=None, github_pat=None: SimpleNamespace(
             default_branch="main",
+            commit_sha=commit_sha,
             file_tree="src/main.py",
             readme="# readme",
         ),
@@ -473,7 +452,7 @@ def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
 
     response = client.post(
         "/generate/stream",
-        json={"username": "acme", "repo": "demo", "github_pat": "github_pat_test"},
+        json={"username": "acme", "repo": "demo", "commitSha": "abc123", "github_pat": "github_pat_test"},
     )
 
     assert response.status_code == 200

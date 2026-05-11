@@ -98,17 +98,16 @@ ENVIRONMENT=development
 - `OPENAI_BASE_URL`: OpenAI 호환 프록시나 별도 endpoint를 쓸 때 설정합니다.
 - `OPENAI_MODEL`: 생성에 사용할 모델입니다. 비워두면 코드 기본값을 사용합니다.
 
-요청 body에 `api_key`를 넣으면 해당 요청에서는 사용자 key를 우선 사용합니다.
-
 ### GitHub 설정
 
-`/generate/cost`, `/generate/stream` 요청에는 `github_pat`가 필요합니다.
+`/generate/cost`, `/generate/stream` 요청에는 `commitSha`와 `githubPat`가 필요합니다. 하위 호환을 위해 `commit_sha`, `github_pat`도 허용합니다.
 
 ```json
 {
   "username": "owner",
   "repo": "repo",
-  "github_pat": "github_pat_..."
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "githubPat": "github_pat_..."
 }
 ```
 
@@ -209,7 +208,8 @@ POST /generate/stream
 {
   "username": "yaongmeow",
   "repo": "sse-test-for-fe",
-  "github_pat": "github_pat_..."
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "githubPat": "github_pat_..."
 }
 ```
 
