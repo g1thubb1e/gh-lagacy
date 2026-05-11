@@ -2,12 +2,11 @@ package com.ssafy.githubble.domain.ai.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
-import com.ssafy.githubble.domain.ai.component.QueryIntent;
-import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
-import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
-import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
+import com.ssafy.githubble.domain.ai.component.*;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.service.AiServices;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -26,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.time.Duration;
@@ -33,7 +33,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,11 +47,13 @@ public class QueryService {
     private final VectorRetriever vectorRetriever;
     private final HybridRetriever hybridRetriever;
     private final GraphRagAssistant assistant;
-    private final StreamingGraphRagAssistant streamingAssistant;
+    private final StreamingChatModel streamingChatModel;
     private final RagJudgeAssistant ragJudgeAssistant;
     private final QaEvalRepository qaEvalRepository;
     private final ArchitectureRepository architectureRepository;
     private final ObjectMapper objectMapper;
+    private final GitHubRepositoryParseService gitHubRepositoryParseService;
+    private final SourceAnalysisAssistant sourceAnalysisAssistant;
 
     private static final Pattern SCORE_PATTERN = Pattern.compile("\\b(10|[1-9])\\b");
     private static final Pattern NODE_META_PATTERN = Pattern.compile(
@@ -66,27 +67,31 @@ public class QueryService {
 
     private final String TEST_ANSWER = """
             ### AI Agent 답변
-            이 프로젝트는 **FastAPI Orchestrator**가 전체 파이프라인을 관장하면서, GitHub에서 저장소 데이터를 수집하고(**GitHub Data Fetching**), 이를 바탕으로 프롬프트를 구성해(**Prompt Generation Logic**) 외부 LLM(**AI Model Provider (OpenAI)**)에 요청하는 구조입니다. LLM의 결과는 **Graph Structure Logic**에서 아키텍처 그래프 형태로 정리되고, 최종 Mermaid 산출물은 **Mermaid Validation Utility**로 문법 검증을 거쳐 다시 오케스트레이터로 반환됩니다. 즉 “수집 → 프롬프트 구성 → LLM 호출 → 그래프/코드 구조화 → Mermaid 검증”의 생산 파이프라인이 핵심입니다.
+            Graph Structure Logic은 AI 모델이 뽑아낸 초기 그래프 결과를 **정규화된 DiagramGraph 형태로 구조화**하고, 저장소 파일트리/참조 무결성 관점에서 **그래프 자체의 검증(노드·그룹·엣지·path 정합성)**을 수행한 뒤, 최종적으로 **Mermaid 다이어그램 문자열로 컴파일**하는 핵심 서비스입니다. 또한 생성된 Mermaid는 별도의 Mermaid 검증 컴포넌트로 전달되어 문법 검증을 받는 흐름으로 연결됩니다.
             
             ---
             
             ### 1️⃣ 핵심 요소 (최대 3개)
+            
             | 그룹 | 핵심 요소 | 위치 | 핵심 역할 |
             |------|---------|------|---------|
-            | Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 생성 파이프라인의 진입점이자 데이터 수집·LLM 호출·검증 흐름을 총괄 |
-            | External Services & Data Sources | AI Model Provider (OpenAI) | `` | 복잡한 해석/생성을 수행하는 외부 LLM 엔진 |
-            | Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법 유효성을 검증해 최종 출력 품질을 보장 |
+            | - | Graph Structure Logic | `backend/app/services/graph_service.py` | AI 출력 그래프를 검증·정규화하고 Mermaid로 컴파일하는 핵심 로직 |
+            
+            ---
             
             ### 2️⃣ 핵심 흐름 (최대 3개)
+            
             | 핵심 흐름 | 설명 |
             |---------|------|
-            | [FastAPI Orchestrator] --Fetch Raw Data--> [GitHub Data Fetching] | GitHub API로부터 저장소 메타데이터/트리/README 등 원천 데이터를 수집 |
-            | [FastAPI Orchestrator] --Contextual Prompting--> [Prompt Generation Logic] | 수집된 데이터를 기반으로 LLM에 보낼 지시문/컨텍스트를 구성 |
-            | [Graph Structure Logic] --Code Validation--> [Mermaid Validation Utility] | 생성된 Mermaid 산출물을 검증 단계로 보내 문법 오류를 제거/차단 |
+            | [ai_model_provider] --Raw Output Data--> [Graph Structure Logic] | AI가 생성한 초기 구조(JSON/Mermaid 등)를 받아 최종 그래프 표현으로 구조화/정리 |
+            | [Graph Structure Logic] --Code Validation--> [mermaid_validator] | 컴파일된 Mermaid 문법을 외부 검증기로 보내 유효성 검사를 수행 |
+            
+            ---
+            
+            ### 3️⃣ 소스코드 분석
+            **참고한 소스 파일**: `backend/app/services/graph_service.py` \s
+            소스 기준으로 Graph Structure Logic은 `validate_diagram_graph()`에서 **ID 중복, groupId 존재 여부, 엣지 from/to 참조 무결성, 노드 path가 실제 파일트리(lookup)와 일치하는지** 등을 검증합니다. 이후 `compile_diagram_graph()`가 **그룹별 subgraph 구성, 노드/엣지 렌더링, (path가 있으면) GitHub URL 클릭 링크 추가**까지 포함해 최종 Mermaid flowchart 문자열을 생성합니다. Mermaid 검증기 호출 자체는 이 파일에 직접 구현돼 있지 않고, 검증 피드백 문자열을 만들기 위한 포맷팅(`format_graph_validation_feedback()`) 중심으로 구성되어 있습니다.
 
-            <node-meta>
-            {"topNode":"fastapi_orchestrator","keyNodes":["fastapi_orchestrator","ai_model_provider","mermaid_validation_utility"]}
-            </node-meta>
             """;
 
     public QueryResponse answer(String question, String archId, boolean testMode) {
@@ -162,7 +167,7 @@ public class QueryService {
                 .build();
     }
 
-    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId, boolean testMode) {
+    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId, boolean testMode, Long appuserId) {
         String resolvedArchId = resolveArchId(archId);
 
         QueryIntent intent = testMode ? QueryIntent.FALLBACK : routingService.classify(question);
@@ -185,45 +190,51 @@ public class QueryService {
                     .concatWith(Flux.just(toDoneEvent(intent, testMeta.topNode(), testMeta.keyNodes(), truncated)));
         }
 
-        StringBuilder accumulated = new StringBuilder();
-        AtomicBoolean suppressing = new AtomicBoolean(false);
+        String[] parts = resolvedArchId.split("__", 2);
+        String owner = parts[0];
+        String repo = parts.length > 1 ? parts[1] : "";
 
-        return Flux.<ServerSentEvent<String>>create(sink ->
-            streamingAssistant.askStream(wrappedContext, question)
-                .onPartialResponse(token -> {
-                    if (!sink.isCancelled()) {
-                        int prevLen = accumulated.length();
-                        accumulated.append(token);
-                        if (!suppressing.get()) {
-                            int metaStart = accumulated.indexOf("<node-meta>");
-                            if (metaStart < 0) {
-                                sink.next(toTokenEvent(token));
-                            } else {
-                                suppressing.set(true);
-                                String prefix = accumulated.substring(prevLen, metaStart).stripTrailing();
-                                if (!prefix.isEmpty()) {
-                                    sink.next(toTokenEvent(prefix));
-                                }
-                            }
+        SourceTool sourceTool = new SourceTool(appuserId, owner, repo,
+                gitHubRepositoryParseService, sourceAnalysisAssistant);
+
+        StreamingGraphRagAssistant toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
+                .streamingChatModel(streamingChatModel)
+                .tools(sourceTool)
+                .build();
+
+        StringBuilder buffer = new StringBuilder();
+        int[] emittedUpTo = {0};
+
+        return Flux.<ServerSentEvent<String>>create(sink -> {
+            toolAssistant.askStream(wrappedContext, question)
+                    .onPartialResponse(token -> {
+                        buffer.append(token);
+                        String s = buffer.toString();
+                        int metaStart = s.indexOf("<node-meta>");
+                        int safeEnd = metaStart >= 0
+                                ? metaStart
+                                : Math.max(emittedUpTo[0], s.length() - "<node-meta>".length() + 1);
+                        if (safeEnd > emittedUpTo[0]) {
+                            sink.next(toTokenEvent(s.substring(emittedUpTo[0], safeEnd)));
+                            emittedUpTo[0] = safeEnd;
                         }
-                    }
-                })
-                .onCompleteResponse(response -> {
-                    if (!sink.isCancelled()) {
-                        NodeMetaResult meta = extractNodeMeta(accumulated.toString());
+                    })
+                    .onCompleteResponse(response -> {
+                        NodeMetaResult meta = extractNodeMeta(buffer.toString());
                         sink.next(toDoneEvent(intent, meta.topNode(), meta.keyNodes(), truncated));
                         sink.complete();
-                    }
-                })
-                .onError(throwable -> {
-                    log.error("SSE 스트리밍 오류", throwable);
-                    if (!sink.isCancelled()) {
+                    })
+                    .onError(e -> {
+                        log.error("SSE 스트리밍 오류", e);
                         sink.next(toErrorEvent());
                         sink.complete();
-                    }
-                })
-                .start()
-        ).subscribeOn(Schedulers.boundedElastic());
+                    })
+                    .start();
+        })
+        .onErrorResume(e -> {
+            log.error("SSE 스트리밍 오류", e);
+            return Flux.just(toErrorEvent());
+        });
     }
 
     private ServerSentEvent<String> toTokenEvent(String token) {

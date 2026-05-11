@@ -32,22 +32,22 @@ public class AuthFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
         String normalizedUri = uri.startsWith("/api") ? uri.substring(4) : uri;
-        return true;
-//        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-//            return true;
-//        }
-//
-//        if (isProtectedAuthEndpoint(request.getMethod(), normalizedUri)) {
-//            return false;
-//        }
-//
-//        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
+
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+
+        if (isProtectedAuthEndpoint(request.getMethod(), normalizedUri)) {
+            return false;
+        }
+
+        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
     }
 
     private static final List<String> WHITE_LIST = List.of(
+            "/v1/agent",
             "/v1/auth",
             "/v1/ingest",
-            "/v1/agent",
             "/v1/feedback",
             "/v1/admin",
             "/swagger",

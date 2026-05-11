@@ -54,7 +54,7 @@
 
 <div class="card">
     <label for="question">질문</label>
-    <input id="question" type="text" placeholder="예: 이 프로젝트의 주요 컴포넌트를 설명해주세요" value="이 프로젝트의 주요 컴포넌트를 설명해주세요">
+    <input id="question" type="text" placeholder="예: 이 프로젝트의 주요 컴포넌트를 설명해주세요" value="Graph Structure Logic 에 대해서 알려주세요">
 
     <label for="archId">Arch ID <small style="font-weight:normal;color:#6b7280">(생략 가능)</small></label>
     <input id="archId" type="text" value="ahmedkhaleel2004__gitdiagram">
@@ -91,7 +91,7 @@
       if (archId) body.archId = archId;
 
       try {
-        const res = await fetch('http://localhost:8080/api/v1/agent/chat/test', {
+        const res = await fetch('http://localhost:8080/api/v1/agent/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
           body: JSON.stringify(body),
