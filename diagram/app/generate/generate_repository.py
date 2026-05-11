@@ -51,6 +51,25 @@ def build_successful_diagram_state_payload(
     }
 
 
+def build_mermaid_artifact_payload(
+    *,
+    username: str,
+    repo: str,
+    commit_sha: str,
+    diagram: str,
+    audit: dict[str, Any],
+) -> dict[str, Any]:
+    updated_at = str(audit.get("updatedAt") or audit.get("createdAt") or "")
+    return {
+        "version": 1,
+        "username": username,
+        "repo": repo,
+        "commitSha": commit_sha,
+        "diagram": diagram,
+        "generatedAt": updated_at,
+    }
+
+
 class _ArtifactLocator:
     def __init__(
         self,
@@ -159,19 +178,7 @@ class _S3ArtifactStore:
         latest_session_summary: dict[str, Any],
         github_pat: str | None = None,
     ) -> bool:
-        bucket, artifact_key = self.locator.resolve_location(
-            username=username,
-            repo=repo,
-            visibility=visibility,
-            github_pat=github_pat,
-        )
-        artifact = self.get_json_object(bucket, artifact_key)
-        if not artifact:
-            return False
-
-        artifact["latestSessionSummary"] = latest_session_summary
-        self.put_json_object(bucket, artifact_key, artifact)
-        return True
+        return False
 
     def save_successful_diagram_state(
         self,
@@ -195,18 +202,12 @@ class _S3ArtifactStore:
             visibility=visibility,
             github_pat=github_pat,
         )
-        payload = build_successful_diagram_state_payload(
+        payload = build_mermaid_artifact_payload(
             username=username,
             repo=repo,
             commit_sha=commit_sha,
-            explanation=explanation,
-            graph=graph,
-            tech_stacks=tech_stacks,
             diagram=diagram,
             audit=audit,
-            stargazer_count=stargazer_count,
-            visibility=visibility,
-            slim_audit=slim_audit,
         )
         self.put_json_object(bucket, artifact_key, payload)
         return bucket, artifact_key

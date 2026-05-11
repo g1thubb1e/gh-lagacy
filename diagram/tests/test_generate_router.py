@@ -21,6 +21,24 @@ def parse_sse_payloads(response_text: str) -> list[dict]:
     return payloads
 
 
+def test_with_heartbeat_emits_sse_comment_without_data_event():
+    async def source():
+        await asyncio.sleep(0.02)
+        yield 'data: {"status":"complete"}\n\n'
+
+    async def collect():
+        chunks = []
+        async for chunk in generate._with_heartbeat(source(), interval_seconds=0.001):
+            chunks.append(chunk)
+        return chunks
+
+    chunks = asyncio.run(collect())
+
+    assert ": ping\n\n" in chunks
+    assert chunks[-1] == 'data: {"status":"complete"}\n\n'
+    assert parse_sse_payloads("".join(chunks)) == [{"status": "complete"}]
+
+
 def test_healthz_ok():
     response = client.get("/healthz")
     assert response.status_code == 200
@@ -239,21 +257,14 @@ def test_generate_stream_retries_invalid_graph_once(monkeypatch):
     payloads = parse_sse_payloads(response.text)
     events = [payload["status"] for payload in payloads if "status" in payload]
 
-    assert "started" in events
-    assert "explanation_sent" in events
-    assert "graph_sent" in events
-    assert "graph" in events
-    assert "graph_retry" in events
-    assert "graph_validating" in events
-    assert "diagram_compiling" in events
-    assert events[-1] == "complete"
-    assert "https://github.com/acme/demo/blob/abc123/src/main.py" in payloads[-1]["diagram"]
-    assert payloads[-1]["graph"]["nodes"][0]["path"] == "src/main.py"
-    assert payloads[-1]["tech_stacks"] == ["Python", "FastAPI"]
-    assert "techStacks" not in payloads[-1]["graph"]
-    assert all("techStacks" not in payload["graph"] for payload in payloads if "graph" in payload)
-    assert payloads[0]["cost_summary"]["kind"] == "estimate"
-    assert payloads[-1]["cost_summary"]["kind"] == "actual"
+    assert events == ["explanation", "tech_stack", "diagram", "complete"]
+    assert set(payloads[0]) == {"status", "session_id", "data"}
+    assert payloads[0]["data"] == {"explanation": "Repo explanation"}
+    assert set(payloads[1]) == {"status", "session_id", "data"}
+    assert set(payloads[2]) == {"status", "session_id"}
+    assert set(payloads[3]) == {"status", "session_id"}
+    assert payloads[1]["data"] == {"tech_stacks": ["Python", "FastAPI"]}
+    assert len({payload["session_id"] for payload in payloads}) == 1
 
 
 def test_generate_stream_rejects_api_key_request_body():
@@ -284,9 +295,8 @@ def test_generate_stream_rejects_private_repository(monkeypatch):
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
+    assert set(payloads[-1]) == {"status", "session_id"}
     assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "PRIVATE_REPOSITORY_UNSUPPORTED"
-    assert payloads[-1]["error"] == "Private repositories are not supported. Please use a public repository."
 
 
 def test_generate_stream_completes_without_storage(monkeypatch):
@@ -386,29 +396,22 @@ def test_generate_stream_completes_without_storage(monkeypatch):
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
+    assert set(payloads[0]) == {"status", "session_id", "data"}
+    assert payloads[0]["data"] == {"explanation": "Repo explanation"}
+    assert set(payloads[1]) == {"status", "session_id", "data"}
+    assert payloads[1]["data"] == {"tech_stacks": ["Python"]}
+    assert set(payloads[2]) == {"status", "session_id"}
+    assert set(payloads[3]) == {"status", "session_id"}
     assert payloads[-1]["status"] == "complete"
     assert posted_payloads[0]["username"] == "acme"
     assert posted_payloads[0]["repo"] == "demo"
     assert posted_payloads[0]["commitSha"] == "abc123"
-    assert posted_payloads[0]["diagram"] == payloads[-1]["diagram"]
-    assert posted_payloads[0]["explanation"] == payloads[-1]["explanation"]
-    assert posted_payloads[0]["graph"] == payloads[-1]["graph"]
+    assert posted_payloads[0]["diagram"]
+    assert posted_payloads[0]["explanation"] == "Repo explanation"
+    assert posted_payloads[0]["graph"]["nodes"][0]["path"] == "src/main.py"
     assert posted_payloads[0]["latestSessionSummary"]["sessionId"] == payloads[-1]["session_id"]
     assert "techStacks" not in posted_payloads[0]
     assert "techStacks" not in posted_payloads[0]["graph"]
-    assert payloads[-1]["ingest_result"] == {
-        "ok": False,
-        "status": "failed",
-        "url": "https://example.com/ingest",
-        "status_code": 500,
-        "response_text": "boom",
-        "error": "Ingest request failed with HTTP 500.",
-    }
-    assert payloads[-1]["storage_result"] == {
-        "ok": False,
-        "status": "skipped",
-        "error": "S3 artifact storage is not configured.",
-    }
 
 
 def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
@@ -457,6 +460,5 @@ def test_generate_stream_rewrites_default_key_billing_errors(monkeypatch):
 
     assert response.status_code == 200
     payloads = parse_sse_payloads(response.text)
+    assert set(payloads[-1]) == {"status", "session_id"}
     assert payloads[-1]["status"] == "error"
-    assert payloads[-1]["error_code"] == "DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED"
-    assert "default OpenAI key is temporarily unavailable" in payloads[-1]["error"]

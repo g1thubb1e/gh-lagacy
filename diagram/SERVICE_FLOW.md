@@ -58,7 +58,7 @@
 8. `event_generator()`는 내부 함수 `persist_successful_state()`를 정의합니다.
 9. `persist_successful_state()`는 R2 artifact storage가 설정되어 있으면 `DiagramStateRepository.save_successful_diagram_state()`를 실행합니다.
 10. `event_generator()`는 public 저장소인 경우 browse index 갱신을 background task로 예약하는 `schedule_public_browse_index_update()`를 정의합니다.
-11. `event_generator()`는 `_sse_message()`를 통해 dict payload를 SSE 문자열로 변환합니다.
+11. `event_generator()`는 `_stream_event_payload()`로 기본 `status`, `session_id`만 남기고, `explanation` 이벤트에는 `data.explanation`, `tech_stack` 이벤트에는 `data.tech_stacks`를 추가한 뒤 `_sse_message()`를 통해 SSE 문자열로 변환합니다.
 
 ## 5. GitHub 데이터 조회와 비용 산정
 
@@ -69,7 +69,7 @@
 5. `event_generator()`는 `pricing_estimator.estimate_generation_cost()`를 실행합니다.
 6. `event_generator()`는 `_set_estimated_cost()`로 audit에 estimated cost를 넣습니다.
 7. `event_generator()`는 `_append_stage_usage()`로 estimate stage usage를 audit에 추가합니다.
-8. `event_generator()`는 `started` SSE 이벤트를 전송합니다.
+8. 이 단계에서는 SSE 이벤트를 전송하지 않고 내부 audit만 갱신합니다.
 
 ## 6. 입력 크기 제한 검사
 
@@ -80,16 +80,16 @@
 ## 7. 설명 생성 단계
 
 1. `event_generator()`는 `_timeline()`으로 audit stage를 `explanation_sent`로 변경합니다.
-2. `event_generator()`는 `explanation_sent` SSE 이벤트를 전송합니다.
+2. 이 단계에서는 SSE 이벤트를 전송하지 않습니다.
 3. `event_generator()`는 `_timeline()`으로 audit stage를 `explanation`으로 변경합니다.
-4. `event_generator()`는 `explanation` SSE 이벤트를 전송합니다.
+4. `event_generator()`는 설명 완성 후 `explanation` SSE 이벤트를 1회 전송합니다.
 5. `event_generator()`는 `app/ai/ai_service.py`의 `OpenAIService.stream_completion()`을 실행합니다.
 6. `OpenAIService.stream_completion()`은 `format_user_message()`로 user prompt를 만듭니다.
 7. `OpenAIService.stream_completion()`은 `_resolve_api_key()`로 서버의 `OPENAI_API_KEY`를 결정합니다.
 8. `OpenAIService.stream_completion()`은 `_build_input()`으로 Responses API input payload를 만듭니다.
 9. `OpenAIService.stream_completion()`은 `_create_client()`로 OpenAI client를 생성합니다. `OPENAI_BASE_URL`이 설정되어 있으면 해당 URL을 client base URL로 사용합니다.
 10. `OpenAIService.stream_completion()`은 `client.responses.create(stream=True, ...)`를 호출합니다.
-11. `event_generator()`는 설명 chunk를 받을 때마다 `explanation_chunk` SSE 이벤트를 전송합니다.
+11. `event_generator()`는 설명 chunk를 내부에서 모아 완성본만 전송합니다.
 12. stream이 완료되면 usage future에서 설명 stage usage를 읽습니다.
 13. usage가 있으면 `pricing_service.create_cost_summary()`로 actual stage cost를 만들고 audit에 추가합니다.
 14. `event_generator()`는 `_extract_tagged_section(explanation_response, "explanation")`으로 `<explanation>` 태그 내부만 추출합니다.
@@ -98,13 +98,13 @@
 ## 8. 그래프 생성과 검증 단계
 
 1. `event_generator()`는 `app/graph/graph_service.py`의 `build_file_tree_lookup()`을 실행합니다.
-2. `event_generator()`는 `graph_sent` SSE 이벤트를 전송합니다.
+2. 이 단계에서는 graph 시작 SSE 이벤트를 전송하지 않습니다.
 3. `event_generator()`는 `MAX_GRAPH_ATTEMPTS`만큼 graph planning loop를 시작합니다.
 4. 각 attempt마다 `OpenAIService.generate_structured_output()`을 실행합니다.
 5. `OpenAIService.generate_structured_output()`은 `text_format=DiagramGraph`를 포함해 structured output payload를 만듭니다.
 6. `OpenAIService.generate_structured_output()`은 `client.responses.parse()`를 실행합니다.
 7. parse 성공 시 `DiagramGraph`, raw text, usage를 반환합니다.
-8. `event_generator()`는 graph payload를 SSE로 전송합니다.
+8. `event_generator()`는 검증에 성공한 직후 `tech_stack` SSE 이벤트로 `data.tech_stacks`를 1회 전송합니다.
 9. `event_generator()`는 `graph_service.validate_diagram_graph()`를 실행합니다.
 10. `validate_diagram_graph()`는 group id 중복, node id 중복, group 참조, path 존재 여부, edge 참조를 검사합니다.
 11. 검증 실패 시 `format_graph_validation_feedback()`으로 feedback 문자열을 만들고 다음 attempt로 넘어갑니다.
@@ -113,10 +113,10 @@
 
 ## 9. Mermaid 컴파일과 문법 검증
 
-1. graph 검증 성공 후 `event_generator()`는 stage를 `diagram_compiling`으로 변경합니다.
+1. graph 검증 성공 후 `event_generator()`는 stage를 `diagram_compiling`으로 변경하고 `tech_stack` SSE 이벤트를 전송합니다.
 2. `event_generator()`는 `graph_service.compile_diagram_graph()`를 실행합니다.
 3. `compile_diagram_graph()`는 group, node, edge, GitHub click URL, classDef를 Mermaid 문법으로 렌더링합니다.
-4. `event_generator()`는 compiled diagram을 audit에 저장합니다.
+4. `event_generator()`는 compiled diagram을 audit에 저장하고 검증 성공 후 `diagram` SSE 이벤트를 1회 전송합니다.
 5. `event_generator()`는 `app/mermaid/mermaid_service.py`의 `validate_mermaid_syntax()`를 thread에서 실행합니다.
 6. `validate_mermaid_syntax()`는 `bun scripts/validate_mermaid.mjs` subprocess를 실행합니다.
 7. 검증 성공 시 최종 비용 산정 단계로 넘어갑니다.
@@ -135,9 +135,9 @@
 9. `save_successful_diagram_state()`는 `_slim_audit()`로 저장용 audit summary를 만듭니다.
 10. `save_successful_diagram_state()`는 내부 `_R2ArtifactStore.save_successful_diagram_state()`를 실행합니다.
 11. `_R2ArtifactStore.save_successful_diagram_state()`는 `_ArtifactLocator.resolve_location()`으로 bucket과 artifact key를 계산합니다.
-12. `_R2ArtifactStore.save_successful_diagram_state()`는 diagram, explanation, graph, latest session summary를 JSON object로 저장합니다.
+12. `_R2ArtifactStore.save_successful_diagram_state()`는 FE 조회용 Mermaid JSON object만 저장합니다.
 13. public 저장이면 `schedule_public_browse_index_update()`가 `DiagramStateRepository.upsert_public_browse_index_entry()`를 예약합니다.
-14. `event_generator()`는 `complete` SSE 이벤트를 전송합니다.
+14. `event_generator()`는 `status`, `session_id`만 포함한 `complete` SSE 이벤트를 전송합니다.
 
 ## 11. 공통 오류 처리 흐름
 
@@ -147,8 +147,8 @@
 4. 기본 OpenAI key billing/quota 오류이면 사용자 친화 메시지와 `DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED` 코드를 반환합니다.
 5. 그 외 예외는 원래 메시지와 `STREAM_FAILED` 코드를 반환합니다.
 6. `event_generator()`는 `_set_failure()`로 audit을 실패 상태로 만듭니다.
-7. `event_generator()`는 `persist_terminal_audit()`로 R2에 기존 artifact가 있을 경우 latest session summary 업데이트를 시도합니다.
-8. `event_generator()`는 `error` SSE 이벤트를 전송합니다.
+7. `event_generator()`는 `persist_terminal_audit()`를 호출하지만, S3 artifact는 Mermaid JSON만 유지하기 위해 latest session summary를 덧붙이지 않습니다.
+8. `event_generator()`는 `status`, `session_id`만 포함한 `error` SSE 이벤트를 전송합니다.
 
 ## 12. 주요 DTO 위치
 

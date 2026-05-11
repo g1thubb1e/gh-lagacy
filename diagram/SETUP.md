@@ -136,7 +136,20 @@ s3://{S3_ARTIFACT_BUCKET}/gh/{username}/{reponame}.json
 s3://my-artifact-bucket/gh/yaongmeow/sse-test-for-fe.json
 ```
 
-S3 설정이 없으면 생성은 계속 진행되지만, 최종 응답의 `storage_result`가 `skipped`로 내려옵니다.
+저장 JSON:
+
+```json
+{
+  "version": 1,
+  "username": "owner",
+  "repo": "repo",
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "diagram": "flowchart TD\n...",
+  "generatedAt": "2026-05-11T..."
+}
+```
+
+S3 설정이 없으면 생성은 계속 진행됩니다. 스트림 응답에는 상세 저장 결과를 싣지 않으므로 서버 로그를 확인하세요.
 
 ### Ingest 서버 전송 설정
 
@@ -215,27 +228,13 @@ POST /generate/stream
 
 최종 `complete` SSE 응답에는 다음 주요 필드가 포함됩니다.
 
+설명은 `explanation` SSE 이벤트의 `data.explanation`에 포함됩니다.
+`tech_stacks`는 graph 생성이 확정된 직후 `tech_stack` SSE 이벤트의 `data.tech_stacks`에만 포함됩니다.
+
 ```json
 {
   "status": "complete",
-  "diagram": "flowchart TD...",
-  "explanation": "...",
-  "graph": {
-    "groups": [],
-    "nodes": [],
-    "edges": []
-  },
-  "tech_stacks": [],
-  "ingest_result": {
-    "ok": true,
-    "status": "success"
-  },
-  "storage_result": {
-    "ok": true,
-    "status": "success",
-    "bucket": "...",
-    "key": "gh/owner/repo.json"
-  }
+  "session_id": "..."
 }
 ```
 
@@ -259,7 +258,7 @@ POST /generate/stream
 
 ### S3에 업로드되지 않음
 
-최종 응답의 `storage_result`를 확인하세요.
+서버 로그와 S3 artifact 생성 여부를 확인하세요.
 
 - `status: "skipped"`: S3 환경변수가 서버 시작 시점에 잡히지 않았습니다.
 - `status: "failed"`: AWS 권한, 버킷 이름, 리전, 정책 문제입니다.
@@ -269,7 +268,7 @@ POST /generate/stream
 
 ### Ingest 요청 timeout
 
-최종 응답 또는 로그의 `ingest_result`를 확인하세요.
+서버 로그의 `ingest_result`를 확인하세요.
 
 ```text
 Read timed out
@@ -283,6 +282,7 @@ Read timed out
 
 ```json
 {
-  "error_code": "PRIVATE_REPOSITORY_UNSUPPORTED"
+  "status": "error",
+  "session_id": "..."
 }
 ```

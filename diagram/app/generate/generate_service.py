@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import suppress
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -57,6 +59,45 @@ PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
 
 def _sse_message(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}\n\n"
+
+
+def _stream_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        key: payload[key]
+        for key in ("status", "session_id")
+        if key in payload
+    }
+    if payload.get("status") == "explanation" and "explanation" in payload:
+        event["data"] = {"explanation": payload["explanation"]}
+    if payload.get("status") == "tech_stack" and "tech_stacks" in payload:
+        event["data"] = {"tech_stacks": payload["tech_stacks"]}
+    return event
+
+
+async def _with_heartbeat(
+    source: AsyncGenerator[str, None],
+    *,
+    interval_seconds: float = 5,
+) -> AsyncGenerator[str, None]:
+    pending = asyncio.create_task(source.__anext__())
+    try:
+        while True:
+            done, _ = await asyncio.wait({pending}, timeout=interval_seconds)
+            if not done:
+                yield ": ping\n\n"
+                continue
+
+            try:
+                yield pending.result()
+            except StopAsyncIteration:
+                break
+            pending = asyncio.create_task(source.__anext__())
+    finally:
+        if not pending.done():
+            pending.cancel()
+            with suppress(asyncio.CancelledError):
+                await pending
+        await source.aclose()
 
 
 def _parse_request_payload(payload: Any) -> tuple[GenerateRequest | None, str | None]:
@@ -404,7 +445,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 }
 
         def send(payload: dict[str, Any]) -> str:
-            return _sse_message(payload)
+            return _sse_message(_stream_event_payload(payload))
 
         try:
             await _ensure_client_connected(request)
@@ -434,14 +475,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "createdAt": _now_iso(),
                 },
             )
-            yield send(
-                {
-                    "status": "started",
-                    "session_id": audit["sessionId"],
-                    "message": "Starting generation process...",
-                    "cost_summary": estimate["cost_summary"],
-                }
-            )
 
             await _ensure_client_connected(request)
             if token_count > HARD_GENERATION_INPUT_TOKEN_LIMIT:
@@ -463,18 +496,10 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 return
 
             audit = _timeline(audit, "explanation_sent", f"Sending explanation request to {model}...")
-            yield send(
-                {
-                    "status": "explanation_sent",
-                    "session_id": audit["sessionId"],
-                    "message": f"Sending explanation request to {model}...",
-                }
-            )
             await asyncio.sleep(0.08)
             await _ensure_client_connected(request)
 
             audit = _timeline(audit, "explanation", "Analyzing repository structure...")
-            yield send({"status": "explanation", "session_id": audit["sessionId"], "message": "Analyzing repository structure..."})
 
             explanation_response = ""
             explanation_stream, explanation_usage_future = await openai_service.stream_completion(
@@ -487,7 +512,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             async for chunk in explanation_stream:
                 await _ensure_client_connected(request)
                 explanation_response += chunk
-                yield send({"status": "explanation_chunk", "session_id": audit["sessionId"], "chunk": chunk})
             explanation_usage = None
             try:
                 explanation_usage = await explanation_usage_future
@@ -517,19 +541,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 raise ValueError("OpenAI explanation generation returned no usable output.")
             audit["explanation"] = explanation
             audit["updatedAt"] = _now_iso()
+            yield send(
+                {
+                    "status": "explanation",
+                    "session_id": audit["sessionId"],
+                    "explanation": explanation,
+                }
+            )
 
             file_tree_lookup = build_file_tree_lookup(github_data.file_tree)
             valid_graph: DiagramGraph | None = None
             validation_feedback: str | None = None
             previous_graph: str | None = None
-
-            yield send(
-                {
-                    "status": "graph_sent",
-                    "session_id": audit["sessionId"],
-                    "message": f"Sending graph planning request to {model}...",
-                }
-            )
 
             for attempt in range(1, MAX_GRAPH_ATTEMPTS + 1):
                 await _ensure_client_connected(request)
@@ -540,14 +563,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     else f"Retrying graph planning ({attempt}/{MAX_GRAPH_ATTEMPTS})..."
                 )
                 audit = _timeline(audit, status, message)
-                yield send(
-                    {
-                        "status": status,
-                        "session_id": audit["sessionId"],
-                        "message": message,
-                        "graph_attempts": audit["graphAttempts"],
-                    }
-                )
 
                 graph, raw_output, usage = await openai_service.generate_structured_output(
                     model=model,
@@ -586,14 +601,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     has_complete_measured_usage = False
 
                 graph_payload = _graph_payload(graph)
-                yield send(
-                    {
-                        "status": status,
-                        "session_id": audit["sessionId"],
-                        "graph": graph_payload,
-                        "tech_stacks": graph.techStacks,
-                    }
-                )
 
                 issues = validate_diagram_graph(graph, file_tree_lookup)
                 feedback = None if not issues else format_graph_validation_feedback(issues)
@@ -617,15 +624,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                         audit,
                         "graph_validating",
                         f"Graph validation failed on attempt {attempt}/{MAX_GRAPH_ATTEMPTS}.",
-                    )
-                    yield send(
-                        {
-                            "status": "graph_validating",
-                            "session_id": audit["sessionId"],
-                            "message": f"Graph validation failed on attempt {attempt}/{MAX_GRAPH_ATTEMPTS}.",
-                            "validation_error": validation_feedback,
-                            "graph_attempts": audit["graphAttempts"],
-                        }
                     )
                     continue
 
@@ -654,12 +652,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 return
 
             audit = _timeline(audit, "diagram_compiling", "Compiling Mermaid diagram...")
+            final_graph_payload = _graph_payload(valid_graph)
             yield send(
                 {
-                    "status": "diagram_compiling",
+                    "status": "tech_stack",
                     "session_id": audit["sessionId"],
-                    "message": "Compiling Mermaid diagram...",
-                    "graph": _graph_payload(valid_graph),
+                    "graph": final_graph_payload,
                     "tech_stacks": valid_graph.techStacks,
                     "graph_attempts": audit["graphAttempts"],
                 }
@@ -697,6 +695,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     }
                 )
                 return
+            yield send(
+                {
+                    "status": "diagram",
+                    "session_id": audit["sessionId"],
+                    "diagram": diagram,
+                    "graph": final_graph_payload,
+                    "tech_stacks": valid_graph.techStacks,
+                }
+            )
 
             final_cost = (
                 create_cost_summary(
@@ -715,7 +722,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             audit = _set_final_cost(audit, final_cost)
             audit = _set_success(_timeline(audit, "complete", "Diagram generation complete."))
             await _ensure_client_connected(request)
-            final_graph_payload = _graph_payload(valid_graph)
             successful_state_payload = diagram_state_repository.build_successful_diagram_state_payload(
                 username=parsed.username,
                 repo=parsed.repo,
@@ -804,4 +810,4 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 model=model,
             )
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(_with_heartbeat(event_generator()), media_type="text/event-stream")
