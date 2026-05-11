@@ -28,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -133,15 +134,27 @@ public class QueryService {
                 .build();
     }
 
-    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId) {
+    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId, boolean testMode) {
         String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = routingService.classify(question);
+
+        QueryIntent intent = testMode ? QueryIntent.FALLBACK : routingService.classify(question);
         log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
+
+        if (testMode) {
+            List<String> chunks = new ArrayList<>();
+            for (int i = 0; i < TEST_ANSWER.length(); i += 4) {
+                chunks.add(TEST_ANSWER.substring(i, Math.min(i + 4, TEST_ANSWER.length())));
+            }
+            return Flux.fromIterable(chunks)
+                    .map(this::toTokenEvent)
+                    .delayElements(Duration.ofMillis(20))
+                    .concatWith(Flux.just(toDoneEvent(intent, ctx.sources(), truncated)));
+        }
 
         return Flux.<ServerSentEvent<String>>create(sink ->
             streamingAssistant.askStream(wrappedContext, question)

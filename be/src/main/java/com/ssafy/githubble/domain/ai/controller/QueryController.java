@@ -42,7 +42,7 @@ public class QueryController {
 
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> query(@Valid @RequestBody QueryRequest request) {
-        return queryService.answerFlux(request.question(), request.archId());
+        return queryService.answerFlux(request.question(), request.archId(), false);
     }
 
     @PostMapping(value = "/retrieve")
@@ -51,10 +51,10 @@ public class QueryController {
     }
 
     @PostMapping("/chat/test")
-    public QueryResponse queryTest(@Valid @RequestBody QueryRequest request) {
+    public Flux<ServerSentEvent<String>> queryTest(@Valid @RequestBody QueryRequest request) {
         String question = "이 프로젝트의 github 관련된 부분 설명해주세요";
         String archId = "ahmedkhaleel2004__gitdiagram";
-        return queryService.answer(question, archId, true);
+        return queryService.answerFlux(question, archId, true);
     }
 
     @PostMapping("/route")
