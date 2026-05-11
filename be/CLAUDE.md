@@ -9,8 +9,8 @@ be/AGENTS.md
 be/CLAUDE.md  // AGENTS.md와 같은 내용
 
 be/docs/project.md - 프로젝트 개요 및 구현기능 문서
-be/docs/adr/README.md - ADR목록 요약, 각 문서가 무엇을 다루는지
-be/docs/adr/README.md - CONVENTION목록 요약, 각 문서가 무엇을 다루는지
+be/docs/adrs/README.md - ADR목록 요약, 각 문서가 무엇을 다루는지
+be/docs/adrs/README.md - CONVENTION목록 요약, 각 문서가 무엇을 다루는지
 
 be/.local - 개인별 문서, 메모, 기록들
 
