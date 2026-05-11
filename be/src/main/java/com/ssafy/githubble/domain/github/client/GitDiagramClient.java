@@ -1,0 +1,95 @@
+package com.ssafy.githubble.domain.github.client;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.githubble.domain.github.dto.external.GitDiagramStreamEvent;
+import com.ssafy.githubble.global.code.ErrorCode;
+import com.ssafy.githubble.global.exception.BusinessException;
+import com.ssafy.githubble.global.properties.AiServerProperties;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+@Component
+public class GitDiagramClient {
+
+    private static final Set<String> STREAM_STATUSES = Set.of("explanation", "tech_stack", "diagram", "complete");
+
+    private final AiServerProperties aiServerProperties;
+    private final WebClient webClient;
+    private final ObjectMapper objectMapper;
+
+    public GitDiagramClient(ObjectMapper objectMapper, AiServerProperties aiServerProperties) {
+        this.objectMapper = objectMapper;
+        this.aiServerProperties = aiServerProperties;
+        this.webClient = WebClient.builder()
+                .baseUrl(aiServerProperties.getBaseUrl())
+                .build();
+    }
+
+    public List<GitDiagramStreamEvent> requestSetup(String owner,
+                                                    String repo,
+                                                    String githubAccessToken,
+                                                    String commitSha) {
+        return requestSetup(owner, repo, githubAccessToken, commitSha, event -> {
+        });
+    }
+
+    public List<GitDiagramStreamEvent> requestSetup(String owner,
+                                                    String repo,
+                                                    String githubAccessToken,
+                                                    String commitSha,
+                                                    Consumer<GitDiagramStreamEvent> eventConsumer) {
+        try {
+            List<GitDiagramStreamEvent> events = webClient.post()
+                    .uri(aiServerProperties.getSetupPath())
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .bodyValue(new GitDiagramGenerateRequest(owner, repo, githubAccessToken, commitSha))
+                    .retrieve()
+                    .bodyToFlux(new ParameterizedTypeReference<ServerSentEvent<String>>() {
+                    })
+                    .map(ServerSentEvent::data)
+                    .filter(data -> data != null && !data.isBlank())
+                    .filter(this::isJsonPayload)
+                    .map(this::parseStreamEvent)
+                    .filter(event -> STREAM_STATUSES.contains(event.status()))
+                    .doOnNext(eventConsumer)
+                    .takeUntil(event -> "complete".equals(event.status()))
+                    .collectList()
+                    .block();
+            return events == null ? List.of() : events;
+        } catch (WebClientResponseException e) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 요청에 실패했습니다.");
+        } catch (RuntimeException e) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 요청에 실패했습니다.");
+        }
+    }
+
+    private boolean isJsonPayload(String data) {
+        return data.trim().startsWith("{");
+    }
+
+    private GitDiagramStreamEvent parseStreamEvent(String data) {
+        try {
+            return objectMapper.readValue(data, GitDiagramStreamEvent.class);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 SSE 이벤트를 파싱하지 못했습니다.");
+        }
+    }
+
+    private record GitDiagramGenerateRequest(
+            String owner,
+            String repo,
+            String githubAccessToken,
+            String commitSha
+    ) {
+    }
+
+}

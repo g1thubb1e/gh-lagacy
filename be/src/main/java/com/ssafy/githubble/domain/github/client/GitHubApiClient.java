@@ -1,6 +1,7 @@
 package com.ssafy.githubble.domain.github.client;
 
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
+import com.ssafy.githubble.domain.github.dto.external.GitHubBranchApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubTreeApiResponse;
 import com.ssafy.githubble.global.code.ErrorCode;
@@ -28,6 +29,17 @@ public class GitHubApiClient {
                 .headers(headers -> headers.setBearerAuth(githubAccessToken))
                 .retrieve()
                 .bodyToMono(GitHubRepositoryApiResponse.class)
+                .onErrorMap(WebClientResponseException.class, this::toBusinessException)
+                .block();
+    }
+
+    // 브랜치의 가장 최근 커밋 가져오는 API
+    public GitHubBranchApiResponse getBranch(String githubAccessToken, String owner, String repo, String branch) {
+        return githubWebClient.get()
+                .uri("/repos/{owner}/{repo}/branches/{branch}", owner, repo, branch)
+                .headers(headers -> headers.setBearerAuth(githubAccessToken))
+                .retrieve()
+                .bodyToMono(GitHubBranchApiResponse.class)
                 .onErrorMap(WebClientResponseException.class, this::toBusinessException)
                 .block();
     }

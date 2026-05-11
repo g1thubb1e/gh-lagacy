@@ -43,6 +43,13 @@ public class SseService {
     }
 
     public void send(String jobId, String eventName, String message) {
+        sendData(jobId, eventName, Map.of(
+                "jobId", jobId,
+                "message", message
+        ));
+    }
+
+    public void sendData(String jobId, String eventName, Object data) {
         List<SseEmitter> list = emitters.get(jobId);
         if (list == null) return;
 
@@ -50,10 +57,7 @@ public class SseService {
             try {
                 emitter.send(SseEmitter.event()
                         .name(eventName)
-                        .data(Map.of(
-                                "jobId", jobId,
-                                "message", message
-                        )));
+                        .data(data));
             } catch (IOException e) {
                 remove(jobId, emitter);
             }
