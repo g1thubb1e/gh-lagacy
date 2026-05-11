@@ -6,6 +6,7 @@ import com.ssafy.githubble.domain.github.dto.external.GitDiagramStreamEvent;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import com.ssafy.githubble.global.properties.AiServerProperties;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 @Component
+@Slf4j
 public class GitDiagramClient {
 
     private static final Set<String> STREAM_STATUSES = Set.of("explanation", "tech_stack", "diagram", "complete");
@@ -60,6 +62,7 @@ public class GitDiagramClient {
                     .filter(this::isJsonPayload)
                     .map(this::parseStreamEvent)
                     .filter(event -> STREAM_STATUSES.contains(event.status()))
+                    .doOnNext(this::logStreamEvent)
                     .doOnNext(eventConsumer)
                     .takeUntil(event -> "complete".equals(event.status()))
                     .collectList()
@@ -84,10 +87,17 @@ public class GitDiagramClient {
         }
     }
 
+    private void logStreamEvent(GitDiagramStreamEvent event) {
+        log.info("GitDiagram SSE event received: status={}, sessionId={}, data={}",
+                event.status(),
+                event.sessionId(),
+                event.data());
+    }
+
     private record GitDiagramGenerateRequest(
-            String owner,
+            String username,
             String repo,
-            String githubAccessToken,
+            String githubPat,
             String commitSha
     ) {
     }
