@@ -18,6 +18,25 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
   const offset = useMemo(() => new THREE.Vector3(), [])
   const transitionTimeRemaining = useRef(0);
 
+  const isWheeling = useRef(false);
+  const wheelTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const handleWheel = () => {
+      isWheeling.current = true;
+      if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current);
+      wheelTimeoutRef.current = setTimeout(() => {
+        isWheeling.current = false;
+      }, 200);
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (controlsRef.current) {
       controlsRef.current.normalizeRotations()
@@ -30,6 +49,11 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
 
   useFrame((_, delta) => {
     if (!controlsRef.current) return;
+
+    // If the user interacts during transition, cancel it
+    if (controlsRef.current.active || isWheeling.current) {
+      transitionTimeRemaining.current = 0;
+    }
 
     if (!isTracking.current) {
       if (transitionTimeRemaining.current > 0) {
@@ -58,14 +82,14 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
 
       if (transitionTimeRemaining.current > 0) {
         transitionTimeRemaining.current -= delta;
-        
+
         offset.set(5, 3, 10);
         if (selectedPart === 'commits') offset.set(0, 10, 12);
         else if (selectedPart === 'prs') offset.set(7, 4, 9);
         else if (selectedPart === 'issues') offset.set(-9, -2, 9);
 
         idealPos.copy(vec).add(offset);
-        
+
         controlsRef.current.getPosition(currentPos);
         controlsRef.current.getTarget(currentTarget);
 
@@ -80,8 +104,8 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
         );
       } else {
         // If we are tracking, we just continuously update the target without a smooth transition
-        // But only if the user is not actively dragging the camera to look around
-        if (!controlsRef.current.active) {
+        // But only if the user is not actively dragging the camera to look around or zooming
+        if (!controlsRef.current.active && !isWheeling.current) {
           controlsRef.current.setTarget(vec.x, vec.y, vec.z, false);
         }
       }
@@ -96,15 +120,17 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       maxDistance={60}
       minPolarAngle={Math.PI / 4}
       maxPolarAngle={Math.PI / 1.5}
+      truckSpeed={0} // Disable lateral movement (trucking)
+      dollyToCursor={false} // Always zoom to center (target), not to cursor
       mouseButtons={{
         left: 1, // ACTION.ROTATE
-        middle: 8, // ACTION.DOLLY
+        middle: 0, // ACTION.NONE
         right: 0, // ACTION.NONE
         wheel: 8 // ACTION.DOLLY
       }}
       touches={{
         one: 32, // ACTION.TOUCH_ROTATE
-        two: 1024, // ACTION.TOUCH_DOLLY_PAN
+        two: 256, // ACTION.TOUCH_DOLLY
         three: 0 // ACTION.NONE
       }}
       dollySpeed={0.5}
