@@ -6,10 +6,11 @@ import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiRespons
 import com.ssafy.githubble.domain.github.dto.external.GitHubTreeApiResponse;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.core.ParameterizedTypeReference;
 
 import java.util.Map;
 import java.util.Optional;
@@ -83,6 +84,25 @@ public class GitHubApiClient {
         } catch (WebClientResponseException e) {
             throw toBusinessException(e);
         }
+    }
+
+    public GitHubContentApiResponse getContent(String githubAccessToken, String owner, String repo, String path, String ref) {
+        return githubWebClient.get()
+                .uri(uriBuilder -> {
+                    var builder = uriBuilder.path("/repos/{owner}/{repo}/contents/{path}");
+                    if (ref != null && !ref.isBlank()) {
+                        builder.queryParam("ref", ref);
+                    }
+                    return builder.build(owner, repo, path);
+                })
+                .headers(headers -> {
+                    headers.setBearerAuth(githubAccessToken);
+                    headers.set(HttpHeaders.ACCEPT, "application/vnd.github.object+json");
+                })
+                .retrieve()
+                .bodyToMono(GitHubContentApiResponse.class)
+                .onErrorMap(WebClientResponseException.class, this::toBusinessException)
+                .block();
     }
 
     private BusinessException toBusinessException(WebClientResponseException e) {

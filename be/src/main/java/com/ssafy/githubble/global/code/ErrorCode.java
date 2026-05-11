@@ -10,12 +10,14 @@ public enum ErrorCode {
     // 400
     FAIL(HttpStatus.BAD_REQUEST, "요청이 실패했습니다."),
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "잘못된 요청입니다."),
+    GITHUB_CONTENT_IS_DIRECTORY(HttpStatus.BAD_REQUEST, "파일이 아니라 디렉터리입니다."),
 
     // 401
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다."),
 
     // 403
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    GITHUB_PRIVATE_REPOSITORY_NOT_SUPPORTED(HttpStatus.FORBIDDEN, "현재는 public repository만 지원합니다."),
 
     // 404
     NOT_FOUND(HttpStatus.NOT_FOUND, "대상을 찾을 수 없습니다."),
