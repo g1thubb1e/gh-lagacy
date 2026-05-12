@@ -12,7 +12,7 @@ import java.util.UUID;
 @Table(name = "github_contribution_calendar")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class  GithubContributionCalendar {
+public class GithubContributionCalendar {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
