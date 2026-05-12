@@ -53,12 +53,16 @@ public class ProfileController {
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
+    @Operation(
+            summary = "나의 GitHub 잔디 조회",
+            description = "최근 3개월 기준으로 나의 GitHub 기여 캘린더(날짜별 기여 수, 기여 단계)를 조회합니다."
+    )
     @GetMapping("/me/contribution-calendar")
     public ResponseEntity<ApiResult<ContributionCalendarResponse>> getMyContributionCalendar(
             HttpServletRequest request
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ContributionCalendarResponse response = profileContributionService.getMyContributionCalendar(appuserId);
-        return ApiResult.success(response);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }
