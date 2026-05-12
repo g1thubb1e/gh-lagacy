@@ -48,8 +48,8 @@ public class GitHubRepositoryController {
     }
 
     @Operation(
-            summary = "Get repository diagram",
-            description = "Returns diagram data stored in S3 at owner/repo.json."
+            summary = "레포지토리 다이어그램을 조회합니다.",
+            description = "다이어그램과 메타데이터를 반환합니다."
     )
     @GetMapping("/{owner}/{repo}/diagram")
     public ResponseEntity<ApiResult<GitDiagramResponse>> getDiagram(

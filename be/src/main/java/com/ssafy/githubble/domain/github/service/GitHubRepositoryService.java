@@ -38,11 +38,11 @@ public class GitHubRepositoryService {
             String content = objectBytes.asString(StandardCharsets.UTF_8);
             return objectMapper.readValue(content, GitDiagramResponse.class);
         } catch (NoSuchKeyException e) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "Diagram file not found.");
+            throw new BusinessException(ErrorCode.NOT_FOUND, "다이어그램 파일이 없습니다.");
         } catch (JsonProcessingException e) {
-            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "Failed to parse diagram JSON.");
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "다어이그램 파일 형식이 올바르지 않습니다.");
         } catch (SdkException e) {
-            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "Failed to read diagram file from S3.");
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "S3에 문제가 발생하였습니다.");
         }
     }
 }
