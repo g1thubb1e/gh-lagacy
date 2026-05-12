@@ -83,6 +83,7 @@ spec:
                     sh """
                     kubectl apply -f diagram/infra/gd-deployment.yaml -n ${K8S_NAMESPACE}
                     kubectl apply -f diagram/infra/gd-service.yaml -n ${K8S_NAMESPACE}
+                    kubectl apply -f diagram/infra/gd-deployment.yaml -n ${K8S_NAMESPACE}
 
                     kubectl rollout status deployment/${K8S_DEPLOYMENT} -n ${K8S_NAMESPACE}
                     """
