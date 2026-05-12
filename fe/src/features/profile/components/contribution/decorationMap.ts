@@ -1,13 +1,130 @@
+import { CELL_SIZE } from '../../../../constants/constants';
+
 const BASE = '/models/profile/streak/';
 
-export interface DecorationChoice {
-  path: string;
+// ============================================================
+// 모든 확률 설정 — 이 객체 한 곳에서 튜닝
+// ============================================================
+export const DECORATION_PROBABILITIES = {
+  level0: {
+    emptyRate: 0.8, // 회색 셀의 빈 칸 비율
+  },
+  level2: {
+    subRate: 0.5, // 서브 메쉬 추가 확률
+  },
+  level3: {
+    forestClusterRate: 0.3, // 숲 클러스터 패턴 확률
+    forestClusterCount: 3, // 클러스터당 작은 나무 개수
+    subRate: 1.0, // 일반 패턴일 때 서브 메쉬 비율 (항상 1개)
+  },
+  level4: {
+    subRate: 0.5, // 서브 메쉬 추가 확률 (tile-tree-quad 제외)
+    twoSubRate: 0.5, // 서브가 있을 때 2개 확률
+  },
+  globalBearRate: 0.01, // 레벨 무관 곰 등장 확률 (전체 셀의 1%)
+} as const;
+
+// ============================================================
+// 메쉬별 기본 스케일 + Y 오프셋
+// ============================================================
+export interface MeshMeta {
   scale: number;
   yOffset: number;
-  localOffset: { x: number; z: number };
 }
 
-// Winter swap: basename → winter basename
+export const MESH_META: Record<string, MeshMeta> = {
+  // 식물
+  'grass.glb': { scale: 0.1, yOffset: 0 },
+  'plant.glb': { scale: 0.1, yOffset: 0 },
+  'plantA_forest.glb': { scale: 0.15, yOffset: 0 },
+  'plantB_forest.glb': { scale: 0.15, yOffset: 0 },
+  'flowers.glb': { scale: 0.1, yOffset: 0 },
+  'flowers-tall.glb': { scale: 0.1, yOffset: 0 },
+  // 돌
+  'rocks.glb': { scale: 0.1, yOffset: 0 },
+  'stones.glb': { scale: 0.1, yOffset: 0 },
+  'rocksA_forest.glb': { scale: 0.15, yOffset: 0 },
+  'rocksB_forest.glb': { scale: 0.15, yOffset: 0 },
+  // 흙/크리스탈
+  'detail-dirt-large.glb': { scale: 0.1, yOffset: 0 },
+  'detail-crystal-large.glb': { scale: 0.08, yOffset: 0 },
+  // 덤불 (rocks-large인데 실제론 덤불)
+  'detail-rocks-large.glb': { scale: 0.07, yOffset: 0 }, // 작게
+  // 나무
+  'tree.glb': { scale: 0.1, yOffset: 0 },
+  'tree-pine.glb': { scale: 0.1, yOffset: 0 },
+  'tree-pine-small.glb': { scale: 0.06, yOffset: 0 },
+  'detail-tree.glb': { scale: 0.1, yOffset: 0 },
+  'tree_forest.glb': { scale: 0.1, yOffset: 0 },
+  'detail_forest.glb': { scale: 0.1, yOffset: 0 },
+  // 특수
+  'tile-tree-quad.glb': { scale: 0.1, yOffset: 0 },
+  'character_bear.gltf': { scale: 0.08, yOffset: 0 },
+};
+
+// ============================================================
+// Leva 메쉬별 스케일 타입 + 파일→키 매핑
+// ============================================================
+export type MeshScales = {
+  grass: number;
+  plant: number;
+  plantA: number;
+  plantB: number;
+  flowers: number;
+  flowersTall: number;
+  rocks: number;
+  stones: number;
+  rocksA: number;
+  rocksB: number;
+  detailDirtLarge: number;
+  detailCrystalLarge: number;
+  detailRocksLarge: number;
+  tree: number;
+  treePine: number;
+  treePineSmall: number;
+  detailTree: number;
+  treeForest: number;
+  detailForest: number;
+  tileTreeQuad: number;
+  bear: number;
+};
+
+const FILE_TO_SCALE_KEY: Record<string, keyof MeshScales> = {
+  'grass.glb': 'grass',
+  'plant.glb': 'plant',
+  'plantA_forest.glb': 'plantA',
+  'plantB_forest.glb': 'plantB',
+  'flowers.glb': 'flowers',
+  'flowers-tall.glb': 'flowersTall',
+  'rocks.glb': 'rocks',
+  'stones.glb': 'stones',
+  'rocksA_forest.glb': 'rocksA',
+  'rocksB_forest.glb': 'rocksB',
+  'detail-dirt-large.glb': 'detailDirtLarge',
+  'detail-crystal-large.glb': 'detailCrystalLarge',
+  'detail-rocks-large.glb': 'detailRocksLarge',
+  'tree.glb': 'tree',
+  'tree-pine.glb': 'treePine',
+  'tree-pine-small.glb': 'treePineSmall',
+  'detail-tree.glb': 'detailTree',
+  'tree_forest.glb': 'treeForest',
+  'detail_forest.glb': 'detailForest',
+  'tile-tree-quad.glb': 'tileTreeQuad',
+  'character_bear.gltf': 'bear',
+};
+
+// Leva 값 우선, 없으면 MESH_META 기본값 (originalFile = 겨울 swap 전 파일명)
+function resolveScale(originalFile: string, meshScales?: MeshScales): number {
+  if (meshScales) {
+    const key = FILE_TO_SCALE_KEY[originalFile];
+    if (key !== undefined) return meshScales[key];
+  }
+  return MESH_META[originalFile]?.scale ?? 0.1;
+}
+
+// ============================================================
+// Winter swap
+// ============================================================
 const WINTER_SWAPS: Record<string, string> = {
   'tree.glb': 'tree-snow.glb',
   'tree-pine.glb': 'tree-pine-snow.glb',
@@ -22,59 +139,61 @@ const WINTER_SWAPS: Record<string, string> = {
   'detail-dirt-large.glb': 'snow-detail-dirt-large.glb',
 };
 
+function applyWinter(file: string, isWinter: boolean): string {
+  return isWinter && WINTER_SWAPS[file] ? WINTER_SWAPS[file] : file;
+}
+
+// ============================================================
+// LEVEL_MAPS — file + weight만 (scale/yOffset는 MESH_META에서)
+// ============================================================
 interface WeightedEntry {
   file: string;
-  yOffset: number;
   weight: number;
 }
 
-// 스케일은 LevelScaleOverrides에서 결정 (Leva 컨트롤 가능)
 const LEVEL_MAPS: Record<number, WeightedEntry[]> = {
-  // 80% 빈 칸은 getDecorationsForCell에서 처리. 나머지 20%에서 combo를 제외한 17%를 정규화
   0: [
-    { file: 'rocks.glb',                yOffset: 0, weight: 10 / 17 },
-    { file: 'stones.glb',               yOffset: 0, weight: 5 / 17 },
-    { file: 'detail-crystal-large.glb', yOffset: 0, weight: 2 / 17 },
+    { file: 'rocks.glb',             weight: 0.55 },
+    { file: 'stones.glb',            weight: 0.28 },
+    { file: 'detail-dirt-large.glb', weight: 0.17 },
   ],
   1: [
-    { file: 'grass.glb',         yOffset: 0, weight: 0.30 },
-    { file: 'plantB_forest.glb', yOffset: 0, weight: 0.30 },
-    { file: 'rocksB_forest.glb', yOffset: 0, weight: 0.20 },
-    { file: 'detail-dirt.glb',   yOffset: 0, weight: 0.20 },
+    { file: 'grass.glb',         weight: 0.27 },
+    { file: 'plantB_forest.glb', weight: 0.20 },
+    { file: 'flowers.glb',       weight: 0.18 },
+    { file: 'flowers-tall.glb',  weight: 0.15 },
+    { file: 'rocksB_forest.glb', weight: 0.20 },
   ],
   2: [
-    { file: 'plant.glb',         yOffset: 0, weight: 0.30 },
-    { file: 'plantA_forest.glb', yOffset: 0, weight: 0.25 },
-    { file: 'rocksA_forest.glb', yOffset: 0, weight: 0.20 },
-    { file: 'detail-rocks.glb',  yOffset: 0, weight: 0.15 },
-    { file: 'flowers.glb',       yOffset: 0, weight: 0.10 },
+    { file: 'plant.glb',                weight: 0.20 },
+    { file: 'plantA_forest.glb',        weight: 0.18 },
+    { file: 'detail-rocks-large.glb',   weight: 0.15 },
+    { file: 'flowers.glb',              weight: 0.12 },
+    { file: 'flowers-tall.glb',         weight: 0.10 },
+    { file: 'tree_forest.glb',          weight: 0.13 },
+    { file: 'detail-tree.glb',          weight: 0.10 },
+    { file: 'detail-crystal-large.glb', weight: 0.07 },
   ],
   3: [
-    { file: 'tree-pine-small.glb',    yOffset: 0, weight: 0.30 },
-    { file: 'tree_forest.glb',        yOffset: 0, weight: 0.25 },
-    { file: 'flowers-tall.glb',       yOffset: 0, weight: 0.20 },
-    { file: 'detail-tree.glb',        yOffset: 0, weight: 0.15 },
-    { file: 'detail-rocks-large.glb', yOffset: 0, weight: 0.10 },
+    { file: 'tree-pine.glb', weight: 0.25 },
+    { file: 'tree.glb', weight: 0.22 },
+    { file: 'detail-tree.glb', weight: 0.18 },
+    { file: 'tree_forest.glb', weight: 0.13 },
+    { file: 'detail_forest.glb', weight: 0.1 },
+    { file: 'detail-rocks-large.glb', weight: 0.12 }, // 신규 (덤불, 큰 나무 사이에 자연스럽게)
   ],
   4: [
-    { file: 'tree-pine.glb',         yOffset: 0, weight: 0.35 },
-    { file: 'tree.glb',              yOffset: 0, weight: 0.25 },
-    { file: 'detail-tree-large.glb', yOffset: 0, weight: 0.25 },
-    { file: 'tile-tree-quad.glb',    yOffset: 0, weight: 0.10 },
-    { file: 'character_bear.gltf',   yOffset: 0, weight: 0.05 },
+    { file: 'tree-pine.glb', weight: 0.3 },
+    { file: 'tree.glb', weight: 0.25 },
+    { file: 'detail-tree.glb', weight: 0.2 },
+    { file: 'detail_forest.glb', weight: 0.15 },
+    { file: 'tile-tree-quad.glb', weight: 0.1 },
   ],
 };
 
-// 기본 스케일 (Leva 미사용 시 폴백)
-export const DEFAULT_LEVEL_SCALES = {
-  level1: 0.08,
-  level2: 0.09,
-  level3: 0.1,
-  level4: 0.12,
-} as const;
-
-export type LevelScales = typeof DEFAULT_LEVEL_SCALES;
-
+// ============================================================
+// 공용 유틸
+// ============================================================
 function seededRandom(x: number, z: number, level: number): number {
   let h = 2166136261 >>> 0;
   h = Math.imul(h ^ (x & 0xff), 16777619) >>> 0;
@@ -92,122 +211,216 @@ function pick(entries: WeightedEntry[], rng: number): WeightedEntry {
   return entries[entries.length - 1];
 }
 
-function applyWinter(file: string, isWinter: boolean): string {
-  return isWinter && WINTER_SWAPS[file] ? WINTER_SWAPS[file] : file;
-}
+// 큰 메쉬: 셀 중앙 고정
+const CENTER_PLACED = new Set([
+  'tree-pine.glb',
+  'tree.glb',
+  'detail-tree.glb',
+  'tree_forest.glb',
+  'detail-tree-large.glb',
+  'tile-tree-quad.glb',
+  'detail_forest.glb',
+]);
 
-function makeSubLocalOffset(x: number, z: number, idx: number): { x: number; z: number } {
-  const r1 = seededRandom(x + 300 + idx * 13, z, 0);
-  const r2 = seededRandom(x, z + 400 + idx * 17, 0);
-  const range = 0.05;
-  return { x: (r1 - 0.5) * 2 * range, z: (r2 - 0.5) * 2 * range };
-}
-
-const SUB_CANDIDATES: WeightedEntry[] = [
-  { file: 'grass.glb',         yOffset: 0, weight: 0.40 },
-  { file: 'plantB_forest.glb', yOffset: 0, weight: 0.35 },
-  { file: 'rocksB_forest.glb', yOffset: 0, weight: 0.25 },
+// 셀 4분할 quadrant (CELL_SIZE 0.18 × 0.2 = ±0.036)
+const QUADRANT_OFFSET = CELL_SIZE * 0.2;
+const QUADRANTS: { x: number; z: number }[] = [
+  { x: -QUADRANT_OFFSET, z: -QUADRANT_OFFSET }, // NW
+  { x: +QUADRANT_OFFSET, z: -QUADRANT_OFFSET }, // NE
+  { x: -QUADRANT_OFFSET, z: +QUADRANT_OFFSET }, // SW
+  { x: +QUADRANT_OFFSET, z: +QUADRANT_OFFSET }, // SE
 ];
 
-function makeSubMesh(
-  x: number, z: number, seedOffset: number, level: number,
-  isWinter: boolean, scales: LevelScales,
+function pickQuadrants(x: number, z: number, level: number, count: number): { x: number; z: number }[] {
+  if (count >= 4) return [...QUADRANTS];
+  return [...QUADRANTS]
+    .map((q, i) => ({ q, key: seededRandom(x + i * 7, z + i * 11, level) }))
+    .sort((a, b) => a.key - b.key)
+    .slice(0, count)
+    .map(({ q }) => q);
+}
+
+// ============================================================
+// 서브 메쉬
+// ============================================================
+const SUB_MESH_POOL: string[] = ['grass.glb', 'plantB_forest.glb', 'flowers.glb'];
+
+export interface DecorationChoice {
+  path: string;
+  scale: number;
+  yOffset: number;
+  localOffset: { x: number; z: number };
+}
+
+function makeSubChoice(
+  x: number,
+  z: number,
+  idx: number,
+  level: number,
+  isWinter: boolean,
+  quadrant: { x: number; z: number },
+  meshScales?: MeshScales,
 ): DecorationChoice {
-  const rng = seededRandom(x + 500 + seedOffset * 7, z + 500 + seedOffset * 11, level);
-  const chosen = pick(SUB_CANDIDATES, rng);
-  const file = applyWinter(chosen.file, isWinter);
-  const scaleKey = `level${level}` as keyof LevelScales;
-  const baseScale = scales[scaleKey] ?? DEFAULT_LEVEL_SCALES[scaleKey];
+  const roll = seededRandom(x + 300 + idx * 13, z + 300 + idx * 17, level);
+  const originalFile = SUB_MESH_POOL[Math.floor(roll * SUB_MESH_POOL.length)];
   return {
-    path: `${BASE}${file}`,
-    scale: baseScale * 0.65,
-    yOffset: chosen.yOffset,
-    localOffset: makeSubLocalOffset(x, z, seedOffset),
+    path: `${BASE}${applyWinter(originalFile, isWinter)}`,
+    scale: resolveScale(originalFile, meshScales),
+    yOffset: MESH_META[originalFile]?.yOffset ?? 0,
+    localOffset: quadrant,
   };
 }
 
 function getSubDecorations(
-  x: number, z: number, level: number,
-  isWinter: boolean, scales: LevelScales,
-): DecorationChoice[] {
-  const subRoll = seededRandom(x + 200, z + 200, level);
-
-  switch (level) {
-    case 2:
-      return subRoll < 0.50 ? [makeSubMesh(x, z, 0, level, isWinter, scales)] : [];
-    case 3:
-      return [makeSubMesh(x, z, 0, level, isWinter, scales)];
-    case 4: {
-      const count = subRoll < 0.40 ? 2 : 1;
-      return Array.from({ length: count }, (_, i) =>
-        makeSubMesh(x + i * 7, z + i * 11, i, level, isWinter, scales),
-      );
-    }
-    default:
-      return [];
-  }
-}
-
-export function getDecorationsForCell(
   x: number,
   z: number,
   level: number,
-  isWinter = false,
-  scales: LevelScales = DEFAULT_LEVEL_SCALES,
+  mainFile: string,
+  isWinter: boolean,
+  meshScales?: MeshScales,
 ): DecorationChoice[] {
-  if (level === 0) {
-    const emptyRoll = seededRandom(x, z, 0);
-    if (emptyRoll < 0.80) return [];
+  if (mainFile === 'tile-tree-quad.glb') return [];
 
-    // 크리스탈 + 돌 조합 (전체 3% = 비어있지 않은 20% 중 15%)
-    const comboRoll = seededRandom(x + 1, z + 1, 0);
-    if (comboRoll < 0.15) {
-      const crystalFile = applyWinter('detail-crystal.glb', isWinter);
-      const scale = scales.level1;
-      return [
-        { path: `${BASE}${crystalFile}`, scale,        yOffset: 0, localOffset: { x: 0,    z: 0    } },
-        { path: `${BASE}rocks.glb`,      scale: scale * 0.7, yOffset: 0, localOffset: { x: 0.04, z: 0.03 } },
-      ];
+  const { level2, level4 } = DECORATION_PROBABILITIES;
+  let count = 0;
+  if (level === 2) {
+    count = seededRandom(x + 200, z + 200, level) < level2.subRate ? 1 : 0;
+  } else if (level === 3) {
+    count = 1;
+  } else if (level === 4) {
+    if (seededRandom(x + 200, z + 200, level) < level4.subRate) {
+      count = seededRandom(x + 210, z + 210, level) < level4.twoSubRate ? 2 : 1;
     }
-
-    const rng = seededRandom(x + 50, z + 50, 0);
-    const chosen = pick(LEVEL_MAPS[0], rng);
-    const file = applyWinter(chosen.file, isWinter);
-    return [{ path: `${BASE}${file}`, scale: scales.level1, yOffset: chosen.yOffset, localOffset: { x: 0, z: 0 } }];
   }
 
+  if (count === 0) return [];
+  const quadrants = pickQuadrants(x, z, level, count);
+  return quadrants.map((q, i) => makeSubChoice(x, z, i, level, isWinter, q, meshScales));
+}
+
+// ============================================================
+// Level 3 — 숲 클러스터 분기
+// ============================================================
+function getLevel3Decorations(x: number, z: number, isWinter: boolean, meshScales?: MeshScales): DecorationChoice[] {
+  const { forestClusterRate, forestClusterCount } = DECORATION_PROBABILITIES.level3;
+  const patternRoll = seededRandom(x + 500, z + 500, 0);
+
+  if (patternRoll < forestClusterRate) {
+    const clusterFile = 'tree-pine-small.glb';
+    const positions = pickQuadrants(x, z, 3, forestClusterCount);
+    const baseScale = resolveScale(clusterFile, meshScales);
+    const meta = MESH_META[clusterFile];
+    return positions.map((pos, i) => ({
+      path: `${BASE}${applyWinter(clusterFile, isWinter)}`,
+      scale: baseScale * (0.9 + seededRandom(x + i, z + i, 3) * 0.2),
+      yOffset: meta?.yOffset ?? 0,
+      localOffset: pos,
+    }));
+  }
+
+  // 일반 패턴: 메인 큰 나무 + 서브 1개
+  return getNormalDecorations(x, z, 3, isWinter, meshScales);
+}
+
+// ============================================================
+// 일반 레벨 데코 (1, 2, 3 일반, 4)
+// ============================================================
+function getNormalDecorations(
+  x: number,
+  z: number,
+  level: number,
+  isWinter: boolean,
+  meshScales?: MeshScales,
+): DecorationChoice[] {
   const entries = LEVEL_MAPS[level];
   if (!entries) return [];
 
   const rng = seededRandom(x, z, level);
   const chosen = pick(entries, rng);
-  const file = applyWinter(chosen.file, isWinter);
+  const originalFile = chosen.file;
+  const displayFile = applyWinter(originalFile, isWinter);
 
-  const scaleKey = `level${level}` as keyof LevelScales;
-  const scale = scales[scaleKey] ?? DEFAULT_LEVEL_SCALES[scaleKey];
+  const mainOffset = CENTER_PLACED.has(originalFile)
+    ? { x: 0, z: 0 }
+    : {
+        x: (seededRandom(x + 400, z, level) - 0.5) * 0.04,
+        z: (seededRandom(x, z + 400, level) - 0.5) * 0.04,
+      };
 
   const main: DecorationChoice = {
-    path: `${BASE}${file}`,
-    scale,
-    yOffset: chosen.yOffset,
-    localOffset: { x: 0, z: 0 },
+    path: `${BASE}${displayFile}`,
+    scale: resolveScale(originalFile, meshScales),
+    yOffset: MESH_META[originalFile]?.yOffset ?? 0,
+    localOffset: mainOffset,
   };
 
-  return [main, ...getSubDecorations(x, z, level, isWinter, scales)];
+  return [main, ...getSubDecorations(x, z, level, originalFile, isWinter, meshScales)];
+}
+
+// ============================================================
+// 공개 API
+// ============================================================
+export function getDecorationsForCell(
+  x: number,
+  z: number,
+  level: number,
+  isWinter = false,
+  meshScales?: MeshScales,
+): DecorationChoice[] {
+  // 글로벌 곰 분기 — 레벨 무관, 독립 시드로 1% 확률
+  const bearRoll = seededRandom(x + 999, z + 999, 7);
+  if (bearRoll < DECORATION_PROBABILITIES.globalBearRate) {
+    const file = 'character_bear.gltf';
+    return [{
+      path: `${BASE}${file}`,
+      scale: resolveScale(file, meshScales),
+      yOffset: MESH_META[file]?.yOffset ?? 0,
+      localOffset: { x: 0, z: 0 },
+    }];
+  }
+
+  if (level === 0) {
+    const emptyRoll = seededRandom(x, z, 0);
+    if (emptyRoll < DECORATION_PROBABILITIES.level0.emptyRate) return [];
+
+    const entries = LEVEL_MAPS[0];
+    const totalWeight = entries.reduce((s, e) => s + e.weight, 0);
+    const rng = seededRandom(x + 100, z + 100, 0) * totalWeight;
+    const chosen = pick(entries, rng);
+    return [
+      {
+        path: `${BASE}${applyWinter(chosen.file, isWinter)}`,
+        scale: resolveScale(chosen.file, meshScales),
+        yOffset: MESH_META[chosen.file]?.yOffset ?? 0,
+        localOffset: { x: 0, z: 0 },
+      },
+    ];
+  }
+
+  if (level === 3) return getLevel3Decorations(x, z, isWinter, meshScales);
+
+  return getNormalDecorations(x, z, level, isWinter, meshScales);
 }
 
 export function getRotationForCell(x: number, z: number, level: number): number {
   return seededRandom(x + 137, z + 149, level) * Math.PI * 2;
 }
 
-// detail-crystal.glb는 combo 케이스에만 사용되어 LEVEL_MAPS에 없으므로 별도 추가
+// multi-mesh 경로는 CellDecoration에서 primitive clone으로 처리 → InstancedMesh 제외
+const NON_INSTANCED_FILES = new Set([
+  'character_bear.gltf',
+  'tile-tree-quad.glb',
+  'detail_forest.glb',
+  'tree_forest.glb',
+]);
+
 export const DECORATION_PRELOAD_PATHS: string[] = [
   ...new Set([
     ...Object.values(LEVEL_MAPS)
       .flat()
       .map((e) => e.file)
-      .filter((f) => f !== 'character_bear.gltf')
+      .filter((f) => !NON_INSTANCED_FILES.has(f))
       .map((f) => `${BASE}${f}`),
-    `${BASE}detail-crystal.glb`,
+    `${BASE}tree-pine-small.glb`, // 숲 클러스터 전용
   ]),
 ];

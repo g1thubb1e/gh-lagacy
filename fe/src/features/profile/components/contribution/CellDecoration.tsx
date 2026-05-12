@@ -1,19 +1,23 @@
 import { useRef, useMemo, useEffect, Suspense } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
+import { folder } from 'leva';
 import { CELL_SIZE } from '../../../../constants/constants';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import {
   getDecorationsForCell,
   getRotationForCell,
   DECORATION_PRELOAD_PATHS,
-  DEFAULT_LEVEL_SCALES,
+  MESH_META,
+  type MeshScales,
 } from './decorationMap';
 
-// multi-mesh GLB: InstancedMesh 대신 primitive clone 방식으로 렌더링
+// multi-mesh GLB: InstancedMesh 대신 scene 전체를 primitive clone 방식으로 렌더링
 const MULTI_MESH_PATHS = new Set<string>([
   '/models/profile/streak/character_bear.gltf',
   '/models/profile/streak/tile-tree-quad.glb',
+  '/models/profile/streak/detail_forest.glb',
+  '/models/profile/streak/tree_forest.glb',
 ]);
 
 DECORATION_PRELOAD_PATHS.forEach((path) => useGLTF.preload(path));
@@ -107,6 +111,8 @@ interface CellDecorationProps {
   isWinter?: boolean;
 }
 
+const s = (file: string) => ({ value: MESH_META[file]?.scale ?? 0.1, min: 0.01, max: 0.3, step: 0.005 });
+
 export default function CellDecoration({
   dataMatrix,
   startX,
@@ -114,20 +120,67 @@ export default function CellDecoration({
   cellTopY,
   isWinter = false,
 }: CellDecorationProps) {
-  // Leva 컨트롤 — 레벨별 스케일 튜닝
-  const dev = useDevControls('CellDecoration', {
-    level1: { value: DEFAULT_LEVEL_SCALES.level1, min: 0.01, max: 0.3, step: 0.005 },
-    level2: { value: DEFAULT_LEVEL_SCALES.level2, min: 0.01, max: 0.3, step: 0.005 },
-    level3: { value: DEFAULT_LEVEL_SCALES.level3, min: 0.01, max: 0.3, step: 0.005 },
-    level4: { value: DEFAULT_LEVEL_SCALES.level4, min: 0.01, max: 0.3, step: 0.005 },
-  });
+  const meshScales = useDevControls('CellDecoration', {
+    '식물 (Plants)': folder(
+      {
+        grass: s('grass.glb'),
+        plant: s('plant.glb'),
+        plantA: s('plantA_forest.glb'),
+        plantB: s('plantB_forest.glb'),
+        flowers: s('flowers.glb'),
+        flowersTall: s('flowers-tall.glb'),
+      },
+      { collapsed: true },
+    ),
+    '덤불 (Bushes)': folder(
+      {
+        detailRocksLarge: s('detail-rocks-large.glb'), // 덤불로 재분류
+      },
+      { collapsed: true },
+    ),
+    '돌 (Rocks)': folder(
+      {
+        rocks: s('rocks.glb'),
+        stones: s('stones.glb'),
+        rocksA: s('rocksA_forest.glb'),
+        rocksB: s('rocksB_forest.glb'),
+      },
+      { collapsed: true },
+    ),
+    '흙/크리스탈 (Terrain)': folder(
+      {
+        detailDirtLarge: s('detail-dirt-large.glb'),
+        detailCrystalLarge: s('detail-crystal-large.glb'),
+        // detailDirt 제거
+      },
+      { collapsed: true },
+    ),
+    '나무 (Trees)': folder(
+      {
+        tree: s('tree.glb'),
+        treePine: s('tree-pine.glb'),
+        treePineSmall: s('tree-pine-small.glb'),
+        detailTree: s('detail-tree.glb'),
+        treeForest: s('tree_forest.glb'),
+        detailForest: s('detail_forest.glb'),
+      },
+      { collapsed: true },
+    ),
+    '특수 (Special)': folder(
+      {
+        tileTreeQuad: s('tile-tree-quad.glb'),
+        bear: s('character_bear.gltf'),
+      },
+      { collapsed: true },
+    ),
+  }) as unknown as MeshScales;
 
   const groupedByPath = useMemo(() => {
     const groups = new Map<string, InstanceData[]>();
 
     dataMatrix.forEach((row, zIndex) => {
       row.forEach((level, xIndex) => {
-        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, dev);
+        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales);
         const rotation = getRotationForCell(xIndex, zIndex, level);
 
         choices.forEach((choice) => {
@@ -143,10 +196,18 @@ export default function CellDecoration({
     });
 
     return groups;
-  }, [dataMatrix, startX, startZ, cellTopY, isWinter, dev]);
+  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales]);
 
-  const multiMeshEntries = [...groupedByPath.entries()].filter(([path]) => MULTI_MESH_PATHS.has(path));
-  const regularEntries = [...groupedByPath.entries()].filter(([path]) => !MULTI_MESH_PATHS.has(path));
+  const multiMeshEntries: Array<[string, InstanceData[]]> = [];
+  const regularEntries: Array<[string, InstanceData[]]> = [];
+
+  for (const [path, instances] of groupedByPath.entries()) {
+    if (MULTI_MESH_PATHS.has(path)) {
+      multiMeshEntries.push([path, instances]);
+    } else {
+      regularEntries.push([path, instances]);
+    }
+  }
 
   return (
     <group>
