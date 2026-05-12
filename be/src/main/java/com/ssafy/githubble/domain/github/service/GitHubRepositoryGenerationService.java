@@ -2,14 +2,14 @@ package com.ssafy.githubble.domain.github.service;
 
 import com.ssafy.githubble.domain.github.client.GitDiagramClient;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
-import com.ssafy.githubble.domain.github.domain.GitHubRepositoryDiagram;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositorySummary;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.domain.enums.GenerationJobEvent;
 import com.ssafy.githubble.domain.github.domain.enums.GenerationJobStep;
 import com.ssafy.githubble.domain.github.dto.external.GitDiagramStreamEvent;
 import com.ssafy.githubble.domain.github.dto.external.GitHubBranchApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
-import com.ssafy.githubble.domain.github.repository.GitHubRepositoryDiagramRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositorySummaryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
@@ -38,7 +38,7 @@ public class GitHubRepositoryGenerationService {
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final JobManager jobManager;
 
-    private final GitHubRepositoryDiagramRepository gitHubRepositoryDiagramRepository;
+    private final GitHubRepositorySummaryRepository gitHubRepositoryDiagramRepository;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
 
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
@@ -122,7 +122,7 @@ public class GitHubRepositoryGenerationService {
         
         // 설명 데이터 저장
         String explanation = extractExplanation(events);
-        gitHubRepositoryDiagramRepository.save(new GitHubRepositoryDiagram(gitHubRepositoryEntity, explanation));
+        saveExplanation(gitHubRepositoryEntity, explanation);
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION, "설명 생성 작업 완료");
         if(jobManager.completeCheck(jobId)){
@@ -133,6 +133,18 @@ public class GitHubRepositoryGenerationService {
         List<String> techStacks = extractTechStacks(events);
         // TODO: techStacks 저장
         // jobManager.send(jobId, GenerationJobEvent.STEP_COMPLETED), "테크 스택 생성 작업 완료");
+    }
+
+    private void saveExplanation(GitHubRepositoryEntity repository, String explanation) {
+        GitHubRepositorySummary summary = gitHubRepositoryDiagramRepository
+                .findFirstByRepositoryRepoIdOrderByCreatedAtDesc(repository.getRepoId())
+                .map(existingSummary -> {
+                    existingSummary.updateExplanation(explanation);
+                    return existingSummary;
+                })
+                .orElseGet(() -> new GitHubRepositorySummary(repository, explanation));
+
+        gitHubRepositoryDiagramRepository.save(summary);
     }
 
     private String extractExplanation(List<GitDiagramStreamEvent> events) {

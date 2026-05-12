@@ -13,16 +13,14 @@ import jakarta.persistence.Table;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 
 @Entity
-@Table(name = "github_repository_diagam")
+@Table(name = "github_repository_summary")
 @Getter
 @NoArgsConstructor
-public class GitHubRepositoryDiagram {
+public class GitHubRepositorySummary {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,8 +38,12 @@ public class GitHubRepositoryDiagram {
     private LocalDateTime createdAt;
 
     @Builder
-    public GitHubRepositoryDiagram(GitHubRepositoryEntity repository, String explanation) {
+    public GitHubRepositorySummary(GitHubRepositoryEntity repository, String explanation) {
         this.repository = repository;
+        this.explanation = explanation;
+    }
+
+    public void updateExplanation(String explanation) {
         this.explanation = explanation;
     }
 

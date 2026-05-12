@@ -4,6 +4,7 @@ import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseReques
 import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
+import com.ssafy.githubble.domain.github.dto.response.GitHubRepoSummaryResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
@@ -37,6 +38,10 @@ public class GitHubRepositoryController {
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final GitHubRepositoryGenerationService gitHubRepositoryGenerationService;
 
+    @Operation(
+            summary = "레포지토리 생성 작업 SSE 구독",
+            description = "owner/repo 기준으로 진행 중인 레포지토리 생성 작업의 단계별 이벤트를 SSE로 구독합니다."
+    )
     @GetMapping("/{owner}/{repo}/sse")
     public SseEmitter subscribe(
             @PathVariable String owner,
@@ -71,6 +76,19 @@ public class GitHubRepositoryController {
             @PathVariable String repo
     ) {
         GitDiagramResponse response = gitHubRepositoryService.getDiagram(owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "레포지토리 AI 요약 정보를 조회합니다.",
+            description = "레포 요약을 반환합니다."
+    )
+    @GetMapping("/{owner}/{repo}/summary")
+    public ResponseEntity<ApiResult<GitHubRepoSummaryResponse>> getSummary(
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        GitHubRepoSummaryResponse response = gitHubRepositoryService.getSummary(owner, repo);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
