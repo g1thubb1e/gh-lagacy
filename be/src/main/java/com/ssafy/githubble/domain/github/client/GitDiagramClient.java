@@ -57,14 +57,29 @@ public class GitDiagramClient {
                     .retrieve()
                     .bodyToFlux(new ParameterizedTypeReference<ServerSentEvent<String>>() {
                     })
-                    .map(ServerSentEvent::data)
-                    .filter(data -> data != null && !data.isBlank())
+                    .doOnSubscribe(subscription -> log.info(
+                            "GitDiagram SSE stream subscribed: baseUrl={}, path={}, repo={}, commitSha={}",
+                            aiServerProperties.getBaseUrl(),
+                            aiServerProperties.getSetupPath(),
+                            repo,
+                            commitSha
+                    ))
+                    .flatMap(serverSentEvent -> {
+                        String data = serverSentEvent.data();
+                        if (data == null || data.isBlank()) {
+                            return reactor.core.publisher.Mono.<String>empty();
+                        }
+                        log.info("GitDiagram SSE raw data received: {}", data);
+                        return reactor.core.publisher.Mono.just(data);
+                    })
                     .filter(this::isJsonPayload)
                     .map(this::parseStreamEvent)
-                    .filter(event -> STREAM_STATUSES.contains(event.status()))
+                    .filter(this::isSupportedStatus)
                     .doOnNext(this::logStreamEvent)
                     .doOnNext(eventConsumer)
                     .takeUntil(event -> "complete".equals(event.status()))
+                    .doOnComplete(() -> log.info("GitDiagram SSE stream completed: repo={}, commitSha={}", repo, commitSha))
+                    .doOnError(error -> log.warn("GitDiagram SSE stream failed: repo={}, commitSha={}", repo, commitSha, error))
                     .collectList()
                     .block();
             return events == null ? List.of() : events;
@@ -76,7 +91,22 @@ public class GitDiagramClient {
     }
 
     private boolean isJsonPayload(String data) {
-        return data.trim().startsWith("{");
+        boolean jsonPayload = data.trim().startsWith("{");
+        if (!jsonPayload) {
+            log.info("GitDiagram SSE data ignored: non-json payload={}", data);
+        }
+        return jsonPayload;
+    }
+
+    private boolean isSupportedStatus(GitDiagramStreamEvent event) {
+        boolean supportedStatus = STREAM_STATUSES.contains(event.status());
+        if (!supportedStatus) {
+            log.info("GitDiagram SSE event ignored: unsupported status={}, sessionId={}, data={}",
+                    event.status(),
+                    event.sessionId(),
+                    event.data());
+        }
+        return supportedStatus;
     }
 
     private GitDiagramStreamEvent parseStreamEvent(String data) {
