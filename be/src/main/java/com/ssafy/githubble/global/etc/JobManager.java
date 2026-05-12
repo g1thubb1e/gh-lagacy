@@ -22,10 +22,15 @@ public class JobManager {
     private final Map<String, List<SseEmitter>> emitters = new ConcurrentHashMap<>();
     private final ExecutorService executor = Executors.newFixedThreadPool(10);
 
+    private final Set<GenerationJobStep> todoList = Set.of(
+            GenerationJobStep.DIAGRAM,
+            GenerationJobStep.PRASING,
+            GenerationJobStep.EXPLANATION,
+            GenerationJobStep.RAG
+            //, GenerationJobStep.TECH_STACK
+    );
+
     private void saveJobStatus(String jobId, GenerationJobStep completedJob){
-        if(!completedStepsMap.containsKey(jobId)){
-            completedStepsMap.put(jobId, new HashSet<>());
-        }
         completedStepsMap.get(jobId).add(completedJob);
     }
 
@@ -43,6 +48,7 @@ public class JobManager {
                 .add(sseEmitter);
 
         // 이전 작업 스냅샷 전송
+        if(!completedStepsMap.containsKey(jobId))completedStepsMap.put(jobId, new HashSet<>());
         Set<GenerationJobStep> completedSteps = completedStepsMap.get(jobId);
         try {
             sseEmitter.send(SseEmitter.event()
@@ -87,6 +93,14 @@ public class JobManager {
                 remove(jobId, emitter);
             }
         }
+    }
+
+    public boolean completeCheck(String jobId){
+        Set<GenerationJobStep> doneJobs = completedStepsMap.get(jobId);
+        for(GenerationJobStep step: todoList){
+            if(!doneJobs.contains(step)) return false;
+        }
+        return true;
     }
 
     public void complete(String jobId) {

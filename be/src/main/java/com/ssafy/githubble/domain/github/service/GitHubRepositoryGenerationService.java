@@ -125,6 +125,10 @@ public class GitHubRepositoryGenerationService {
         gitHubRepositoryDiagramRepository.save(new GitHubRepositoryDiagram(gitHubRepositoryEntity, explanation));
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION, "설명 생성 작업 완료");
+        if(jobManager.completeCheck(jobId)){
+            jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
+            jobManager.complete(jobId);
+        }
         
         List<String> techStacks = extractTechStacks(events);
         // TODO: techStacks 저장
