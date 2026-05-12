@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.ai.dto.reseponse;
+package com.ssafy.githubble.domain.ai.dto.response;
 
 import com.ssafy.githubble.domain.ai.entity.AgentMessage;
 import com.ssafy.githubble.domain.ai.entity.AgentMessageRole;
@@ -8,7 +8,6 @@ import java.util.UUID;
 
 public record MessageResponse(
         Long messageId,
-        Long conversationId,
         Long appuserId,
         UUID messageUuid,
         UUID conversationUuid,
@@ -20,7 +19,6 @@ public record MessageResponse(
     public static MessageResponse from(AgentMessage message) {
         return new MessageResponse(
                 message.getMessageId(),
-                message.getConversation().getConversationId(),
                 message.getAppuserId(),
                 message.getMessageUuid(),
                 message.getConversation().getConversationUuid(),

@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AgentConversationRepository extends JpaRepository<AgentConversation, Long> {
-    Optional<AgentConversation> findByConversationUuidAndDeletedFalse(UUID conversationUuid);
-    List<AgentConversation> findAllByAppuserIdAndDeletedFalseOrderByUpdatedAtDesc(Long appuserId);
+    Optional<AgentConversation> findByConversationUuidAndIsDeletedFalse(UUID conversationUuid);
+    List<AgentConversation> findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(Long appuserId);
+    List<AgentConversation> findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(Long appuserId, Long repoId);
 }

@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
 import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
-import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
@@ -13,7 +12,7 @@ import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
 import com.ssafy.githubble.domain.ai.dto.SourceRef;
 import com.ssafy.githubble.domain.ai.dto.request.QueryRequest;
-import com.ssafy.githubble.domain.ai.dto.reseponse.QueryResponse;
+import com.ssafy.githubble.domain.ai.dto.response.QueryResponse;
 import com.ssafy.githubble.domain.ai.entity.AgentConversation;
 import com.ssafy.githubble.domain.ai.entity.AgentMessageRole;
 import com.ssafy.githubble.domain.ai.entity.QaEvalEntity;
@@ -48,7 +47,6 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class QueryService {
 
-    private final RuleBasedQueryClassifier classifier;
     private final RoutingService routingService;
     private final GraphRetriever graphRetriever;
     private final VectorRetriever vectorRetriever;
@@ -73,45 +71,37 @@ public class QueryService {
     private final String TEST_ANSWER = "### 1️⃣ 한눈에 보는 요약\n이 프로젝트는 **FastAPI 기반 백엔드가 전체 파이프라인을 오케스트레이션**하면서, GitHub에서 저장소 정보를 수집하고(`backend/app/services/github_service.py`), LLM(OpenAI)을 호출해 아키텍처 그래프/머메이드 결과를 생성한 뒤 검증까지 수행하는 구조입니다. 핵심은 `backend/app/main.py`의 **FastAPI Orchestrator**가 각 모듈을 연결해 “수집 → 프롬프트 구성 → LLM 호출 → 그래프 구성 → Mermaid 검증” 흐름을 완성한다는 점입니다.\n\n---\n\n### 2️⃣ 핵심 요소 (최대 3개)\n\n| 그룹 | 핵심 요소 | 위치 | 핵심 역할 |\n|------|---------|------|---------|\n| Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 요청 흐름을 조율하고 각 서비스(수집/프롬프트/생성/검증)를 연결하는 메인 엔트리포인트 |\n| Generation Backend Core (FastAPI) | Graph Structure Logic | `backend/app/services/graph_service.py` | LLM 출력과 원천 데이터를 바탕으로 최종 아키텍처 그래프 표현(예: JSON/Mermaid)을 구조화 |\n| Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법/형식을 검증해 최종 산출물 품질을 보장 |\n\n---\n\n### 3️⃣ 핵심 흐름 (최대 3개)\n\n| 핵심 흐름 | 설명 |\n|---------|------|\n| FastAPI Orchestrator -- Fetch Raw Data --> GitHub Data Fetching | `backend/app/main.py`가 `backend/app/services/github_service.py`를 통해 GitHub API에서 메타데이터/파일 트리/README 등을 수집 |\n| FastAPI Orchestrator -- Contextual Prompting --> Prompt Generation Logic -- Instructions & Context --> AI Service Orchestration -- LLM API Call --> AI Model Provider (OpenAI) | 수집된 정보를 바탕으로 `backend/app/prompts.py`에서 프롬프트를 구성하고, `backend/app/services/openai_service.py`가 OpenAI 호출을 수행 |\n| AI Model Provider (OpenAI) -- Raw Output Data --> Graph Structure Logic -- Code Validation --> Mermaid Validation Utility -- Validated Code --> FastAPI Orchestrator | LLM 결과를 `backend/app/services/graph_service.py`가 그래프 형태로 정리한 뒤 `backend/scripts/validate_mermaid.mjs`로 Mermaid를 검증하고, 검증된 결과를 오케스트레이터로 반환 |\n\n";
 
     public QueryResponse answerWithConversation(Long appuserId, UUID conversationUuid, QueryRequest request, boolean testMode) {
-        AgentConversation conversation = conversationService.getOrCreateForQuery(
-                appuserId,
-                conversationUuid,
-                request.getRepoId(),
-                request.getQuestion()
-        );
-        conversationService.saveMessage(conversation, AgentMessageRole.USER, request.getQuestion(), null);
-
-        String resolvedArchId = resolveArchId(request.getArchId(), conversation.getRepoId());
-        QueryIntent intent = routingService.classify(request.getQuestion());
-        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, request.getQuestion());
-
-        ContextResult ctx = buildContext(intent, resolvedArchId, request.getQuestion());
-        int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
-        String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
-        boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        conversationService.saveMessage(conversation, AgentMessageRole.SYSTEM,
-                buildSystemMessage(resolvedArchId, intent, truncated, wrappedContext), null);
+        PreparedConversationQuery prepared = prepareConversationQuery(appuserId, conversationUuid, request, !testMode);
 
         String answer = TEST_ANSWER;
         try {
             if (!testMode) {
-                answer = assistant.ask(wrappedContext, request.getQuestion());
+                answer = assistant.ask(prepared.wrappedContext(), request.getQuestion());
             }
-            conversationService.saveMessage(conversation, AgentMessageRole.ASSISTANT, answer, null);
+            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, answer, null);
         } catch (RuntimeException e) {
             String fallback = "답변 생성 중 오류가 발생했습니다.";
-            conversationService.saveMessage(conversation, AgentMessageRole.ASSISTANT, fallback, e.getMessage());
+            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, fallback, e.getMessage());
             throw e;
         }
 
+        return buildConversationQueryResponse(answer, request.getArchId(), prepared);
+    }
+
+    private QueryResponse buildConversationQueryResponse(
+            String answer,
+            String requestedArchId,
+            PreparedConversationQuery prepared
+    ) {
+        AgentConversation conversation = prepared.conversation();
         return QueryResponse.builder()
                 .answer(answer)
-                .intent(intent)
-                .sources(ctx.sources())
-                .truncated(truncated)
-                .resolvedArchId(resolvedArchId.equals(request.getArchId()) ? null : resolvedArchId)
-                .conversationId(conversation.getConversationId())
+                .intent(prepared.intent())
+                .sources(prepared.context().sources())
+                .truncated(prepared.truncated())
+                .resolvedArchId(prepared.resolvedArchId().equals(requestedArchId) ? null : prepared.resolvedArchId())
                 .conversationUuid(conversation.getConversationUuid())
+                .repoUuid(findRepoUuid(conversation.getRepoId()))
                 .build();
     }
 
@@ -170,45 +160,12 @@ public class QueryService {
                 .build();
     }
 
-    public QueryResponse retrieve(String question, String archId) {
-        String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = classifier.classify(question);
-        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
-
-        ContextResult ctx = buildContext(intent, resolvedArchId, question);
-
-        return QueryResponse.builder()
-                .answer(ctx.rawContext())
-                .intent(intent)
-                .sources(ctx.sources())
-                .truncated(false)
-                .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
-                .build();
-    }
-
     public Flux<ServerSentEvent<String>> answerFluxWithConversation(Long appuserId, UUID conversationUuid, QueryRequest request) {
-        AgentConversation conversation = conversationService.getOrCreateForQuery(
-                appuserId,
-                conversationUuid,
-                request.getRepoId(),
-                request.getQuestion()
-        );
-        conversationService.saveMessage(conversation, AgentMessageRole.USER, request.getQuestion(), null);
-
-        String resolvedArchId = resolveArchId(request.getArchId(), conversation.getRepoId());
-        QueryIntent intent = routingService.classify(request.getQuestion());
-        log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, request.getQuestion());
-
-        ContextResult ctx = buildContext(intent, resolvedArchId, request.getQuestion());
-        int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
-        String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
-        boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        conversationService.saveMessage(conversation, AgentMessageRole.SYSTEM,
-                buildSystemMessage(resolvedArchId, intent, truncated, wrappedContext), null);
+        PreparedConversationQuery prepared = prepareConversationQuery(appuserId, conversationUuid, request, true);
 
         StringBuilder answerBuffer = new StringBuilder();
         return Flux.<ServerSentEvent<String>>create(sink ->
-            streamingAssistant.askStream(wrappedContext, request.getQuestion())
+            streamingAssistant.askStream(prepared.wrappedContext(), request.getQuestion())
                 .onPartialResponse(token -> {
                     if (!sink.isCancelled()) {
                         answerBuffer.append(token);
@@ -217,13 +174,14 @@ public class QueryService {
                 })
                 .onCompleteResponse(response -> {
                     if (!sink.isCancelled()) {
-                        conversationService.saveMessage(conversation, AgentMessageRole.ASSISTANT, answerBuffer.toString(), null);
+                        conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, answerBuffer.toString(), null);
                         Map<String, Object> data = new LinkedHashMap<>();
                         data.put("type", "done");
-                        data.put("conversationUuid", conversation.getConversationUuid());
-                        data.put("intent", intent.name());
-                        data.put("sources", ctx.sources());
-                        data.put("truncated", truncated);
+                        data.put("conversationUuid", prepared.conversation().getConversationUuid());
+                        data.put("repoUuid", findRepoUuid(prepared.conversation().getRepoId()));
+                        data.put("intent", prepared.intent().name());
+                        data.put("sources", prepared.context().sources());
+                        data.put("truncated", prepared.truncated());
                         sink.next(toApiResultEvent("done", data));
                         sink.complete();
                     }
@@ -234,7 +192,7 @@ public class QueryService {
                         String fallback = answerBuffer.isEmpty()
                                 ? "답변 생성 중 오류가 발생했습니다."
                                 : answerBuffer + "\n\n[ERROR] 답변 생성 중 오류가 발생했습니다.";
-                        conversationService.saveMessage(conversation, AgentMessageRole.ASSISTANT,
+                        conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT,
                                 fallback, throwable.getMessage());
                         sink.next(toApiResultErrorEvent(throwable.getMessage()));
                         sink.complete();
@@ -244,38 +202,39 @@ public class QueryService {
         ).subscribeOn(Schedulers.boundedElastic());
     }
 
-    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId) {
-        String resolvedArchId = resolveArchId(archId);
-        QueryIntent intent = routingService.classify(question);
-        log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+    private PreparedConversationQuery prepareConversationQuery(
+            Long appuserId,
+            UUID conversationUuid,
+            QueryRequest request,
+            boolean validateArchIdConsistency
+    ) {
+        if (validateArchIdConsistency) {
+            validateRequestArchIdMatchesRepoUuid(request);
+        }
+        AgentConversation conversation = conversationService.getOrCreateForQuery(
+                appuserId,
+                conversationUuid,
+                request.getRepoUuid(),
+                request.getQuestion()
+        );
 
-        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+        String resolvedArchId = resolveArchIdForConversation(
+                request.getArchId(),
+                conversation.getRepoId(),
+                validateArchIdConsistency
+        );
+        conversationService.saveMessage(conversation, AgentMessageRole.USER, request.getQuestion(), null);
+        QueryIntent intent = routingService.classify(request.getQuestion());
+        log.info("Conversation query intent={} archId={} question='{}'", intent, resolvedArchId, request.getQuestion());
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, request.getQuestion());
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
+        conversationService.saveMessage(conversation, AgentMessageRole.SYSTEM,
+                buildSystemMessage(resolvedArchId, intent, truncated, wrappedContext), null);
 
-        return Flux.<ServerSentEvent<String>>create(sink ->
-            streamingAssistant.askStream(wrappedContext, question)
-                .onPartialResponse(token -> {
-                    if (!sink.isCancelled()) {
-                        sink.next(toTokenEvent(token));
-                    }
-                })
-                .onCompleteResponse(response -> {
-                    if (!sink.isCancelled()) {
-                        sink.next(toDoneEvent(intent, ctx.sources(), truncated));
-                        sink.complete();
-                    }
-                })
-                .onError(throwable -> {
-                    log.error("SSE 스트리밍 오류", throwable);
-                    if (!sink.isCancelled()) {
-                        sink.next(toErrorEvent());
-                        sink.complete();
-                    }
-                })
-                .start()
-        ).subscribeOn(Schedulers.boundedElastic());
+        return new PreparedConversationQuery(conversation, resolvedArchId, intent, ctx, wrappedContext, truncated);
     }
 
     private String buildSystemMessage(String resolvedArchId, QueryIntent intent, boolean truncated, String wrappedContext) {
@@ -327,44 +286,9 @@ public class QueryService {
         }
     }
 
-    private ServerSentEvent<String> toTokenEvent(String token) {
-        try {
-            return ServerSentEvent.<String>builder()
-                    .data(objectMapper.writeValueAsString(Map.of("type", "token", "content", token)))
-                    .build();
-        } catch (JsonProcessingException e) {
-            return ServerSentEvent.<String>builder()
-                    .data("{\"type\":\"token\",\"content\":\"\"}")
-                    .build();
-        }
-    }
-
-    private ServerSentEvent<String> toDoneEvent(QueryIntent intent, List<SourceRef> sources, boolean truncated) {
-        try {
-            Map<String, Object> payload = new LinkedHashMap<>();
-            payload.put("type", "done");
-            payload.put("intent", intent.name());
-            payload.put("sources", sources);
-            payload.put("truncated", truncated);
-            return ServerSentEvent.<String>builder()
-                    .data(objectMapper.writeValueAsString(payload))
-                    .build();
-        } catch (JsonProcessingException e) {
-            return ServerSentEvent.<String>builder()
-                    .data("{\"type\":\"done\"}")
-                    .build();
-        }
-    }
-
-    private ServerSentEvent<String> toErrorEvent() {
-        return ServerSentEvent.<String>builder()
-                .data("{\"type\":\"error\",\"message\":\"서버 오류가 발생했습니다\"}")
-                .build();
-    }
-
     // ── archId 해석 ──────────────────────────────────────────────────────────
 
-    String resolveArchId(String archId) {
+    private String resolveArchId(String archId) {
         if (archId != null && !archId.isBlank()) {
             return archId;
         }
@@ -385,14 +309,51 @@ public class QueryService {
                 "{\"error\":{\"code\":\"ARCHID_REQUIRED\",\"availableArchIds\":" + ids + "}}");
     }
 
-    private String resolveArchId(String archId, Long repoId) {
+    private String resolveArchIdForConversation(String archId, Long repoId, boolean validateArchIdConsistency) {
         if (repoId == null) {
             return resolveArchId(archId);
         }
         GitHubRepositoryEntity repository = gitHubRepositoryRepository.findById(repoId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
                         "{\"error\":{\"code\":\"REPO_NOT_FOUND\",\"message\":\"저장소를 찾을 수 없습니다.\"}}"));
+        if (validateArchIdConsistency) {
+            validateArchIdMatchesRepository(archId, repository);
+        }
+        return toArchId(repository);
+    }
+
+    private void validateRequestArchIdMatchesRepoUuid(QueryRequest request) {
+        if (request.getRepoUuid() == null || request.getArchId() == null || request.getArchId().isBlank()) {
+            return;
+        }
+        gitHubRepositoryRepository.findByRepoUuid(request.getRepoUuid())
+                .ifPresent(repository -> validateArchIdMatchesRepository(request.getArchId(), repository));
+    }
+
+    private void validateArchIdMatchesRepository(String archId, GitHubRepositoryEntity repository) {
+        if (archId == null || archId.isBlank()) {
+            return;
+        }
+        String repoArchId = toArchId(repository);
+        String requestedArchId = archId.trim();
+        if (!repoArchId.equalsIgnoreCase(requestedArchId)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "{\"error\":{\"code\":\"ARCHID_REPO_MISMATCH\",\"message\":\"repoUuid와 archId가 서로 다른 저장소를 가리킵니다.\",\"repoArchId\":\""
+                            + repoArchId + "\",\"requestedArchId\":\"" + requestedArchId + "\"}}");
+        }
+    }
+
+    private String toArchId(GitHubRepositoryEntity repository) {
         return repository.getOwnerLogin() + "__" + repository.getRepoName();
+    }
+
+    private UUID findRepoUuid(Long repoId) {
+        if (repoId == null) {
+            return null;
+        }
+        return gitHubRepositoryRepository.findById(repoId)
+                .map(GitHubRepositoryEntity::getRepoUuid)
+                .orElse(null);
     }
 
     // ── Intent 라우팅 & 컨텍스트 조립 ────────────────────────────────────────
@@ -571,6 +532,15 @@ public class QueryService {
     }
 
     private record ContextResult(String rawContext, List<SourceRef> sources) {}
+
+    private record PreparedConversationQuery(
+            AgentConversation conversation,
+            String resolvedArchId,
+            QueryIntent intent,
+            ContextResult context,
+            String wrappedContext,
+            boolean truncated
+    ) {}
 
     // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
 

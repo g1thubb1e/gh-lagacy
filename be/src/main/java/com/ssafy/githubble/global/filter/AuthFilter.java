@@ -41,8 +41,7 @@ public class AuthFilter extends OncePerRequestFilter {
             return false;
         }
 
-        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith)
-                || AGENT_WHITE_LIST.contains(normalizedUri);
+        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
     }
 
     private static final List<String> WHITE_LIST = List.of(
@@ -50,18 +49,11 @@ public class AuthFilter extends OncePerRequestFilter {
             "/v1/ingest",
             "/v1/feedback",
             "/v1/admin",
+            "/v1/agent/qa-answer",
+            "/v1/agent/route",
             "/swagger",
             "/v3/api-docs",
             "/actuator/prometheus"
-    );
-
-    private static final List<String> AGENT_WHITE_LIST = List.of(
-            "/v1/agent/qa-answer",
-            "/v1/agent/chat/http",
-            "/v1/agent/chat",
-            "/v1/agent/retrieve",
-            "/v1/agent/chat/test",
-            "/v1/agent/route"
     );
 
     private boolean isProtectedAuthEndpoint(String method, String normalizedUri) {

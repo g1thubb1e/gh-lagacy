@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.ai.dto.reseponse;
+package com.ssafy.githubble.domain.ai.dto.response;
 
 import com.ssafy.githubble.domain.ai.dto.SourceRef;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
@@ -16,6 +16,6 @@ public class QueryResponse {
     private final List<SourceRef> sources;
     private final boolean truncated;
     private final String resolvedArchId; // archId 생략 시 자동 채택된 값 (정보 제공용)
-    private final Long conversationId;
     private final UUID conversationUuid;
+    private final UUID repoUuid;
 }

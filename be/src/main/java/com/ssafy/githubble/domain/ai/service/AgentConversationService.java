@@ -1,15 +1,18 @@
 package com.ssafy.githubble.domain.ai.service;
 
-import com.ssafy.githubble.domain.ai.dto.request.ConversationCreateRequest;
 import com.ssafy.githubble.domain.ai.dto.request.ConversationTitleUpdateRequest;
-import com.ssafy.githubble.domain.ai.dto.reseponse.ConversationDetailResponse;
-import com.ssafy.githubble.domain.ai.dto.reseponse.ConversationResponse;
-import com.ssafy.githubble.domain.ai.dto.reseponse.MessageResponse;
+import com.ssafy.githubble.domain.ai.dto.response.ConversationDetailResponse;
+import com.ssafy.githubble.domain.ai.dto.response.ConversationResponse;
+import com.ssafy.githubble.domain.ai.dto.response.MessageResponse;
 import com.ssafy.githubble.domain.ai.entity.AgentConversation;
 import com.ssafy.githubble.domain.ai.entity.AgentMessage;
 import com.ssafy.githubble.domain.ai.entity.AgentMessageRole;
 import com.ssafy.githubble.domain.ai.repository.AgentConversationRepository;
 import com.ssafy.githubble.domain.ai.repository.AgentMessageRepository;
+import com.ssafy.githubble.domain.auth.domain.User;
+import com.ssafy.githubble.domain.auth.repository.UserRepository;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -28,31 +35,27 @@ public class AgentConversationService {
 
     private final AgentConversationRepository conversationRepository;
     private final AgentMessageRepository messageRepository;
+    private final UserRepository userRepository;
+    private final GitHubRepositoryRepository gitHubRepositoryRepository;
 
     @Transactional(transactionManager = "jpaTransactionManager")
-    public AgentConversation create(Long appuserId, ConversationCreateRequest request) {
-        validateAuthenticated(appuserId);
-        return conversationRepository.save(AgentConversation.create(
-                appuserId,
-                request.repoId(),
-                makeTitle(request.firstQuestion())
-        ));
-    }
-
-    @Transactional(transactionManager = "jpaTransactionManager")
-    public AgentConversation getOrCreateForQuery(Long appuserId, UUID conversationUuid, Long repoId, String question) {
+    public AgentConversation getOrCreateForQuery(Long appuserId, UUID conversationUuid, UUID repoUuid, String question) {
         validateAuthenticated(appuserId);
         if (conversationUuid != null) {
             return getOwnedConversation(appuserId, conversationUuid);
         }
-        return conversationRepository.save(AgentConversation.create(appuserId, repoId, makeTitle(question)));
+        User appUser = findUser(appuserId);
+        GitHubRepositoryEntity repository = findRepositoryByUuid(repoUuid);
+        return conversationRepository.save(AgentConversation.create(appUser, repository, makeTitle(question)));
     }
 
-    public List<ConversationResponse> list(Long appuserId) {
+    public List<ConversationResponse> list(Long appuserId, UUID repoUuid) {
         validateAuthenticated(appuserId);
-        return conversationRepository.findAllByAppuserIdAndDeletedFalseOrderByUpdatedAtDesc(appuserId).stream()
-                .map(ConversationResponse::from)
-                .toList();
+        GitHubRepositoryEntity repository = findRepositoryByUuid(repoUuid);
+        List<AgentConversation> conversations = repository == null
+                ? conversationRepository.findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(appuserId)
+                : conversationRepository.findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(appuserId, repository.getRepoId());
+        return toResponses(conversations);
     }
 
     public ConversationDetailResponse detail(Long appuserId, UUID conversationUuid) {
@@ -62,14 +65,14 @@ public class AgentConversationService {
                 .stream()
                 .map(MessageResponse::from)
                 .toList();
-        return new ConversationDetailResponse(ConversationResponse.from(conversation), messages);
+        return new ConversationDetailResponse(toResponse(conversation), messages);
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
     public ConversationResponse updateTitle(Long appuserId, UUID conversationUuid, ConversationTitleUpdateRequest request) {
         AgentConversation conversation = getOwnedConversation(appuserId, conversationUuid);
         conversation.updateTitle(request.title());
-        return ConversationResponse.from(conversation);
+        return toResponse(conversation);
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
@@ -80,7 +83,7 @@ public class AgentConversationService {
 
     public AgentConversation getOwnedConversation(Long appuserId, UUID conversationUuid) {
         validateAuthenticated(appuserId);
-        AgentConversation conversation = conversationRepository.findByConversationUuidAndDeletedFalse(conversationUuid)
+        AgentConversation conversation = conversationRepository.findByConversationUuidAndIsDeletedFalse(conversationUuid)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "채팅방을 찾을 수 없습니다."));
         if (!conversation.getAppuserId().equals(appuserId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "채팅방 접근 권한이 없습니다.");
@@ -97,6 +100,47 @@ public class AgentConversationService {
         if (appuserId == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "인증이 필요합니다.");
         }
+    }
+
+    private User findUser(Long appuserId) {
+        return userRepository.findById(appuserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+    }
+
+    private ConversationResponse toResponse(AgentConversation conversation) {
+        UUID repoUuid = findRepoUuid(conversation.getRepoId());
+        return ConversationResponse.from(conversation, repoUuid);
+    }
+
+    private List<ConversationResponse> toResponses(List<AgentConversation> conversations) {
+        Set<Long> repoIds = conversations.stream()
+                .map(AgentConversation::getRepoId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, UUID> repoUuidById = repoIds.isEmpty()
+                ? Map.of()
+                : gitHubRepositoryRepository.findAllById(repoIds).stream()
+                .collect(Collectors.toMap(GitHubRepositoryEntity::getRepoId, GitHubRepositoryEntity::getRepoUuid));
+        return conversations.stream()
+                .map(conversation -> ConversationResponse.from(conversation, repoUuidById.get(conversation.getRepoId())))
+                .toList();
+    }
+
+    private GitHubRepositoryEntity findRepositoryByUuid(UUID repoUuid) {
+        if (repoUuid == null) {
+            return null;
+        }
+        return gitHubRepositoryRepository.findByRepoUuid(repoUuid)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "저장소를 찾을 수 없습니다."));
+    }
+
+    private UUID findRepoUuid(Long repoId) {
+        if (repoId == null) {
+            return null;
+        }
+        return gitHubRepositoryRepository.findById(repoId)
+                .map(GitHubRepositoryEntity::getRepoUuid)
+                .orElse(null);
     }
 
     private String makeTitle(String question) {

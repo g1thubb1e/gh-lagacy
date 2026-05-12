@@ -1,5 +1,7 @@
 package com.ssafy.githubble.domain.ai.entity;
 
+import com.ssafy.githubble.domain.auth.domain.User;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -23,11 +25,13 @@ public class AgentConversation {
     @Column(name = "conversation_id")
     private Long conversationId;
 
-    @Column(name = "app_user_id", nullable = false)
-    private Long appuserId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "app_user_id", nullable = false)
+    private User appUser;
 
-    @Column(name = "repo_id")
-    private Long repoId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "repo_id")
+    private GitHubRepositoryEntity repository;
 
     @Column(name = "title", length = 200)
     private String title;
@@ -44,16 +48,22 @@ public class AgentConversation {
     private UUID conversationUuid;
 
     @Column(name = "is_deleted", nullable = false)
-    private Boolean deleted;
+    private Boolean isDeleted;
 
-    public static AgentConversation create(Long appuserId, Long repoId, String title) {
+    public static AgentConversation create(User appUser, GitHubRepositoryEntity repository, String title) {
         AgentConversation conversation = new AgentConversation();
-        conversation.appuserId = appuserId;
-        conversation.repoId = repoId;
+        conversation.appUser = appUser;
+        conversation.repository = repository;
         conversation.title = normalizeTitle(title);
-        conversation.conversationUuid = UUID.randomUUID();
-        conversation.deleted = false;
         return conversation;
+    }
+
+    public Long getAppuserId() {
+        return appUser == null ? null : appUser.getAppUserId();
+    }
+
+    public Long getRepoId() {
+        return repository == null ? null : repository.getRepoId();
     }
 
     @PrePersist
@@ -61,8 +71,8 @@ public class AgentConversation {
         if (conversationUuid == null) {
             conversationUuid = UUID.randomUUID();
         }
-        if (deleted == null) {
-            deleted = false;
+        if (isDeleted == null) {
+            isDeleted = false;
         }
         title = normalizeTitle(title);
     }
@@ -72,7 +82,7 @@ public class AgentConversation {
     }
 
     public void markDeleted() {
-        this.deleted = true;
+        this.isDeleted = true;
     }
 
     private static String normalizeTitle(String title) {
@@ -80,7 +90,7 @@ public class AgentConversation {
         if (title == null || title.isBlank()) {
             return fallback;
         }
-        String normalized = title.trim().replaceAll("\s+", " ");
+        String normalized = title.trim().replaceAll("\\s+", " ");
         return normalized.length() > 200 ? normalized.substring(0, 200) : normalized;
     }
 }

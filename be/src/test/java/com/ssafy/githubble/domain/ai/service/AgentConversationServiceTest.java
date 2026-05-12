@@ -1,11 +1,14 @@
 package com.ssafy.githubble.domain.ai.service;
 
-import com.ssafy.githubble.domain.ai.dto.request.ConversationCreateRequest;
 import com.ssafy.githubble.domain.ai.entity.AgentConversation;
 import com.ssafy.githubble.domain.ai.entity.AgentMessage;
 import com.ssafy.githubble.domain.ai.entity.AgentMessageRole;
 import com.ssafy.githubble.domain.ai.repository.AgentConversationRepository;
 import com.ssafy.githubble.domain.ai.repository.AgentMessageRepository;
+import com.ssafy.githubble.domain.auth.domain.User;
+import com.ssafy.githubble.domain.auth.repository.UserRepository;
+import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,42 +31,37 @@ import static org.mockito.Mockito.when;
 class AgentConversationServiceTest {
 
     private static final Long APPUSER_ID = 1L;
+    private static final Long REPO_ID = 20L;
+    private static final UUID REPO_UUID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID CONVERSATION_UUID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     private AgentConversationRepository conversationRepository;
     private AgentMessageRepository messageRepository;
+    private UserRepository userRepository;
+    private GitHubRepositoryRepository gitHubRepositoryRepository;
     private AgentConversationService service;
 
     @BeforeEach
     void setUp() {
         conversationRepository = mock(AgentConversationRepository.class);
         messageRepository = mock(AgentMessageRepository.class);
-        service = new AgentConversationService(conversationRepository, messageRepository);
+        userRepository = mock(UserRepository.class);
+        gitHubRepositoryRepository = mock(GitHubRepositoryRepository.class);
+        service = new AgentConversationService(conversationRepository, messageRepository, userRepository, gitHubRepositoryRepository);
     }
 
     @Test
-    @DisplayName("채팅방 생성 시 첫 질문을 제목으로 사용하고 null repoId를 허용한다")
-    void createConversationUsesFirstQuestionAsTitleAndAllowsNullRepoId() {
-        when(conversationRepository.save(any(AgentConversation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        AgentConversation conversation = service.create(APPUSER_ID,
-                new ConversationCreateRequest(null, "이 프로젝트의 인증 흐름을 설명해주세요"));
-
-        ArgumentCaptor<AgentConversation> captor = ArgumentCaptor.forClass(AgentConversation.class);
-        verify(conversationRepository).save(captor.capture());
-        assertThat(captor.getValue().getAppuserId()).isEqualTo(APPUSER_ID);
-        assertThat(captor.getValue().getRepoId()).isNull();
-        assertThat(conversation.getTitle()).isEqualTo("이 프로젝트의 인증 흐름을 설명해주세요");
-    }
-
-    @Test
-    @DisplayName("Query 요청에 conversationUuid가 없으면 새 채팅방을 생성한다")
+    @DisplayName("Query 요청에 conversationUuid가 없으면 repoUuid로 저장소를 찾아 새 채팅방을 생성한다")
     void getOrCreateForQueryCreatesNewConversationWhenConversationUuidIsNull() {
         when(conversationRepository.save(any(AgentConversation.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+        User user = user(APPUSER_ID);
+        when(userRepository.findById(APPUSER_ID)).thenReturn(Optional.of(user));
+        GitHubRepositoryEntity repository = repository();
+        when(gitHubRepositoryRepository.findByRepoUuid(REPO_UUID))
+                .thenReturn(Optional.of(repository));
 
-        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, null, 20L,
+        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, null, REPO_UUID,
                 "  첫   질문으로   제목을   만듭니다  ");
 
         ArgumentCaptor<AgentConversation> captor = ArgumentCaptor.forClass(AgentConversation.class);
@@ -77,21 +75,21 @@ class AgentConversationServiceTest {
     @Test
     @DisplayName("Query 요청에 conversationUuid가 있으면 기존 채팅방을 사용한다")
     void getOrCreateForQueryUsesExistingConversationWhenConversationUuidExists() {
-        AgentConversation existing = AgentConversation.create(APPUSER_ID, 30L, "기존 채팅");
-        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
+        AgentConversation existing = AgentConversation.create(user(APPUSER_ID), repository(), "기존 채팅");
+        when(conversationRepository.findByConversationUuidAndIsDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(existing));
 
-        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, CONVERSATION_UUID, 99L, "새 질문");
+        AgentConversation conversation = service.getOrCreateForQuery(APPUSER_ID, CONVERSATION_UUID, REPO_UUID, "새 질문");
 
         assertThat(conversation).isSameAs(existing);
-        verify(conversationRepository).findByConversationUuidAndDeletedFalse(CONVERSATION_UUID);
+        verify(conversationRepository).findByConversationUuidAndIsDeletedFalse(CONVERSATION_UUID);
         verify(conversationRepository, never()).save(any(AgentConversation.class));
     }
 
     @Test
     @DisplayName("채팅방이 존재하지 않으면 NOT_FOUND 예외가 발생한다")
     void getOwnedConversationThrowsNotFoundWhenConversationDoesNotExist() {
-        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
+        when(conversationRepository.findByConversationUuidAndIsDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, CONVERSATION_UUID))
@@ -103,8 +101,8 @@ class AgentConversationServiceTest {
     @Test
     @DisplayName("다른 사용자의 채팅방에 접근하면 FORBIDDEN 예외가 발생한다")
     void getOwnedConversationRejectsOtherUsersConversation() {
-        AgentConversation conversation = AgentConversation.create(2L, null, "다른 사용자 채팅");
-        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
+        AgentConversation conversation = AgentConversation.create(user(2L), null, "다른 사용자 채팅");
+        when(conversationRepository.findByConversationUuidAndIsDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(conversation));
 
         assertThatThrownBy(() -> service.getOwnedConversation(APPUSER_ID, CONVERSATION_UUID))
@@ -116,19 +114,19 @@ class AgentConversationServiceTest {
     @Test
     @DisplayName("채팅방 삭제 시 soft delete 처리한다")
     void deleteMarksConversationAsDeleted() {
-        AgentConversation conversation = AgentConversation.create(APPUSER_ID, null, "삭제할 채팅");
-        when(conversationRepository.findByConversationUuidAndDeletedFalse(CONVERSATION_UUID))
+        AgentConversation conversation = AgentConversation.create(user(APPUSER_ID), null, "삭제할 채팅");
+        when(conversationRepository.findByConversationUuidAndIsDeletedFalse(CONVERSATION_UUID))
                 .thenReturn(Optional.of(conversation));
 
         service.delete(APPUSER_ID, CONVERSATION_UUID);
 
-        assertThat(conversation.getDeleted()).isTrue();
+        assertThat(conversation.getIsDeleted()).isTrue();
     }
 
     @Test
     @DisplayName("메시지 저장 시 role, content, errorMessage를 함께 저장한다")
     void saveMessageStoresRoleContentAndErrorMessageForDebugging() {
-        AgentConversation conversation = AgentConversation.create(APPUSER_ID, null, "질문");
+        AgentConversation conversation = AgentConversation.create(user(APPUSER_ID), null, "질문");
         when(messageRepository.save(any(AgentMessage.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -144,13 +142,40 @@ class AgentConversationServiceTest {
     }
 
     @Test
-    @DisplayName("채팅방 목록 조회 시 인증 사용자의 채팅방만 조회한다")
-    void listMineOnlyQueriesAuthenticatedUserConversations() {
-        when(conversationRepository.findAllByAppuserIdAndDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID))
+    @DisplayName("채팅방 목록 조회 시 repoUuid가 없으면 인증 사용자의 전체 채팅방을 조회한다")
+    void listMineOnlyQueriesAuthenticatedUserConversationsWhenRepoUuidIsNull() {
+        when(conversationRepository.findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID))
                 .thenReturn(List.of());
 
-        service.list(APPUSER_ID);
+        service.list(APPUSER_ID, null);
 
-        verify(conversationRepository).findAllByAppuserIdAndDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID);
+        verify(conversationRepository).findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID);
+    }
+
+    @Test
+    @DisplayName("채팅방 목록 조회 시 repoUuid가 있으면 인증 사용자의 특정 저장소 채팅방만 조회한다")
+    void listMineOnlyQueriesAuthenticatedUserConversationsInRepository() {
+        GitHubRepositoryEntity repository = repository();
+        when(gitHubRepositoryRepository.findByRepoUuid(REPO_UUID))
+                .thenReturn(Optional.of(repository));
+        when(conversationRepository.findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID, REPO_ID))
+                .thenReturn(List.of());
+
+        service.list(APPUSER_ID, REPO_UUID);
+
+        verify(conversationRepository).findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID, REPO_ID);
+    }
+
+    private User user(Long appuserId) {
+        User user = mock(User.class);
+        when(user.getAppUserId()).thenReturn(appuserId);
+        return user;
+    }
+
+    private GitHubRepositoryEntity repository() {
+        GitHubRepositoryEntity repository = mock(GitHubRepositoryEntity.class);
+        when(repository.getRepoId()).thenReturn(REPO_ID);
+        when(repository.getRepoUuid()).thenReturn(REPO_UUID);
+        return repository;
     }
 }

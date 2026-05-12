@@ -2,7 +2,7 @@ package com.ssafy.githubble.domain.ai.controller;
 
 import com.ssafy.githubble.domain.ai.dto.DiagramDetail;
 import com.ssafy.githubble.domain.ai.dto.DiagramSummary;
-import com.ssafy.githubble.domain.ai.dto.reseponse.PagedResponse;
+import com.ssafy.githubble.domain.ai.dto.response.PagedResponse;
 import com.ssafy.githubble.domain.ai.service.IngestionService;
 import com.ssafy.githubble.neo4j.entity.Architecture;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;

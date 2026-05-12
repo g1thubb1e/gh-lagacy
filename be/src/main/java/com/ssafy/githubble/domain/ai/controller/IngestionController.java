@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/v1")
+@RequestMapping("/v1/ingest")
 @RequiredArgsConstructor
 @Tag(name = "AI Ingestion", description = "아키텍처 그래프 데이터 적재 API")
 public class IngestionController {
@@ -26,14 +26,14 @@ public class IngestionController {
     private final ObjectMapper objectMapper;
 
     @Operation(summary = "아키텍처 데이터 적재", description = "요청 본문의 아키텍처 데이터를 Neo4j와 embedding 저장소에 적재합니다. 요청 필드: username 필수, repo 필수, graph 필수, attempt 선택.")
-    @PostMapping("/ingest")
+    @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
         return ingestionService.ingest(request);
     }
 
     @Operation(summary = "아키텍처 테스트 데이터 적재", description = "docs/test-data/test_diagram.json 파일을 읽어 테스트용 아키텍처 데이터를 적재합니다. 요청 body는 없습니다.")
-    @PostMapping("/ingest/test")
+    @PostMapping("/test")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest() throws IOException {
         // 1. 프로젝트 루트의 test-data 폴더 내 파일을 Resource로 읽어옴
