@@ -69,9 +69,11 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
           antialias: false,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.0
+          toneMappingExposure: 1.0,
+          alpha: false
         }}
       >
+        <color attach="background" args={['#16171b']} />
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />
         <pointLight position={[-10, -10, -10]} intensity={0.5} />
@@ -113,14 +115,12 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
 
           <Environment files="/models/hdr_map.hdr" background={false} />
           <EffectComposer enableNormalPass={false} multisampling={0}>
-            {/* 하드웨어 가속에 의존하지 않는 일관된 안티앨리어싱 */}
             <SMAA />
-
             <Bloom
-              luminanceThreshold={1.0}
-              luminanceSmoothing={0.1}
-              // mipmapBlur
-              intensity={2.0}
+              luminanceThreshold={0.85}
+              luminanceSmoothing={0.15}
+              intensity={1.5}
+              minimapBlur={true}
             />
             <Vignette eskil={false} offset={0.1} darkness={1.1} />
           </EffectComposer>

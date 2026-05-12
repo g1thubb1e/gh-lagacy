@@ -1,5 +1,5 @@
 import { useRef, useMemo, useEffect } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { RepoData } from '../../../../types/github'
@@ -68,11 +68,22 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
     }
   }, [isActiveRepo, selectedPart, onTrackObject]);
 
-  const handlePartClick = (part: SelectedPart) => {
-    if (onClickPart) {
-      onClickPart(part)
-    }
-  }
+  const onPointerOverPart = (e: ThreeEvent<PointerEvent>, part: SelectedPart) => {
+    e.stopPropagation();
+    onHoverPart?.(part);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const onPointerOutPart = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverPart?.(null);
+    document.body.style.cursor = 'auto';
+  };
+
+  const onClickPartInternal = (e: ThreeEvent<MouseEvent>, part: SelectedPart) => {
+    e.stopPropagation();
+    onClickPart?.(part);
+  };
 
   const { scene: planetScene } = useGLTF('/models/purple_planet.glb')
 
@@ -145,31 +156,31 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
       <group ref={groupRef}>
         <group
           ref={planetRef}
-          onClick={(e) => { e.stopPropagation(); handlePartClick('planet'); }}
-          onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('planet'); document.body.style.cursor = 'pointer'; }}
-          onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+          onClick={(e) => onClickPartInternal(e, 'planet')}
+          onPointerOver={(e) => onPointerOverPart(e, 'planet')}
+          onPointerOut={onPointerOutPart}
         >
           <primitive object={clonedPlanetScene} scale={[planetScale, planetScale, planetScale]} />
         </group>
         <RingSystem isVisible={isSceneVisible}>
           <group
             ref={prsRef}
-            onClick={(e) => { e.stopPropagation(); handlePartClick('prs'); }}
-            onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('prs'); document.body.style.cursor = 'pointer'; }}
-            onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+            onClick={(e) => onClickPartInternal(e, 'prs')}
+            onPointerOver={(e) => onPointerOverPart(e, 'prs')}
+            onPointerOut={onPointerOutPart}
           >
             <PlanetAsteroidBelt
               count={asteroidCount}
               radius={beltRadius}
-              onCardClick={() => handlePartClick('prs')}
+              onCardClick={() => onClickPart?.('prs')}
             />
           </group>
 
           <group
             ref={commitsRef}
-            onClick={(e) => { e.stopPropagation(); handlePartClick('commits'); }}
-            onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('commits'); document.body.style.cursor = 'pointer'; }}
-            onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+            onClick={(e) => onClickPartInternal(e, 'commits')}
+            onPointerOver={(e) => onPointerOverPart(e, 'commits')}
+            onPointerOut={onPointerOutPart}
           >
             <SaturnRing planetScale={planetScale} commitsCount={repo.commits_count} />
           </group>
@@ -177,14 +188,14 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
           {issueAsteroidCount > 0 && (
             <group
               ref={issuesRef}
-              onClick={(e) => { e.stopPropagation(); handlePartClick('issues'); }}
-              onPointerOver={(e) => { e.stopPropagation(); onHoverPart?.('issues'); document.body.style.cursor = 'pointer'; }}
-              onPointerOut={(e) => { e.stopPropagation(); onHoverPart?.(null); document.body.style.cursor = 'auto'; }}
+              onClick={(e) => onClickPartInternal(e, 'issues')}
+              onPointerOver={(e) => onPointerOverPart(e, 'issues')}
+              onPointerOut={onPointerOutPart}
             >
               <IssueAsteroids
                 count={issueAsteroidCount}
                 radius={issueRadius}
-                onCardClick={() => handlePartClick('issues')}
+                onCardClick={() => onClickPart?.('issues')}
               />
             </group>
           )}
