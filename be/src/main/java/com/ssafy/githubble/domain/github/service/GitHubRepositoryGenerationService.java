@@ -17,6 +17,7 @@ import com.ssafy.githubble.global.etc.JobManager;
 import com.ssafy.githubble.global.exception.BusinessException;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -27,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GitHubRepositoryGenerationService {
@@ -64,7 +66,10 @@ public class GitHubRepositoryGenerationService {
 
     public void generate(Long appuserId, String owner, String repo) {
         String jobId = owner + "/" + repo;
-        if(!jobManager.startGeneration(jobId)) return;
+        if(!jobManager.startGeneration(jobId)) {
+            log.info("already running job for {}/{}", owner, repo);
+            return;
+        }
         executor.execute(() -> {
             try {
                 String commitSha = getDefaultBranchLatestCommitSha(appuserId, owner, repo);
@@ -102,6 +107,7 @@ public class GitHubRepositoryGenerationService {
     private void runSequential(Long appuserId, String owner, String repo, String commitSha, String jobId,
                                String githubAccessToken) {
         // 레포 파싱
+        log.info("parsing start for {}/{}", owner, repo);
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "github 파싱 작업 시작");
         gitHubRepositoryParseService.parse(appuserId, owner, repo);
         GitHubRepositoryEntity gitHubRepositoryEntity = gitHubRepositoryRepository
@@ -109,7 +115,8 @@ public class GitHubRepositoryGenerationService {
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PRASING, "github 파싱 작업 완료");
-        
+
+        log.info("diagram generation start for {}/{}", owner, repo);
         // gitdiagram 관련 작업
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "다이어그램 생성 작업 시작");
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "설명 생성 작업 시작");
@@ -119,7 +126,7 @@ public class GitHubRepositoryGenerationService {
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM, "다이어그램 생성 작업 완료");
-        
+        log.info("Saving explanation and tech stack for {}/{}", owner, repo);
         // 설명 데이터 저장
         String explanation = extractExplanation(events);
         saveExplanation(gitHubRepositoryEntity, explanation);
