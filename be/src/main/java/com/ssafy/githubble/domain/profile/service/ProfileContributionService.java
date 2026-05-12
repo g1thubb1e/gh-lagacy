@@ -97,7 +97,7 @@ public class ProfileContributionService {
         // 응답은 최근 3개월만
         List<ContributionCalendarResponse.ContributionDay> days = contributionCalendarRepository
                 .findAllByProfileAndContributionDateBetweenOrderByContributionDateAsc(
-                        profile, from.toLocalDate(), now.toLocalDate()
+                        profile, rangeStart.toLocalDate(), now.toLocalDate()
                 )
                 .stream()
                 .map(d -> new ContributionCalendarResponse.ContributionDay(
