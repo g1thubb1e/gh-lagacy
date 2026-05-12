@@ -1,11 +1,13 @@
 package com.ssafy.githubble.domain.github.controller;
 
 import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseRequest;
+import com.ssafy.githubble.domain.github.dto.request.GitHubRepositorySetupRequest;
+import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
-import com.ssafy.githubble.domain.github.dto.request.GitHubRepositorySetupRequest;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositorySetupService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
@@ -16,7 +18,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,6 +33,7 @@ import org.springframework.web.bind.annotation.*;
 @SecurityRequirement(name = "cookieAuth")
 public class GitHubRepositoryController {
 
+    private final GitHubRepositoryService gitHubRepositoryService;
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final GitHubRepositorySetupService gitHubRepositorySetupService;
 
@@ -32,12 +41,24 @@ public class GitHubRepositoryController {
     public ResponseEntity<ApiResult<Void>> startEvent(
             HttpServletRequest httpServletRequest,
             @Valid @RequestBody GitHubRepositorySetupRequest request
-    ){
+    ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
         gitHubRepositorySetupService.setup(appuserId, request.owner(), request.repo());
         return ApiResult.success(SuccessCode.SUCCESS);
     }
 
+    @Operation(
+            summary = "Get repository diagram",
+            description = "Returns diagram data stored in S3 at owner/repo.json."
+    )
+    @GetMapping("/{owner}/{repo}/diagram")
+    public ResponseEntity<ApiResult<GitDiagramResponse>> getDiagram(
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        GitDiagramResponse response = gitHubRepositoryService.getDiagram(owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
 
     @Operation(
             summary = "GitHub 저장소 파싱",
