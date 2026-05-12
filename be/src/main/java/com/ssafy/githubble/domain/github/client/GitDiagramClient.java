@@ -8,6 +8,7 @@ import com.ssafy.githubble.global.exception.BusinessException;
 import com.ssafy.githubble.global.properties.AiServerProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Component;
@@ -84,8 +85,29 @@ public class GitDiagramClient {
                     .block();
             return events == null ? List.of() : events;
         } catch (WebClientResponseException e) {
+            HttpStatusCode statusCode = e.getStatusCode();
+            log.error(
+                    "GitDiagram HTTP request failed: baseUrl={}, path={}, repo={}, commitSha={}, status={}, responseBody={}",
+                    aiServerProperties.getBaseUrl(),
+                    aiServerProperties.getSetupPath(),
+                    repo,
+                    commitSha,
+                    statusCode,
+                    e.getResponseBodyAsString(),
+                    e
+            );
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 요청에 실패했습니다.");
         } catch (RuntimeException e) {
+            log.error(
+                    "GitDiagram runtime request failed: baseUrl={}, path={}, repo={}, commitSha={}, errorType={}, message={}",
+                    aiServerProperties.getBaseUrl(),
+                    aiServerProperties.getSetupPath(),
+                    repo,
+                    commitSha,
+                    e.getClass().getName(),
+                    e.getMessage(),
+                    e
+            );
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 요청에 실패했습니다.");
         }
     }
