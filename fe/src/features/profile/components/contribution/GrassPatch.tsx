@@ -8,7 +8,7 @@ import {
   FRAME_COLOR,
   GRASS_PATCH_HEIGHT,
   GRASS_PATCH_POSITION,
-} from './constants';
+} from '../airboard/constants';
 
 interface GrassPatchProps {
   position?: [number, number, number];

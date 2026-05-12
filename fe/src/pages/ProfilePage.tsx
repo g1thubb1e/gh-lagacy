@@ -17,7 +17,6 @@ import useContributionData from '../features/profile/hooks/useContributionData';
 import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
@@ -155,7 +154,7 @@ export default function ProfilePage() {
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
-            <group position={[0, GRASS_PATCH_HEIGHT, -3]}>
+            <group position={[0, 0.21, -3]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
             {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}

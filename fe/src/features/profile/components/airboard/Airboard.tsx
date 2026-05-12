@@ -3,7 +3,7 @@ import NeonEdges from './NeonEdges';
 import ShipHull from './ShipHull';
 import Thrusters from './Thrusters';
 import ThrusterEmitters from './ThrusterEmitters';
-import GrassPatch from './GrassPatch';
+import GrassPatch from '../contribution/GrassPatch';
 import DeckPattern from './DeckPattern';
 
 type NeonStyle = 'alternate' | 'corner-accent' | 'cyan-only';
