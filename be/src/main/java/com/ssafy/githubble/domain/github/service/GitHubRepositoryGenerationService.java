@@ -77,6 +77,7 @@ public class GitHubRepositoryGenerationService {
                 runSequential(appuserId, owner, repo, commitSha, jobId, githubAccessToken);
             } catch (Exception e) {
                 Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
+                log.error("repository generation failed for {}/{}: {}", owner, repo, cause.getMessage(), cause);
                 jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURED, "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
             } finally {
                 jobManager.complete(jobId);
