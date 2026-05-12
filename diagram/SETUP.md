@@ -156,14 +156,14 @@ S3 설정이 없으면 생성은 계속 진행됩니다. 스트림 응답에는 
 생성 완료 후 외부 ingest 서버로 artifact JSON body를 POST합니다.
 
 ```env
-INGEST_SERVER_BASE_URL=http://localhost:8080/api/v1
-INGEST_TIMEOUT_SECONDS=60
+BE_SERVER_BASE_URL=http://localhost:8080/api/v1
+BE_SERVER_TIMEOUT_SECONDS=60
 ```
 
 실제 호출 URL:
 
 ```text
-{INGEST_SERVER_BASE_URL}/ingest
+{BE_SERVER_BASE_URL}/ingest
 ```
 
 예를 들어 위 설정이면:
@@ -172,7 +172,7 @@ INGEST_TIMEOUT_SECONDS=60
 http://localhost:8080/api/v1/ingest
 ```
 
-ingest 서버가 60초 안에 응답하지 않으면 timeout 처리됩니다. 더 오래 걸리는 경우 `INGEST_TIMEOUT_SECONDS`를 늘리세요.
+ingest 서버가 60초 안에 응답하지 않으면 timeout 처리됩니다. 더 오래 걸리는 경우 `BE_SERVER_TIMEOUT_SECONDS`를 늘리세요.
 
 ## 4. 서버 실행
 
@@ -274,7 +274,7 @@ POST /generate/stream
 Read timed out
 ```
 
-이면 ingest 서버가 제한 시간 안에 응답하지 않은 것입니다. `INGEST_TIMEOUT_SECONDS`를 늘리거나 ingest 서버가 빠르게 응답하도록 수정하세요.
+이면 ingest 서버가 제한 시간 안에 응답하지 않은 것입니다. `BE_SERVER_TIMEOUT_SECONDS`를 늘리거나 ingest 서버가 빠르게 응답하도록 수정하세요.
 
 ### Private repo 요청 실패
 

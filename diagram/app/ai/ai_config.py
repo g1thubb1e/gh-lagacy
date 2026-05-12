@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 
-DEFAULT_OPENAI_MODEL = "gpt-5.4-mini"
+DEFAULT_OPENAI_MODEL = "gpt-5.2"
 
 
 def _read_env(name: str) -> str | None:

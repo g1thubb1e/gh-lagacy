@@ -8,7 +8,7 @@ from app.generate.generate_ingest import (
 
 
 def test_get_ingest_url_uses_configured_base_url(monkeypatch):
-    monkeypatch.setenv("INGEST_SERVER_BASE_URL", "https://example.com/api/")
+    monkeypatch.setenv("BE_SERVER_BASE_URL", "https://example.com/api/")
 
     assert get_ingest_url() == "https://example.com/api/ingest"
 
@@ -27,7 +27,7 @@ def test_post_generated_diagram_json_posts_json_body(monkeypatch):
         posted["timeout"] = timeout
         return FakeResponse()
 
-    monkeypatch.setenv("INGEST_SERVER_BASE_URL", "https://example.com")
+    monkeypatch.setenv("BE_SERVER_BASE_URL", "https://example.com")
     monkeypatch.setattr(requests, "post", fake_post)
 
     payload = {"username": "acme", "repo": "demo", "diagram": "flowchart TD", "graph": {"nodes": []}}
@@ -47,7 +47,7 @@ def test_post_generated_diagram_json_posts_json_body(monkeypatch):
 
 
 def test_get_ingest_timeout_seconds_uses_configured_value(monkeypatch):
-    monkeypatch.setenv("INGEST_TIMEOUT_SECONDS", "120")
+    monkeypatch.setenv("BE_SERVER_TIMEOUT_SECONDS", "120")
 
     assert get_ingest_timeout_seconds() == 120
 
@@ -56,13 +56,13 @@ def test_post_generated_diagram_json_skips_when_base_url_is_missing(monkeypatch)
     def unexpected_post(*args, **kwargs):
         raise AssertionError("post should be skipped")
 
-    monkeypatch.delenv("INGEST_SERVER_BASE_URL", raising=False)
+    monkeypatch.delenv("BE_SERVER_BASE_URL", raising=False)
     monkeypatch.setattr(requests, "post", unexpected_post)
 
     assert post_generated_diagram_json({"diagram": "flowchart TD"}) == {
         "ok": False,
         "status": "skipped",
-        "error": "INGEST_SERVER_BASE_URL is not configured.",
+        "error": "BE_SERVER_BASE_URL is not configured.",
     }
 
 
@@ -72,7 +72,7 @@ def test_post_generated_diagram_json_returns_failed_response(monkeypatch):
         status_code = 500
         text = "boom"
 
-    monkeypatch.setenv("INGEST_SERVER_BASE_URL", "https://example.com")
+    monkeypatch.setenv("BE_SERVER_BASE_URL", "https://example.com")
     monkeypatch.setattr(requests, "post", lambda *args, **kwargs: FakeResponse())
 
     assert post_generated_diagram_json({"diagram": "flowchart TD"}) == {
