@@ -69,8 +69,8 @@ spec:
                 container('kaniko') {
                     sh """
                     /kaniko/executor \
-                      --dockerfile=${WORKSPACE}/be/Dockerfile \
-                      --context=${WORKSPACE}/be \
+                      --dockerfile=${WORKSPACE}/diagram/Dockerfile \
+                      --context=${WORKSPACE}/diagram \
                       --destination=${FULL_IMAGE}
                     """
                 }
