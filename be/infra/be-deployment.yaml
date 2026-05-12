@@ -133,7 +133,7 @@ spec:
                   name: githubble-secret
                   key: AI_SERVER_BASE_URL
 
-            - name: AI_SERVER_SETUP_PATH
+            - name: AI_SERVER_GENERATE_PATH
               valueFrom:
                 secretKeyRef:
                   name: githubble-secret
