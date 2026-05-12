@@ -33,7 +33,7 @@ const MOCK_TOP_REPO: Repo = {
   createdAt: '2024-01-15T09:00:00Z',
 };
 
-useGLTF.preload('/star.glb');
+useGLTF.preload('/models/profile/star.glb');
 
 export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRef: _characterRef }: StarObjectProps) {
   const dev = useDevControls('StarObject', {
@@ -49,7 +49,7 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
   const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
 
   const groupRef = useRef<THREE.Group>(null);
-  const { scene, animations } = useGLTF('/star.glb');
+  const { scene, animations } = useGLTF('/models/profile/star.glb');
   const { actions } = useAnimations(animations, groupRef);
 
   // ✅ store에서 mode 읽기

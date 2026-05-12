@@ -79,7 +79,7 @@ function CellInstances({ positions, level }: { positions: [number, number, numbe
 }
 
 export default function ContributionGrid({ dataMatrix, offsetX = 0 }: ContributionGridProps) {
-  const { scene } = useGLTF('/grass_plant.glb');
+  const { scene } = useGLTF('/models/profile/grass_plant.glb');
 
   const grassGeo = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null;
