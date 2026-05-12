@@ -115,12 +115,12 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
 
           <Environment files="/models/hdr_map.hdr" background={false} />
           <EffectComposer enableNormalPass={false} multisampling={0}>
-            {/* 인텔 내장 그래픽 + 크롬 가속 충돌(번짐 버그)을 방지하기 위한 안전한 세팅 */}
             <SMAA />
             <Bloom
-              luminanceThreshold={0.9}
-              luminanceSmoothing={0.1}
+              luminanceThreshold={0.85}
+              luminanceSmoothing={0.15}
               intensity={1.5}
+              minimapBlur={true}
             />
             <Vignette eskil={false} offset={0.1} darkness={1.1} />
           </EffectComposer>
