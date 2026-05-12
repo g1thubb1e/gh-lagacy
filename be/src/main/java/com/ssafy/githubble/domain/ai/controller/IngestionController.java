@@ -3,7 +3,9 @@ package com.ssafy.githubble.domain.ai.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.dto.request.IngestRequest;
 import com.ssafy.githubble.domain.ai.service.IngestionService;
-import com.ssafy.githubble.domain.sse.service.SseService;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobEvent;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobStep;
+import com.ssafy.githubble.global.etc.JobManager;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -20,18 +22,20 @@ import java.util.Map;
 public class IngestionController {
 
     private final IngestionService ingestionService;
-    private final SseService sseService;
+    private final JobManager jobManager;
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper;
 
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
-        Map<String, Object> result =  ingestionService.ingest(request);
         String jobId = request.username() + "/" + request.repo();
-        sseService.send(jobId, "step-completed","RAG 생성 완료");
-        sseService.send(jobId, "completed", "전체 작업이 완료되었습니다.");
-        sseService.complete(jobId);
+        jobManager.send(jobId, GenerationJobEvent.STEP_STARTED,"RAG 생성 작업 시작");
+        Map<String, Object> result =  ingestionService.ingest(request);
+        jobManager.jobCompleted(
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG, "RAG 생성 작업 완료");
+        jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
+        jobManager.complete(jobId);
         return result;
     }
 

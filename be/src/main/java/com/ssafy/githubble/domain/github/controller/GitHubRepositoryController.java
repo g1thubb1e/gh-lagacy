@@ -1,14 +1,13 @@
 package com.ssafy.githubble.domain.github.controller;
 
 import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseRequest;
-import com.ssafy.githubble.domain.github.dto.request.GitHubRepositorySetupRequest;
 import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
-import com.ssafy.githubble.domain.github.service.GitHubRepositorySetupService;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryGenerationService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequiredArgsConstructor
@@ -35,15 +35,29 @@ public class GitHubRepositoryController {
 
     private final GitHubRepositoryService gitHubRepositoryService;
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
-    private final GitHubRepositorySetupService gitHubRepositorySetupService;
+    private final GitHubRepositoryGenerationService gitHubRepositoryGenerationService;
 
-    @PostMapping("/setup")
+    @GetMapping("/{owner}/{repo}/sse")
+    public SseEmitter subscribe(
+            @PathVariable String owner,
+            @PathVariable String repo){
+        SseEmitter emitter = new SseEmitter(5 * 60 * 1000L);
+        String jobId = owner + "/" + repo;
+        return gitHubRepositoryGenerationService.subscribeSSE(jobId, emitter);
+    }
+
+    @Operation(
+            summary = "레포지토리 관련 데이터를 생성합니다.",
+            description = "sse 이벤트를 발행합니다."
+    )
+    @PostMapping("/{owner}/{repo}/generation")
     public ResponseEntity<ApiResult<Void>> startEvent(
             HttpServletRequest httpServletRequest,
-            @Valid @RequestBody GitHubRepositorySetupRequest request
+            @PathVariable String owner,
+            @PathVariable String repo
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
-        gitHubRepositorySetupService.setup(appuserId, request.owner(), request.repo());
+        gitHubRepositoryGenerationService.generate(appuserId, owner, repo);
         return ApiResult.success(SuccessCode.SUCCESS);
     }
 

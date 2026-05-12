@@ -4,18 +4,21 @@ import com.ssafy.githubble.domain.github.client.GitDiagramClient;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryDiagram;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobEvent;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobStep;
 import com.ssafy.githubble.domain.github.dto.external.GitDiagramStreamEvent;
 import com.ssafy.githubble.domain.github.dto.external.GitHubBranchApiResponse;
 import com.ssafy.githubble.domain.github.dto.external.GitHubRepositoryApiResponse;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryDiagramRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
-import com.ssafy.githubble.domain.sse.service.SseService;
 import com.ssafy.githubble.global.code.ErrorCode;
+import com.ssafy.githubble.global.etc.JobManager;
 import com.ssafy.githubble.global.exception.BusinessException;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -23,41 +26,55 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
-public class GitHubRepositorySetupService {
+public class GitHubRepositoryGenerationService {
 
     private final GitHubApiClient gitHubApiClient;
     private final GitDiagramClient gitDiagramClient;
     private final GithubAccessTokenProvider githubAccessTokenProvider;
 
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
-    private final SseService sseService;
+    private final JobManager jobManager;
 
     private final GitHubRepositoryDiagramRepository gitHubRepositoryDiagramRepository;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
 
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
 
-    public void setup(Long appuserId, String owner, String repo) {
+    public SseEmitter subscribeSSE(String jobId, SseEmitter emitter){
+        jobManager.register(jobId, emitter);
+
+        emitter.onCompletion(() -> {
+            jobManager.remove(jobId, emitter);
+        });
+
+        emitter.onTimeout(() -> {
+            jobManager.remove(jobId, emitter);
+            emitter.complete();
+        });
+
+        emitter.onError(e -> {
+            jobManager.remove(jobId, emitter);
+        });
+
+        return emitter;
+    }
+
+    public void generate(Long appuserId, String owner, String repo) {
         String jobId = owner + "/" + repo;
+        if(!jobManager.startGeneration(jobId)) return;
         executor.execute(() -> {
             try {
-                sseService.send(jobId, "new job", "작업 시작");
                 String commitSha = getDefaultBranchLatestCommitSha(appuserId, owner, repo);
-                sseService.send(jobId, "step-completed", "기본 브랜치 최신 커밋 확인 완료");
                 String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
-                //runParallel(appuserId, owner, repo, commitSha, jobId, githubAccessToken);
                 runSequential(appuserId, owner, repo, commitSha, jobId, githubAccessToken);
-
-                sseService.send(jobId, "completed", "전체 작업이 완료되었습니다.");
             } catch (Exception e) {
                 Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
-                sseService.send(jobId, "failed", "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
+                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURED, "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
             } finally {
-                sseService.complete(jobId);
+                jobManager.complete(jobId);
             }
         });
     }
@@ -68,7 +85,6 @@ public class GitHubRepositorySetupService {
         CompletableFuture<Void> parseFuture = CompletableFuture.runAsync(() -> {
             //gitHubRepositoryParseService.parse(appuserId, owner, repo);
             // TODO: 허니의 코드
-            sseService.send(jobId, "step-completed", "파싱 완료");
         }, executor);
 
         CompletableFuture<Void> aiFuture = CompletableFuture.runAsync(() -> {
@@ -77,8 +93,6 @@ public class GitHubRepositorySetupService {
             String explanation = extractExplanation(events);
             List<String> techStacks = extractTechStacks(events);
             // TODO: TechStack 작업 완료되면 팔로업
-
-            sseService.send(jobId, "step-completed", "다이어그램 및 설명 생성 완료");
             // TODO: explanation, techStacks 저장 로직에 전달
         }, executor);
 
@@ -88,18 +102,33 @@ public class GitHubRepositorySetupService {
     private void runSequential(Long appuserId, String owner, String repo, String commitSha, String jobId,
                                String githubAccessToken) {
         // 레포 파싱
+        jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "github 파싱 작업 시작");
         gitHubRepositoryParseService.parse(appuserId, owner, repo);
         GitHubRepositoryEntity gitHubRepositoryEntity = gitHubRepositoryRepository
                 .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
-        sseService.send(jobId, "step-completed", "파싱 완료");
-        // 다이어그램 제작
+        jobManager.jobCompleted(
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PRASING, "github 파싱 작업 완료");
+        
+        // gitdiagram 관련 작업
+        jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "다이어그램 생성 작업 시작");
+        jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "설명 생성 작업 시작");
+        // jobManager.send(jobId, GenerationJobEvent.STEP_STARTED), "테크 스택 생성 작업 시작");
+        
+        // API 호출 종료되었으니 다이어그램은 생성 종료
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
+        jobManager.jobCompleted(
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM, "다이어그램 생성 작업 완료");
+        
+        // 설명 데이터 저장
         String explanation = extractExplanation(events);
+        gitHubRepositoryDiagramRepository.save(new GitHubRepositoryDiagram(gitHubRepositoryEntity, explanation));
+        jobManager.jobCompleted(
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION, "설명 생성 작업 완료");
+        
         List<String> techStacks = extractTechStacks(events);
         // TODO: techStacks 저장
-        gitHubRepositoryDiagramRepository.save(new GitHubRepositoryDiagram(gitHubRepositoryEntity, explanation));
-        sseService.send(jobId, "step-completed", "다이어그램 및 설명 생성 완료");
+        // jobManager.send(jobId, GenerationJobEvent.STEP_COMPLETED), "테크 스택 생성 작업 완료");
     }
 
     private String extractExplanation(List<GitDiagramStreamEvent> events) {
