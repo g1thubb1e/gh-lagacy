@@ -86,6 +86,7 @@ public class GitHubRepositoryParseService {
         List<GitHubConfigFile> configFiles = parseConfigFiles(treeFiles);
 
         return new ParsedRepositoryResponse(
+                repositoryEntity.getRepoUuid(),
                 owner,
                 repo,
                 repository.fullName(),

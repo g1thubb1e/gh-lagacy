@@ -3,8 +3,10 @@ package com.ssafy.githubble.domain.github.dto.response;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public record ParsedRepositoryResponse(
+        UUID repoUuid,
         String owner,
         String repo,
         String fullName,

@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
 class GitHubRepositoryParseServiceTest {
 
     private static final Long APPUSER_ID = 1L;
-    private static final String GITHUB_ACCESS_TOKEN="test-g...oken";
+    private static final String GITHUB_ACCESS_TOKEN = "test-github-access-token";
 
     private GitHubApiClient gitHubApiClient;
     private GithubAccessTokenProvider githubAccessTokenProvider;
