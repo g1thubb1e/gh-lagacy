@@ -74,7 +74,15 @@ interface DeskItemProps {
   children?: React.ReactNode;
 }
 
-function DeskItem({ name, url, defaultPos = [0, 0, 0], defaultRotY = 0, defaultScale = 1, materialFix, children }: DeskItemProps) {
+function DeskItem({
+  name,
+  url,
+  defaultPos = [0, 0, 0],
+  defaultRotY = 0,
+  defaultScale = 1,
+  materialFix,
+  children,
+}: DeskItemProps) {
   const { scene } = useGLTF(url);
   const cloned = useMemo(() => {
     const c = scene.clone(true);
@@ -125,7 +133,7 @@ function Books() {
       url="/models/profile/observeDesk/books.glb"
       defaultPos={[-0.68, 0.99, -0.24]}
       defaultRotY={1.25}
-      defaultScale={0.13}
+      defaultScale={0.1}
     />
   );
 }
@@ -135,8 +143,8 @@ function Orrery() {
     <DeskItem
       name="Orrery"
       url="/models/profile/observeDesk/orrery.glb"
-      defaultPos={[-0.02, 0.91, -0.24]}
-      defaultScale={2.85}
+      defaultPos={[-0.02, 0.91, 0.4]}
+      defaultScale={3.69}
       materialFix="opaque"
     />
   );
@@ -147,7 +155,7 @@ function GalaxTea() {
     <DeskItem
       name="GalaxTea"
       url="/models/profile/observeDesk/galax_tea.glb"
-      defaultPos={[-0.02, 1.35, -0.24]}
+      defaultPos={[-0.02, 1.49, 0.4]}
       defaultScale={0.001}
     />
   );
@@ -177,9 +185,9 @@ function Telescope({ characterRef }: TelescopeProps) {
     <DeskItem
       name="Telescope"
       url="/models/profile/observeDesk/telescope.glb"
-      defaultPos={[1.42, 0.96, 0.38]}
+      defaultPos={[1.44, 0.96, 0.34]}
       defaultRotY={-2.25}
-      defaultScale={0.1}
+      defaultScale={0.105}
     >
       {/* 우주 탐사 진입 힌트 */}
       <TelescopeLabel position={[0, 2.2, 0]} showPressE={mode === 'inZone'} />
