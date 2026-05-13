@@ -33,15 +33,16 @@ public class AuthFilter extends OncePerRequestFilter {
         String uri = request.getRequestURI();
         String normalizedUri = uri.startsWith("/api") ? uri.substring(4) : uri;
 
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
-            return true;
-        }
-
-        if (isProtectedAuthEndpoint(request.getMethod(), normalizedUri)) {
-            return false;
-        }
-
-        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
+        return true;
+//        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+//            return true;
+//        }
+//
+//        if (isProtectedAuthEndpoint(request.getMethod(), normalizedUri)) {
+//            return false;
+//        }
+//
+//        return WHITE_LIST.stream().anyMatch(normalizedUri::startsWith);
     }
 
     private static final List<String> WHITE_LIST = List.of(
