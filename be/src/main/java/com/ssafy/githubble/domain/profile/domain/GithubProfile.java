@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -71,6 +72,9 @@ public class GithubProfile {
     @Column(name = "this_year_contributions")
     private Integer thisYearContributions;
 
+    @Column(name = "last_synced_at")
+    private OffsetDateTime lastSyncedAt;
+
     @Column(name = "gitprofile_uuid", nullable = false, unique = true)
     private String gitprofileUuid;
 
@@ -95,7 +99,7 @@ public class GithubProfile {
             Integer publicReposCount,
             LocalDateTime createdAt,
             Integer thisYearContributions
-    ) {
+            ) {
         this.appuserId = appuserId;
         this.username = username;
         this.name = name;
@@ -110,6 +114,10 @@ public class GithubProfile {
         this.createdAt = createdAt;
         this.thisYearContributions = thisYearContributions;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    public void updateLastSyncedAt(OffsetDateTime lastSyncedAt) {
+        this.lastSyncedAt = lastSyncedAt;
     }
 
 }

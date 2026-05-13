@@ -1,0 +1,15 @@
+package com.ssafy.githubble.domain.profile.repository;
+
+import com.ssafy.githubble.domain.profile.domain.GithubProfile;
+import com.ssafy.githubble.domain.profile.domain.MyGithubRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface MyGithubRepositoryRepository extends JpaRepository<MyGithubRepository, Long> {
+    Optional<MyGithubRepository> findTopByProfileOrderByUpdatedAtDesc(GithubProfile profile);
+    Optional<MyGithubRepository> findByProfileAndGithubRepoId(GithubProfile profile, Long githubRepoId);
+    List<MyGithubRepository> findAllByProfileOrderByUpdatedAtDesc(GithubProfile profile);
+}
+
