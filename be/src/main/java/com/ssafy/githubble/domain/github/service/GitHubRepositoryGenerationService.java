@@ -122,7 +122,7 @@ public class GitHubRepositoryGenerationService {
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "다이어그램 생성 작업 시작");
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "설명 생성 작업 시작");
         // jobManager.send(jobId, GenerationJobEvent.STEP_STARTED), "테크 스택 생성 작업 시작");
-        
+
         // API 호출 종료되었으니 다이어그램은 생성 종료
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
         jobManager.jobCompleted(
@@ -137,7 +137,7 @@ public class GitHubRepositoryGenerationService {
             jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
             jobManager.complete(jobId);
         }
-        
+
         List<String> techStacks = extractTechStacks(events);
         // TODO: techStacks 저장
         // jobManager.send(jobId, GenerationJobEvent.STEP_COMPLETED), "테크 스택 생성 작업 완료");

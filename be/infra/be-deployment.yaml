@@ -138,5 +138,3 @@ spec:
                 secretKeyRef:
                   name: githubble-secret
                   key: AI_SERVER_GENERATE_PATH
-
-
