@@ -3,7 +3,8 @@ package com.ssafy.githubble.domain.ai.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
-import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
+import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
+import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -13,7 +14,9 @@ import com.ssafy.githubble.domain.ai.repository.QaEvalRepository;
 import com.ssafy.githubble.domain.auth.domain.User;
 import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;
+import dev.langchain4j.model.chat.StreamingChatModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,18 +49,21 @@ class QueryServiceTest {
         gitHubRepositoryRepository = mock(GitHubRepositoryRepository.class);
         conversationService = mock(AgentConversationService.class);
         queryService = new QueryService(
+                mock(RuleBasedQueryClassifier.class),
                 mock(RoutingService.class),
                 mock(GraphRetriever.class),
                 mock(VectorRetriever.class),
                 mock(HybridRetriever.class),
                 mock(GraphRagAssistant.class),
-                mock(StreamingGraphRagAssistant.class),
+                mock(StreamingChatModel.class),
                 mock(RagJudgeAssistant.class),
                 mock(QaEvalRepository.class),
                 mock(ArchitectureRepository.class),
                 gitHubRepositoryRepository,
                 new ObjectMapper(),
-                conversationService
+                conversationService,
+                mock(GitHubRepositoryParseService.class),
+                mock(SourceAnalysisAssistant.class)
         );
     }
 

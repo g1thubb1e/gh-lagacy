@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
 import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
+import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
+import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
+import com.ssafy.githubble.domain.ai.component.SourceTool;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
@@ -19,10 +22,13 @@ import com.ssafy.githubble.domain.ai.entity.QaEvalEntity;
 import com.ssafy.githubble.domain.ai.repository.QaEvalRepository;
 import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.neo4j.entity.Architecture;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.service.AiServices;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,8 +38,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,20 +55,25 @@ import java.util.regex.Pattern;
 @RequiredArgsConstructor
 public class QueryService {
 
+    private final RuleBasedQueryClassifier classifier;
     private final RoutingService routingService;
     private final GraphRetriever graphRetriever;
     private final VectorRetriever vectorRetriever;
     private final HybridRetriever hybridRetriever;
     private final GraphRagAssistant assistant;
-    private final StreamingGraphRagAssistant streamingAssistant;
+    private final StreamingChatModel streamingChatModel;
     private final RagJudgeAssistant ragJudgeAssistant;
     private final QaEvalRepository qaEvalRepository;
     private final ArchitectureRepository architectureRepository;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final ObjectMapper objectMapper;
     private final AgentConversationService conversationService;
+    private final GitHubRepositoryParseService gitHubRepositoryParseService;
+    private final SourceAnalysisAssistant sourceAnalysisAssistant;
 
     private static final Pattern SCORE_PATTERN = Pattern.compile("\\b(10|[1-9])\\b");
+    private static final Pattern NODE_META_PATTERN = Pattern.compile(
+            "\\s*<node-meta>\\s*(\\{.*?\\})\\s*</node-meta>\\s*$", Pattern.DOTALL);
 
     @Value("${graphrag.context.maxTokens:6000}")
     private int maxTokens;
@@ -68,36 +81,67 @@ public class QueryService {
     @Value("${graphrag.context.maxTokensLarge:20000}")
     private int maxTokensLarge;
 
-    private final String TEST_ANSWER = "### 1️⃣ 한눈에 보는 요약\n이 프로젝트는 **FastAPI 기반 백엔드가 전체 파이프라인을 오케스트레이션**하면서, GitHub에서 저장소 정보를 수집하고(`backend/app/services/github_service.py`), LLM(OpenAI)을 호출해 아키텍처 그래프/머메이드 결과를 생성한 뒤 검증까지 수행하는 구조입니다. 핵심은 `backend/app/main.py`의 **FastAPI Orchestrator**가 각 모듈을 연결해 “수집 → 프롬프트 구성 → LLM 호출 → 그래프 구성 → Mermaid 검증” 흐름을 완성한다는 점입니다.\n\n---\n\n### 2️⃣ 핵심 요소 (최대 3개)\n\n| 그룹 | 핵심 요소 | 위치 | 핵심 역할 |\n|------|---------|------|---------|\n| Generation Backend Core (FastAPI) | FastAPI Orchestrator | `backend/app/main.py` | 전체 요청 흐름을 조율하고 각 서비스(수집/프롬프트/생성/검증)를 연결하는 메인 엔트리포인트 |\n| Generation Backend Core (FastAPI) | Graph Structure Logic | `backend/app/services/graph_service.py` | LLM 출력과 원천 데이터를 바탕으로 최종 아키텍처 그래프 표현(예: JSON/Mermaid)을 구조화 |\n| Generation Backend Core (FastAPI) | Mermaid Validation Utility | `backend/scripts/validate_mermaid.mjs` | 생성된 Mermaid 코드의 문법/형식을 검증해 최종 산출물 품질을 보장 |\n\n---\n\n### 3️⃣ 핵심 흐름 (최대 3개)\n\n| 핵심 흐름 | 설명 |\n|---------|------|\n| FastAPI Orchestrator -- Fetch Raw Data --> GitHub Data Fetching | `backend/app/main.py`가 `backend/app/services/github_service.py`를 통해 GitHub API에서 메타데이터/파일 트리/README 등을 수집 |\n| FastAPI Orchestrator -- Contextual Prompting --> Prompt Generation Logic -- Instructions & Context --> AI Service Orchestration -- LLM API Call --> AI Model Provider (OpenAI) | 수집된 정보를 바탕으로 `backend/app/prompts.py`에서 프롬프트를 구성하고, `backend/app/services/openai_service.py`가 OpenAI 호출을 수행 |\n| AI Model Provider (OpenAI) -- Raw Output Data --> Graph Structure Logic -- Code Validation --> Mermaid Validation Utility -- Validated Code --> FastAPI Orchestrator | LLM 결과를 `backend/app/services/graph_service.py`가 그래프 형태로 정리한 뒤 `backend/scripts/validate_mermaid.mjs`로 Mermaid를 검증하고, 검증된 결과를 오케스트레이터로 반환 |\n\n";
+    private final String TEST_ANSWER = """
+            ### AI Agent 답변
+            Graph Structure Logic은 AI 모델이 뽑아낸 초기 그래프 결과를 **정규화된 DiagramGraph 형태로 구조화**하고, 저장소 파일트리/참조 무결성 관점에서 **그래프 자체의 검증(노드·그룹·엣지·path 정합성)**을 수행한 뒤, 최종적으로 **Mermaid 다이어그램 문자열로 컴파일**하는 핵심 서비스입니다. 또한 생성된 Mermaid는 별도의 Mermaid 검증 컴포넌트로 전달되어 문법 검증을 받는 흐름으로 연결됩니다.
+
+            ---
+
+            ### 1️⃣ 핵심 요소 (최대 3개)
+
+            | 그룹 | 핵심 요소 | 위치 | 핵심 역할 |
+            |------|---------|------|
+            | - | Graph Structure Logic | `backend/app/services/graph_service.py` | AI 출력 그래프를 검증·정규화하고 Mermaid로 컴파일하는 핵심 로직 |
+
+            ---
+
+            ### 2️⃣ 핵심 흐름 (최대 3개)
+
+            | 핵심 흐름 | 설명 |
+            |---------|------|
+            | [ai_model_provider] --Raw Output Data--> [Graph Structure Logic] | AI가 생성한 초기 구조(JSON/Mermaid 등)를 받아 최종 그래프 표현으로 구조화/정리 |
+            | [Graph Structure Logic] --Code Validation--> [mermaid_validator] | 컴파일된 Mermaid 문법을 외부 검증기로 보내 유효성 검사를 수행 |
+
+            ---
+
+            ### 3️⃣ 소스코드 분석
+            **참고한 소스 파일**: `backend/app/services/graph_service.py` \s
+            소스 기준으로 Graph Structure Logic은 `validate_diagram_graph()`에서 **ID 중복, groupId 존재 여부, 엣지 from/to 참조 무결성, 노드 path가 실제 파일트리(lookup)와 일치하는지** 등을 검증합니다. 이후 `compile_diagram_graph()`가 **그룹별 subgraph 구성, 노드/엣지 렌더링, (path가 있으면) GitHub URL 클릭 링크 추가**까지 포함해 최종 Mermaid flowchart 문자열을 생성합니다. Mermaid 검증기 호출 자체는 이 파일에 직접 구현돼 있지 않고, 검증 피드백 문자열을 만들기 위한 포맷팅(`format_graph_validation_feedback()`) 중심으로 구성되어 있습니다.
+
+            """;
 
     public QueryResponse answerWithConversation(Long appuserId, UUID conversationUuid, QueryRequest request, boolean testMode) {
         PreparedConversationQuery prepared = prepareConversationQuery(appuserId, conversationUuid, request, !testMode);
 
         String answer = TEST_ANSWER;
+        NodeMetaResult meta = extractNodeMeta(answer);
         try {
             if (!testMode) {
                 answer = assistant.ask(prepared.wrappedContext(), request.getQuestion());
+                meta = extractNodeMeta(answer);
             }
-            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, answer, null);
+            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, meta.answer(), null);
         } catch (RuntimeException e) {
             String fallback = "답변 생성 중 오류가 발생했습니다.";
             conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, fallback, e.getMessage());
             throw e;
         }
 
-        return buildConversationQueryResponse(answer, request.getArchId(), prepared);
+        return buildConversationQueryResponse(meta, request.getArchId(), prepared);
     }
 
     private QueryResponse buildConversationQueryResponse(
-            String answer,
+            NodeMetaResult meta,
             String requestedArchId,
             PreparedConversationQuery prepared
     ) {
         AgentConversation conversation = prepared.conversation();
         return QueryResponse.builder()
-                .answer(answer)
+                .answer(meta.answer())
                 .intent(prepared.intent())
                 .sources(prepared.context().sources())
+                .topNode(meta.topNode())
+                .keyNodes(meta.keyNodes())
                 .truncated(prepared.truncated())
                 .resolvedArchId(prepared.resolvedArchId().equals(requestedArchId) ? null : prepared.resolvedArchId())
                 .conversationUuid(conversation.getConversationUuid())
@@ -115,18 +159,18 @@ public class QueryService {
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
-                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String answer = TEST_ANSWER;
-        if (!testMode) {
-            answer = assistant.ask(wrappedContext, question);
-        }
+        String rawAnswer = testMode ? TEST_ANSWER : assistant.ask(wrappedContext, question);
+        NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
-                .answer(answer)
+                .answer(meta.answer())
                 .intent(intent)
                 .sources(ctx.sources())
+                .topNode(meta.topNode())
+                .keyNodes(meta.keyNodes())
                 .truncated(truncated)
                 .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
                 .build();
@@ -138,68 +182,171 @@ public class QueryService {
 
     public QueryResponse answerVector(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
-
         QueryIntent intent = QueryIntent.FALLBACK;
+        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
         String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
         boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
-        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}, sources={}",
-                intent, resolvedArchId, ctx.rawContext().length(), truncated, ctx.sources().size());
+        log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
+                intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String answer = assistant.ask(wrappedContext, question);
+        String rawAnswer = assistant.ask(wrappedContext, question);
+        NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
-                .answer(answer)
+                .answer(meta.answer())
                 .intent(intent)
                 .sources(ctx.sources())
+                .topNode(meta.topNode())
+                .keyNodes(meta.keyNodes())
                 .truncated(truncated)
                 .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
                 .build();
+    }
+
+    public QueryResponse retrieve(String question, String archId) {
+        String resolvedArchId = resolveArchId(archId);
+        QueryIntent intent = classifier.classify(question);
+        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+
+        return QueryResponse.builder()
+                .answer(ctx.rawContext())
+                .intent(intent)
+                .sources(ctx.sources())
+                .topNode(null)
+                .keyNodes(List.of())
+                .truncated(false)
+                .resolvedArchId(resolvedArchId.equals(archId) ? null : resolvedArchId)
+                .build();
+    }
+
+    public Flux<ServerSentEvent<String>> answerFlux(String question, String archId, boolean testMode, Long appuserId) {
+        String resolvedArchId = resolveArchId(archId);
+        QueryIntent intent = testMode ? QueryIntent.FALLBACK : routingService.classify(question);
+        log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+
+        ContextResult ctx = buildContext(intent, resolvedArchId, question);
+        int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
+        String wrappedContext = wrapAndTruncate(ctx.rawContext(), tokenBudget);
+        boolean truncated = wrappedContext.endsWith("[TRUNCATED]");
+
+        if (testMode) {
+            NodeMetaResult testMeta = extractNodeMeta(TEST_ANSWER);
+            List<String> chunks = new ArrayList<>();
+            for (int i = 0; i < testMeta.answer().length(); i += 4) {
+                chunks.add(testMeta.answer().substring(i, Math.min(i + 4, testMeta.answer().length())));
+            }
+            return Flux.fromIterable(chunks)
+                    .map(this::toTokenEvent)
+                    .delayElements(Duration.ofMillis(20))
+                    .concatWith(Flux.just(toDoneEvent(intent, testMeta.topNode(), testMeta.keyNodes(), truncated)));
+        }
+
+        return streamAnswer(question, resolvedArchId, wrappedContext, appuserId,
+                token -> toTokenEvent(token),
+                meta -> toDoneEvent(intent, meta.topNode(), meta.keyNodes(), truncated),
+                this::toErrorEvent);
     }
 
     public Flux<ServerSentEvent<String>> answerFluxWithConversation(Long appuserId, UUID conversationUuid, QueryRequest request) {
         PreparedConversationQuery prepared = prepareConversationQuery(appuserId, conversationUuid, request, true);
 
         StringBuilder answerBuffer = new StringBuilder();
-        return Flux.<ServerSentEvent<String>>create(sink ->
-            streamingAssistant.askStream(prepared.wrappedContext(), request.getQuestion())
-                .onPartialResponse(token -> {
-                    if (!sink.isCancelled()) {
-                        answerBuffer.append(token);
-                        sink.next(toApiResultEvent("token", Map.of("type", "token", "content", token)));
-                    }
-                })
-                .onCompleteResponse(response -> {
-                    if (!sink.isCancelled()) {
-                        conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, answerBuffer.toString(), null);
-                        Map<String, Object> data = new LinkedHashMap<>();
-                        data.put("type", "done");
-                        data.put("conversationUuid", prepared.conversation().getConversationUuid());
-                        data.put("repoUuid", findRepoUuid(prepared.conversation().getRepoId()));
-                        data.put("intent", prepared.intent().name());
-                        data.put("sources", prepared.context().sources());
-                        data.put("truncated", prepared.truncated());
-                        sink.next(toApiResultEvent("done", data));
-                        sink.complete();
-                    }
-                })
-                .onError(throwable -> {
-                    log.error("SSE 스트리밍 오류", throwable);
-                    if (!sink.isCancelled()) {
-                        String fallback = answerBuffer.isEmpty()
-                                ? "답변 생성 중 오류가 발생했습니다."
-                                : answerBuffer + "\n\n[ERROR] 답변 생성 중 오류가 발생했습니다.";
-                        conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT,
-                                fallback, throwable.getMessage());
-                        sink.next(toApiResultErrorEvent(throwable.getMessage()));
-                        sink.complete();
-                    }
-                })
-                .start()
-        ).subscribeOn(Schedulers.boundedElastic());
+        return streamAnswer(request.getQuestion(), prepared.resolvedArchId(), prepared.wrappedContext(), appuserId,
+                token -> {
+                    answerBuffer.append(token);
+                    return toApiResultEvent("token", Map.of("type", "token", "content", token));
+                },
+                meta -> {
+                    conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, meta.answer(), null);
+                    Map<String, Object> data = new LinkedHashMap<>();
+                    data.put("type", "done");
+                    data.put("conversationUuid", prepared.conversation().getConversationUuid());
+                    data.put("repoUuid", findRepoUuid(prepared.conversation().getRepoId()));
+                    data.put("intent", prepared.intent().name());
+                    data.put("sources", prepared.context().sources());
+                    data.put("topNode", meta.topNode());
+                    data.put("keyNodes", meta.keyNodes() != null ? meta.keyNodes() : List.of());
+                    data.put("truncated", prepared.truncated());
+                    return toApiResultEvent("done", data);
+                },
+                throwable -> {
+                    String fallback = answerBuffer.isEmpty()
+                            ? "답변 생성 중 오류가 발생했습니다."
+                            : answerBuffer + "\n\n[ERROR] 답변 생성 중 오류가 발생했습니다.";
+                    conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT,
+                            fallback, throwable.getMessage());
+                    return toApiResultErrorEvent(throwable.getMessage());
+                });
+    }
+
+    private Flux<ServerSentEvent<String>> streamAnswer(
+            String question,
+            String resolvedArchId,
+            String wrappedContext,
+            Long appuserId,
+            java.util.function.Function<String, ServerSentEvent<String>> tokenEventFactory,
+            java.util.function.Function<NodeMetaResult, ServerSentEvent<String>> doneEventFactory,
+            java.util.function.Function<Throwable, ServerSentEvent<String>> errorEventFactory
+    ) {
+        String[] parts = resolvedArchId.split("__", 2);
+        String owner = parts[0];
+        String repo = parts.length > 1 ? parts[1] : "";
+
+        SourceTool sourceTool = new SourceTool(appuserId, owner, repo,
+                gitHubRepositoryParseService, sourceAnalysisAssistant);
+
+        StreamingGraphRagAssistant toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
+                .streamingChatModel(streamingChatModel)
+                .tools(sourceTool)
+                .build();
+
+        StringBuilder buffer = new StringBuilder();
+        int[] emittedUpTo = {0};
+
+        return Flux.<ServerSentEvent<String>>create(sink -> {
+            toolAssistant.askStream(wrappedContext, question)
+                    .onPartialResponse(token -> {
+                        if (sink.isCancelled()) {
+                            return;
+                        }
+                        buffer.append(token);
+                        String s = buffer.toString();
+                        int metaStart = s.indexOf("<node-meta>");
+                        int safeEnd = metaStart >= 0
+                                ? metaStart
+                                : Math.max(emittedUpTo[0], s.length() - "<node-meta>".length() + 1);
+                        if (safeEnd > emittedUpTo[0]) {
+                            sink.next(tokenEventFactory.apply(s.substring(emittedUpTo[0], safeEnd)));
+                            emittedUpTo[0] = safeEnd;
+                        }
+                    })
+                    .onCompleteResponse(response -> {
+                        if (!sink.isCancelled()) {
+                            NodeMetaResult meta = extractNodeMeta(buffer.toString());
+                            sink.next(doneEventFactory.apply(meta));
+                            sink.complete();
+                        }
+                    })
+                    .onError(e -> {
+                        log.error("SSE 스트리밍 오류", e);
+                        if (!sink.isCancelled()) {
+                            sink.next(errorEventFactory.apply(e));
+                            sink.complete();
+                        }
+                    })
+                    .start();
+        })
+        .onErrorResume(e -> {
+            log.error("SSE 스트리밍 오류", e);
+            return Flux.just(errorEventFactory.apply(e));
+        })
+        .subscribeOn(Schedulers.boundedElastic());
     }
 
     private PreparedConversationQuery prepareConversationQuery(
@@ -248,6 +395,42 @@ public class QueryService {
         } catch (JsonProcessingException e) {
             return "resolvedArchId=" + resolvedArchId + ", intent=" + intent.name() + ", truncated=" + truncated;
         }
+    }
+
+    private ServerSentEvent<String> toTokenEvent(String token) {
+        try {
+            return ServerSentEvent.<String>builder()
+                    .data(objectMapper.writeValueAsString(Map.of("type", "token", "content", token)))
+                    .build();
+        } catch (JsonProcessingException e) {
+            return ServerSentEvent.<String>builder()
+                    .data("{\"type\":\"token\",\"content\":\"\"}")
+                    .build();
+        }
+    }
+
+    private ServerSentEvent<String> toDoneEvent(QueryIntent intent, String topNode, List<String> keyNodes, boolean truncated) {
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("type", "done");
+            payload.put("intent", intent.name());
+            payload.put("topNode", topNode);
+            payload.put("keyNodes", keyNodes != null ? keyNodes : List.of());
+            payload.put("truncated", truncated);
+            return ServerSentEvent.<String>builder()
+                    .data(objectMapper.writeValueAsString(payload))
+                    .build();
+        } catch (JsonProcessingException e) {
+            return ServerSentEvent.<String>builder()
+                    .data("{\"type\":\"done\"}")
+                    .build();
+        }
+    }
+
+    private ServerSentEvent<String> toErrorEvent(Throwable throwable) {
+        return ServerSentEvent.<String>builder()
+                .data("{\"type\":\"error\",\"message\":\"서버 오류가 발생했습니다\"}")
+                .build();
     }
 
     private ServerSentEvent<String> toApiResultEvent(String eventName, Object data) {
@@ -460,7 +643,6 @@ public class QueryService {
                         "type",        node.nodeType() != null ? node.nodeType() : "",
                         "label",       node.label(),
                         "description", truncateDescription(node.description()),
-                        "degree",      (int) node.degree(),
                         "path",        node.path() != null ? node.path() : "",
                         "groupId",     node.groupId() != null ? node.groupId() : "",
                         "hub",         node.hub()
@@ -541,6 +723,26 @@ public class QueryService {
             String wrappedContext,
             boolean truncated
     ) {}
+
+    private record NodeMetaResult(String answer, String topNode, List<String> keyNodes) {}
+
+    @SuppressWarnings("unchecked")
+    private NodeMetaResult extractNodeMeta(String raw) {
+        Matcher m = NODE_META_PATTERN.matcher(raw);
+        if (!m.find()) {
+            return new NodeMetaResult(raw, null, List.of());
+        }
+        String cleanAnswer = raw.substring(0, m.start()).stripTrailing();
+        try {
+            Map<String, Object> map = objectMapper.readValue(m.group(1), Map.class);
+            String topNode = (String) map.get("topNode");
+            List<String> keyNodes = (List<String>) map.getOrDefault("keyNodes", List.of());
+            return new NodeMetaResult(cleanAnswer, topNode, keyNodes);
+        } catch (JsonProcessingException e) {
+            log.warn("node-meta 파싱 실패: {}", m.group(1));
+            return new NodeMetaResult(cleanAnswer, null, List.of());
+        }
+    }
 
     // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
 
