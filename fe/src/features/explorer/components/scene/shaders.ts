@@ -35,13 +35,13 @@ export const ATMOSPHERE_SHADER = {
       // Fresnel-like rim effect based on camera view direction
       float rim = pow(1.0 - abs(dot(normalize(vNormal), vViewDir)), 2.5);
       
-      // Light falloff based on sun direction (normalized toward sun)
-      // vWorldPos is world space, but for lighting we often want normalized direction from center
+      // Directional lighting: darker on the side facing away from the sun
       vec3 posDir = normalize(vWorldPos); 
-      float lit = clamp(dot(posDir, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+      float dotSun = dot(posDir, sunDir);
+      // Tightened lighting: strictly follow the sun direction with no ambient glow
+      float lit = max(0.0, dotSun);
       
-      // Combine rim and lighting for a soft atmospheric glow
-      gl_FragColor = vec4(hazeColor * rim * 1.2 * lit, rim * 0.6 * lit);
+      gl_FragColor = vec4(hazeColor * rim * 1.2 * lit, rim * 0.7 * lit);
     }
   `
 };
@@ -60,10 +60,12 @@ export const RING_SHADER = {
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     varying vec3 vWorld;
+    varying vec3 vNormal;
     void main() {
         vUv = uv;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorld = wp.xyz;
+        vNormal = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0)); // Ring normal is up in local space
         gl_Position = projectionMatrix * viewMatrix * wp;
     }
   `,
@@ -71,6 +73,7 @@ export const RING_SHADER = {
     precision highp float;
     varying vec2 vUv;
     varying vec3 vWorld;
+    varying vec3 vNormal;
     uniform sampler2D ringMap;
     uniform vec3 sunDir;        // normalized, world-space, toward sun
     uniform vec3 planetCenter;  // world-space
@@ -80,23 +83,21 @@ export const RING_SHADER = {
     void main() {
         vec4 c = texture2D(ringMap, vUv);
 
-        // Distance from sun ray (origin = fragment, direction = sunDir) to planet center.
+        // 1. Analytic Planet Shadow
         vec3 oc = planetCenter - vWorld;
         float tProj = dot(oc, sunDir);
-        
-        // Closest point on the ray from fragment toward sun to the planet center
         vec3 closest = vWorld + sunDir * max(tProj, 0.0);
         float dist = length(closest - planetCenter);
-
-        // Only shadow if the planet is in front of the fragment along the sun direction.
         float inFront = step(0.0, tProj);
-        
-        // Soft shadow edge (penumbra)
         float shadow = smoothstep(planetRadius * 1.04, planetRadius * 0.96, dist) * inFront;
 
-        // Apply shadow: mix between full brightness and a dark factor
-        // 0.12 is the "ambient" light level in the shadow
-        c.rgb *= mix(1.0, 0.12, shadow);
+        // 2. Directional Lighting for Rings
+        // Strictly follow the sun angle with no ambient base
+        float lit = max(0.0, abs(dot(vNormal, sunDir)));
+
+        // Apply both lighting and shadow
+        c.rgb *= lit;
+        c.rgb *= mix(1.0, 0.15, shadow);
         
         gl_FragColor = vec4(c.rgb, c.a * opacity);
     }

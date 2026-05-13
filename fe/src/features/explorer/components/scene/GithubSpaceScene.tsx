@@ -1,7 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette, SMAA } from '@react-three/postprocessing'
 import { Suspense, useRef, useState, useEffect } from 'react'
-import { Environment } from '@react-three/drei'
 import * as THREE from 'three'
 
 import { BackgroundStars } from './BackgroundStars'
@@ -137,7 +136,6 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
             />
           ))}
 
-          <Environment files="/models/hdr_map.hdr" background={false} />
           <EffectComposer enableNormalPass={false} multisampling={0}>
             <SMAA />
             <Bloom

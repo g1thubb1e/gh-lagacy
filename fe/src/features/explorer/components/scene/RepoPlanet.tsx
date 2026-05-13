@@ -186,9 +186,9 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
           </mesh>
 
           {/* Atmospheric Haze Effect */}
-          <SaturnAtmosphere 
-            planetScale={planetScale} 
-            sunDirection={sunDirection} 
+          <SaturnAtmosphere
+            planetScale={planetScale}
+            sunDirection={sunDirection}
           />
         </group>
 
@@ -212,9 +212,9 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
             onPointerOver={(e) => onPointerOverPart(e, 'commits')}
             onPointerOut={onPointerOutPart}
           >
-            <SaturnRing 
-              planetScale={planetScale} 
-              commitsCount={repo.commits_count} 
+            <SaturnRing
+              planetScale={planetScale}
+              commitsCount={repo.commits_count}
               planetWorldPosition={position}
               sunDirection={sunDirection}
             />
