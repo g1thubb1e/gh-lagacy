@@ -11,7 +11,7 @@ import com.ssafy.githubble.domain.ai.repository.AgentConversationRepository;
 import com.ssafy.githubble.domain.ai.repository.AgentMessageRepository;
 import com.ssafy.githubble.domain.auth.domain.User;
 import com.ssafy.githubble.domain.auth.repository.UserRepository;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
