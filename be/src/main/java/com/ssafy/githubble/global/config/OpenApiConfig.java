@@ -102,7 +102,7 @@ public class OpenApiConfig {
         ));
         putExample(schemas, "QueryRequest", Map.of(
                 "question", "이 저장소의 인증 흐름은 어떤 파일에서 시작하나요?",
-                "archId", "spring-projects__spring-petclinic"
+                "repoUuid", "11111111-1111-1111-1111-111111111111"
         ));
         putExample(schemas, "IngestRequest", Map.of(
                 "username", "spring-projects",

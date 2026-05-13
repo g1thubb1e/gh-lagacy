@@ -110,6 +110,7 @@ public class GitHubRepositoryParseService {
         log.info("repository parse completed for {}/{}", owner, repo);
 
         return new ParsedRepositoryResponse(
+                repositoryEntity.getRepoUuid(),
                 owner,
                 repo,
                 repository.fullName(),

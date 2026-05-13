@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.ai.dto.reseponse;
+package com.ssafy.githubble.domain.ai.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
