@@ -49,6 +49,7 @@ public class AuthFilter extends OncePerRequestFilter {
             "/v1/ingest",
             "/v1/feedback",
             "/v1/admin",
+            "/sse",
             "/v1/agent/qa-answer",
             "/v1/agent/route",
             "/swagger",

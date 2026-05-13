@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import quote
 
 import requests
 
@@ -79,9 +80,21 @@ class GitHubService:
             stargazer_count = None
         return data.get("default_branch") or "main", bool(data.get("private")), stargazer_count
 
-    def get_github_file_paths_as_list(self, username: str, repo: str, branch: str) -> str:
+    def get_commit_tree_sha(self, username: str, repo: str, commit_sha: str) -> str:
         data = _fetch_json(
-            f"https://api.github.com/repos/{username}/{repo}/git/trees/{branch}?recursive=1",
+            f"https://api.github.com/repos/{username}/{repo}/git/commits/{commit_sha}",
+            self._get_headers(),
+            "Commit not found.",
+        )
+        tree = data.get("tree")
+        tree_sha = tree.get("sha") if isinstance(tree, dict) else None
+        if not isinstance(tree_sha, str) or not tree_sha:
+            raise ValueError("Could not resolve commit tree.")
+        return tree_sha
+
+    def get_github_file_paths_as_list(self, username: str, repo: str, tree_sha: str) -> str:
+        data = _fetch_json(
+            f"https://api.github.com/repos/{username}/{repo}/git/trees/{tree_sha}?recursive=1",
             self._get_headers(),
             "Could not fetch repository file tree.",
         )
@@ -96,9 +109,10 @@ class GitHubService:
             )
         return "\n".join(paths)
 
-    def get_github_readme(self, username: str, repo: str) -> str:
+    def get_github_readme(self, username: str, repo: str, commit_sha: str) -> str:
+        encoded_ref = quote(commit_sha, safe="")
         data = _fetch_json(
-            f"https://api.github.com/repos/{username}/{repo}/readme",
+            f"https://api.github.com/repos/{username}/{repo}/readme?ref={encoded_ref}",
             self._get_headers(),
             "No README found for the specified repository.",
         )
@@ -111,19 +125,21 @@ class GitHubService:
             return base64.b64decode(content).decode("utf-8")
         return content
 
-    def get_github_data(self, username: str, repo: str) -> GithubData:
+    def get_github_data(self, username: str, repo: str, commit_sha: str) -> GithubData:
         default_branch, is_private, stargazer_count = self.get_repo_metadata(username, repo)
         if is_private:
             raise PrivateRepositoryUnsupportedError("Private repositories are not supported.")
+        tree_sha = self.get_commit_tree_sha(username, repo, commit_sha)
         with ThreadPoolExecutor(max_workers=2) as executor:
             file_tree_future = executor.submit(
-                self.get_github_file_paths_as_list, username, repo, default_branch
+                self.get_github_file_paths_as_list, username, repo, tree_sha
             )
-            readme_future = executor.submit(self.get_github_readme, username, repo)
+            readme_future = executor.submit(self.get_github_readme, username, repo, commit_sha)
             file_tree = file_tree_future.result()
             readme = readme_future.result()
         return GithubData(
             default_branch=default_branch,
+            commit_sha=commit_sha,
             file_tree=file_tree,
             readme=readme,
             is_private=is_private,

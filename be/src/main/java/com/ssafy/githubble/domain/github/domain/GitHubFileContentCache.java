@@ -1,4 +1,4 @@
-package com.ssafy.githubble.domain.github.entity;
+package com.ssafy.githubble.domain.github.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

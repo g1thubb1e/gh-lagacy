@@ -23,12 +23,12 @@ def build_successful_diagram_state_payload(
     *,
     username: str,
     repo: str,
+    commit_sha: str,
     explanation: str,
     graph: dict[str, Any],
     tech_stacks: list[str] | None,
     diagram: str,
     audit: dict[str, Any],
-    used_own_key: bool,
     stargazer_count: int | None,
     visibility: ArtifactVisibility,
     slim_audit: dict[str, Any],
@@ -39,15 +39,34 @@ def build_successful_diagram_state_payload(
         "visibility": visibility,
         "username": username,
         "repo": repo,
+        "commitSha": commit_sha,
         "stargazerCount": stargazer_count,
         "diagram": diagram,
         "explanation": explanation,
         "graph": graph,
         "techStacks": tech_stacks or [],
         "generatedAt": updated_at,
-        "usedOwnKey": used_own_key,
         "latestSessionSummary": slim_audit,
         "lastSuccessfulAt": updated_at,
+    }
+
+
+def build_mermaid_artifact_payload(
+    *,
+    username: str,
+    repo: str,
+    commit_sha: str,
+    diagram: str,
+    audit: dict[str, Any],
+) -> dict[str, Any]:
+    updated_at = str(audit.get("updatedAt") or audit.get("createdAt") or "")
+    return {
+        "version": 1,
+        "username": username,
+        "repo": repo,
+        "commitSha": commit_sha,
+        "diagram": diagram,
+        "generatedAt": updated_at,
     }
 
 
@@ -159,31 +178,19 @@ class _S3ArtifactStore:
         latest_session_summary: dict[str, Any],
         github_pat: str | None = None,
     ) -> bool:
-        bucket, artifact_key = self.locator.resolve_location(
-            username=username,
-            repo=repo,
-            visibility=visibility,
-            github_pat=github_pat,
-        )
-        artifact = self.get_json_object(bucket, artifact_key)
-        if not artifact:
-            return False
-
-        artifact["latestSessionSummary"] = latest_session_summary
-        self.put_json_object(bucket, artifact_key, artifact)
-        return True
+        return False
 
     def save_successful_diagram_state(
         self,
         *,
         username: str,
         repo: str,
+        commit_sha: str,
         explanation: str,
         graph: dict[str, Any],
         tech_stacks: list[str] | None,
         diagram: str,
         audit: dict[str, Any],
-        used_own_key: bool,
         stargazer_count: int | None,
         visibility: ArtifactVisibility,
         github_pat: str | None = None,
@@ -195,18 +202,12 @@ class _S3ArtifactStore:
             visibility=visibility,
             github_pat=github_pat,
         )
-        payload = build_successful_diagram_state_payload(
+        payload = build_mermaid_artifact_payload(
             username=username,
             repo=repo,
-            explanation=explanation,
-            graph=graph,
-            tech_stacks=tech_stacks,
+            commit_sha=commit_sha,
             diagram=diagram,
             audit=audit,
-            used_own_key=used_own_key,
-            stargazer_count=stargazer_count,
-            visibility=visibility,
-            slim_audit=slim_audit,
         )
         self.put_json_object(bucket, artifact_key, payload)
         return bucket, artifact_key
@@ -257,6 +258,7 @@ class DiagramStateRepository:
         *,
         username: str,
         repo: str,
+        commit_sha: str | None = None,
         audit: dict[str, Any],
         visibility: ArtifactVisibility | None = None,
         github_pat: str | None = None,
@@ -284,11 +286,11 @@ class DiagramStateRepository:
         *,
         username: str,
         repo: str,
+        commit_sha: str,
         explanation: str,
         graph: dict[str, Any],
         diagram: str,
         audit: dict[str, Any],
-        used_own_key: bool,
         stargazer_count: int | None,
         tech_stacks: list[str] | None = None,
         visibility: ArtifactVisibility = "public",
@@ -301,12 +303,12 @@ class DiagramStateRepository:
         return self.artifact_store.save_successful_diagram_state(
             username=username,
             repo=repo,
+            commit_sha=commit_sha,
             explanation=explanation,
             graph=graph,
             tech_stacks=tech_stacks,
             diagram=diagram,
             audit=audit,
-            used_own_key=used_own_key,
             stargazer_count=stargazer_count,
             visibility=visibility,
             github_pat=github_pat,
@@ -318,11 +320,11 @@ class DiagramStateRepository:
         *,
         username: str,
         repo: str,
+        commit_sha: str,
         explanation: str,
         graph: dict[str, Any],
         diagram: str,
         audit: dict[str, Any],
-        used_own_key: bool,
         stargazer_count: int | None,
         tech_stacks: list[str] | None = None,
         visibility: ArtifactVisibility = "public",
@@ -330,12 +332,12 @@ class DiagramStateRepository:
         return build_successful_diagram_state_payload(
             username=username,
             repo=repo,
+            commit_sha=commit_sha,
             explanation=explanation,
             graph=graph,
             tech_stacks=tech_stacks,
             diagram=diagram,
             audit=audit,
-            used_own_key=used_own_key,
             stargazer_count=stargazer_count,
             visibility=visibility,
             slim_audit=self._slim_audit(audit),

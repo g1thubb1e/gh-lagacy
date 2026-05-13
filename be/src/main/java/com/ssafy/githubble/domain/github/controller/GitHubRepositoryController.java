@@ -1,10 +1,14 @@
 package com.ssafy.githubble.domain.github.controller;
 
 import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseRequest;
+import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
+import com.ssafy.githubble.domain.github.dto.response.GitHubRepoSummaryResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryGenerationService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +16,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,17 +25,71 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/v1/github")
 @Tag(name = "GitHub Repository", description = "로그인 사용자의 GitHub 권한으로 저장소 메타데이터와 구조를 파싱하는 API")
 @SecurityRequirement(name = "cookieAuth")
 public class GitHubRepositoryController {
 
+    private final GitHubRepositoryService gitHubRepositoryService;
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
+    private final GitHubRepositoryGenerationService gitHubRepositoryGenerationService;
 
-    public GitHubRepositoryController(GitHubRepositoryParseService gitHubRepositoryParseService) {
-        this.gitHubRepositoryParseService = gitHubRepositoryParseService;
+    @Operation(
+            summary = "레포지토리 생성 작업 SSE 구독",
+            description = "owner/repo 기준으로 진행 중인 레포지토리 생성 작업의 단계별 이벤트를 SSE로 구독합니다."
+    )
+    @GetMapping("/{owner}/{repo}/sse")
+    public SseEmitter subscribe(
+            @PathVariable String owner,
+            @PathVariable String repo){
+        SseEmitter emitter = new SseEmitter(5 * 60 * 1000L);
+        String jobId = owner + "/" + repo;
+        return gitHubRepositoryGenerationService.subscribeSSE(jobId, emitter);
+    }
+
+    @Operation(
+            summary = "레포지토리 관련 데이터를 생성합니다.",
+            description = "sse 이벤트를 발행합니다."
+    )
+    @PostMapping("/{owner}/{repo}/generation")
+    public ResponseEntity<ApiResult<Void>> startEvent(
+            HttpServletRequest httpServletRequest,
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
+        gitHubRepositoryGenerationService.generate(appuserId, owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS);
+    }
+
+    @Operation(
+            summary = "레포지토리 다이어그램을 조회합니다.",
+            description = "다이어그램과 메타데이터를 반환합니다."
+    )
+    @GetMapping("/{owner}/{repo}/diagram")
+    public ResponseEntity<ApiResult<GitDiagramResponse>> getDiagram(
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        GitDiagramResponse response = gitHubRepositoryService.getDiagram(owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "레포지토리 AI 요약 정보를 조회합니다.",
+            description = "레포 요약을 반환합니다."
+    )
+    @GetMapping("/{owner}/{repo}/summary")
+    public ResponseEntity<ApiResult<GitHubRepoSummaryResponse>> getSummary(
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        GitHubRepoSummaryResponse response = gitHubRepositoryService.getSummary(owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
     @Operation(

@@ -25,7 +25,8 @@ import java.util.Map;
                 contact = @Contact(name = "GitHubble Backend")
         ),
         servers = {
-                @Server(url = "http://localhost:8080", description = "Local backend")
+                @Server(url = "http://localhost:8080", description = "Local backend"),
+                @Server(url = "https://githubble.site", description = "Remote backend")
         }
 )
 @SecurityScheme(

@@ -1,6 +1,6 @@
 package com.ssafy.githubble.domain.github.repository;
 
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryTreeCache;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTreeCache;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

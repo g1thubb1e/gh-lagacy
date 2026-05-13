@@ -3,6 +3,9 @@ package com.ssafy.githubble.domain.ai.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.ai.dto.request.IngestRequest;
 import com.ssafy.githubble.domain.ai.service.IngestionService;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobEvent;
+import com.ssafy.githubble.domain.github.domain.enums.GenerationJobStep;
+import com.ssafy.githubble.global.etc.JobManager;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,6 +25,7 @@ import java.util.Map;
 public class IngestionController {
 
     private final IngestionService ingestionService;
+    private final JobManager jobManager;
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper;
 
@@ -29,7 +33,16 @@ public class IngestionController {
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
     public Map<String, Object> ingest(@Valid @RequestBody IngestRequest request) {
-        return ingestionService.ingest(request);
+        String jobId = request.username() + "/" + request.repo();
+        jobManager.send(jobId, GenerationJobEvent.STEP_STARTED,"RAG 생성 작업 시작");
+        Map<String, Object> result =  ingestionService.ingest(request);
+        jobManager.jobCompleted(
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG, "RAG 생성 작업 완료");
+        if(jobManager.completeCheck(jobId)){
+            jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
+            jobManager.complete(jobId);
+        }
+        return result;
     }
 
     @Operation(summary = "아키텍처 테스트 데이터 적재", description = "docs/test-data/test_diagram.json 파일을 읽어 테스트용 아키텍처 데이터를 적재합니다. 요청 body는 없습니다.")

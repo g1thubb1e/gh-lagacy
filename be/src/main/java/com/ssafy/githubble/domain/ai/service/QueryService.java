@@ -20,7 +20,7 @@ import com.ssafy.githubble.domain.ai.entity.AgentConversation;
 import com.ssafy.githubble.domain.ai.entity.AgentMessageRole;
 import com.ssafy.githubble.domain.ai.entity.QaEvalEntity;
 import com.ssafy.githubble.domain.ai.repository.QaEvalRepository;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.global.code.ErrorCode;

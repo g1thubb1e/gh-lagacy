@@ -1,7 +1,7 @@
 package com.ssafy.githubble.domain.ai.entity;
 
 import com.ssafy.githubble.domain.auth.domain.User;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
