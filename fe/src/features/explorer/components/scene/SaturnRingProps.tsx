@@ -125,6 +125,8 @@ function makeRingGeometry(inner: number, outer: number): THREE.RingGeometry {
     return geo
 }
 
+import { RING_SHADER } from './shaders';
+
 export function SaturnRing({ planetScale, commitsCount }: SaturnRingsProps) {
     const cappedCommits = Math.min(commitsCount, 40000)
 
@@ -142,18 +144,29 @@ export function SaturnRing({ planetScale, commitsCount }: SaturnRingsProps) {
 
     // Saturn's real axial tilt: 26.73°
     const tilt = THREE.MathUtils.degToRad(26.73)
+    const sunPos = useMemo(() => new THREE.Vector3(-100, 30, 100).normalize(), []);
+
+    const ringUniforms = useMemo(() => ({
+        ...RING_SHADER.uniforms,
+        ringMap: { value: texture },
+        sunDir: { value: sunPos },
+        planetRadius: { value: planetScale * 1.02 },
+        opacity: { value: opacity }
+    }), [texture, sunPos, planetScale, opacity]);
 
     return (
         <group rotation={[0.06, 0, tilt]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} geometry={geometry}>
-                <meshBasicMaterial
-                    map={texture}
-                    side={THREE.DoubleSide}
+                <shaderMaterial
+                    uniforms={ringUniforms}
+                    vertexShader={RING_SHADER.vertexShader}
+                    fragmentShader={RING_SHADER.fragmentShader}
                     transparent
-                    opacity={opacity}
+                    side={THREE.DoubleSide}
                     depthWrite={false}
                 />
             </mesh>
         </group>
     )
 }
+

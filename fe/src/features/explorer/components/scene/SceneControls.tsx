@@ -84,13 +84,17 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         transitionTimeRemaining.current -= delta;
 
         // Dynamic distance factor based on planet size
-        // planetScale is roughly 0.5 to 2.2.
-        const distFactor = Math.max(planetScale * 1.4, 0.8);
+        // For planet/commits, we need more space. For asteroids, we want to be closer.
+        const isAsteroid = selectedPart === 'prs' || selectedPart === 'issues';
+        const distFactor = isAsteroid 
+          ? Math.max(planetScale * 0.4, 0.5) // Much smaller factor for small asteroids
+          : Math.max(planetScale * 1.4, 0.8);
 
         offset.set(5 * distFactor, 3 * distFactor, 10 * distFactor);
         if (selectedPart === 'commits') offset.set(0, 10 * distFactor, 12 * distFactor);
-        else if (selectedPart === 'prs') offset.set(7 * distFactor, 4 * distFactor, 9 * distFactor);
-        else if (selectedPart === 'issues') offset.set(-9 * distFactor, -2 * distFactor, 9 * distFactor);
+        else if (selectedPart === 'prs') offset.set(2.5 * distFactor, 1.5 * distFactor, 4 * distFactor); // Closer look at PRs
+        else if (selectedPart === 'issues') offset.set(-3 * distFactor, -1.5 * distFactor, 4 * distFactor); // Closer look at Issues
+
 
         idealPos.copy(vec).add(offset);
 
