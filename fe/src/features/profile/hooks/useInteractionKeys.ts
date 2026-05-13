@@ -1,12 +1,20 @@
 // src/features/profile/hooks/useInteractionKeys.ts
 import { useEffect } from 'react';
 import { useStarInteractionStore } from '../stores/starInteractionStore';
+import { useTelescopeInteractionStore } from '../stores/telescopeInteractionStore';
 // 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
 
 export function useInteractionKeys() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+
+      // === Telescope === (우주 씬 진입 — 우선순위 최상위)
+      const tele = useTelescopeInteractionStore.getState();
+      if (key === 'e' && tele.mode === 'inZone') {
+        tele.startTransition();
+        return;
+      }
 
       // === Star ===
       const star = useStarInteractionStore.getState();

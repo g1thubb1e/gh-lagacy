@@ -12,6 +12,7 @@ import { Character, CameraFollow } from '../features/profile/components/characte
 import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
+import { ObserveDesk, TelescopeTransition } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
@@ -112,6 +113,9 @@ export default function ProfilePage() {
       {showLoading && (
         <ProfileLoadingOverlay onFadeStart={() => setZoomStarted(true)} onFinished={() => setShowLoading(false)} />
       )}
+
+      {/* 망원경 진입 전환 오버레이 — Canvas 바깥(DOM) */}
+      <TelescopeTransition />
       <Canvas
         shadows
         dpr={[1, 1.5]}
@@ -154,14 +158,11 @@ export default function ProfilePage() {
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
-            <group position={[0, 0.21, -3]}>
+            <group position={[2, 0.21, -4]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
-            {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}
-            <mesh position={[2, 0.5, -1.5]} castShadow>
-              <cylinderGeometry args={[0.2, 0.4, 1, 16]} />
-              <meshStandardMaterial color="#888" metalness={0.8} roughness={0.3} />
-            </mesh>
+            {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
+            <ObserveDesk position={[-4, 0, -3.9]} centerpiece="orrery" characterRef={characterRef} />
 
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
