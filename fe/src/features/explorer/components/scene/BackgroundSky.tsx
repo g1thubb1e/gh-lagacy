@@ -25,7 +25,7 @@ export function BackgroundSky({ intensity }: BackgroundSkyProps) {
   }, [scene])
 
   // Calculate dynamic brightness
-  const brightness = 0.5 + intensity * 1.5
+  const brightness = 4.0 + intensity * 1.5
 
   useFrame(({ camera }) => {
     if (groupRef.current) {
