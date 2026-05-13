@@ -24,7 +24,7 @@ public class JobManager {
 
     private final Set<GenerationJobStep> todoList = Set.of(
             GenerationJobStep.DIAGRAM,
-            GenerationJobStep.PRASING,
+            GenerationJobStep.PARSING,
             GenerationJobStep.EXPLANATION,
             GenerationJobStep.RAG
             //, GenerationJobStep.TECH_STACK

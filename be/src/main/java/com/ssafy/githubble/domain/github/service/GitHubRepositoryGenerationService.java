@@ -78,7 +78,7 @@ public class GitHubRepositoryGenerationService {
             } catch (Exception e) {
                 Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
                 log.error("repository generation failed for {}/{}: {}", owner, repo, cause.getMessage(), cause);
-                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURED, "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
+                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURRED, "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
             } finally {
                 jobManager.complete(jobId);
             }
@@ -115,7 +115,7 @@ public class GitHubRepositoryGenerationService {
                 .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
         jobManager.jobCompleted(
-                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PRASING, "github 파싱 작업 완료");
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING, "github 파싱 작업 완료");
 
         log.info("diagram generation start for {}/{}", owner, repo);
         // gitdiagram 관련 작업
