@@ -13,10 +13,7 @@ preloadFont(
     font: R3F_FONTS.pixelKrSmall,
     characters: STAR_LABEL_CHARS,
   },
-  () => {
-    // 개발 중에만 확인용으로 두시고, 프로덕션에서는 지우셔도 됩니다
-    console.log('[font] Galmuri9 preloaded');
-  },
+  () => {},
 );
 
 createRoot(document.getElementById('root')!).render(
