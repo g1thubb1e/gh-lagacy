@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { RepoData } from '../../../../types/github'
-import { SaturnRing } from './SaturnRingProps'
+import { SaturnRing, SaturnAtmosphere } from './SaturnRing'
 import { LANGUAGE_COLORS } from '../../constants/colors';
 import {
   PLANET_BASE_SCALE,
@@ -21,7 +21,6 @@ import {
 import { RingSystem } from './RingSystem';
 import { PlanetAsteroidBelt } from './PlanetAsteroidBelt';
 import { IssueAsteroids } from './IssueAsteroids';
-import { ATMOSPHERE_SHADER } from './shaders';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
 
@@ -90,34 +89,6 @@ function makePlanetTexture(baseColorHex: string): THREE.CanvasTexture {
   return tex;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Atmosphere Haze Component (Reacts to Sun)
-// ─────────────────────────────────────────────────────────────────────────────
-const AtmosphereHaze = ({ radius, sunPos }: { radius: number, sunPos: THREE.Vector3 }) => {
-  const shaderRef = useRef<THREE.ShaderMaterial>(null);
-  const sunDir = useMemo(() => sunPos.clone().normalize(), [sunPos]);
-
-  const uniforms = useMemo(() => ({
-    ...ATMOSPHERE_SHADER.uniforms,
-    sunDir: { value: sunDir },
-  }), [sunDir]);
-
-  return (
-    <mesh scale={[1.03, 1.03, 1.03]}>
-      <sphereGeometry args={[radius, 64, 64]} />
-      <shaderMaterial
-        ref={shaderRef}
-        transparent
-        depthWrite={false}
-        side={THREE.BackSide}
-        uniforms={uniforms}
-        vertexShader={ATMOSPHERE_SHADER.vertexShader}
-        fragmentShader={ATMOSPHERE_SHADER.fragmentShader}
-      />
-    </mesh>
-  );
-};
-
 export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart, onHoverPart }: RepoPlanetProps) {
   const groupRef = useRef<THREE.Group>(null)
   const planetRef = useRef<THREE.Group>(null)
@@ -127,6 +98,7 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
 
   // Sun position from SceneEffects ([-100, 30, 100])
   const sunPos = useMemo(() => new THREE.Vector3(-100, 30, 100), []);
+  const sunDirection = useMemo(() => sunPos.toArray() as [number, number, number], [sunPos]);
 
   useEffect(() => {
     if (isActiveRepo && onTrackObject) {
@@ -214,7 +186,10 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
           </mesh>
 
           {/* Atmospheric Haze Effect */}
-          <AtmosphereHaze radius={planetScale} sunPos={sunPos} />
+          <SaturnAtmosphere 
+            planetScale={planetScale} 
+            sunDirection={sunDirection} 
+          />
         </group>
 
         <RingSystem isVisible={isSceneVisible}>
@@ -237,7 +212,12 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
             onPointerOver={(e) => onPointerOverPart(e, 'commits')}
             onPointerOut={onPointerOutPart}
           >
-            <SaturnRing planetScale={planetScale} commitsCount={repo.commits_count} />
+            <SaturnRing 
+              planetScale={planetScale} 
+              commitsCount={repo.commits_count} 
+              planetWorldPosition={position}
+              sunDirection={sunDirection}
+            />
           </group>
 
           {issueAsteroidCount > 0 && (

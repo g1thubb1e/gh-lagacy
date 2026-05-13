@@ -1,15 +1,28 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { RING_SHADER, ATMOSPHERE_SHADER } from './shaders'
+
+// ─────────────────────────────────────────────────────────────────────────
+// SaturnRing — realistic procedural rings with analytic planet shadow.
+// ─────────────────────────────────────────────────────────────────────────
 
 interface SaturnRingsProps {
     planetScale: number
     commitsCount: number
+    /** World-space position of the planet center. Default [0, 0, 0]. */
+    planetWorldPosition?: [number, number, number]
+    /** Direction TOWARD the sun, in world space. Will be normalized. */
+    sunDirection?: [number, number, number]
+}
+
+interface SaturnAtmosphereProps {
+    planetScale: number
+    color?: string
+    sunDirection?: [number, number, number]
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Procedural ring texture — modeled on Saturn's real ring divisions
-// (C, B, Cassini Division, A with Encke/Keeler gaps, Roche, F).
-// Returns a thin radial strip; we remap UVs so u = radial position.
+// Procedural ring texture — Saturn's real divisions (C, B, Cassini, A, F)
 // ─────────────────────────────────────────────────────────────────────────
 function makeRingTexture(width = 4096): THREE.CanvasTexture {
     const cv = document.createElement('canvas')
@@ -18,8 +31,7 @@ function makeRingTexture(width = 4096): THREE.CanvasTexture {
     const ctx = cv.getContext('2d')!
     const img = ctx.createImageData(width, 16)
 
-    // Saturn ring radii (in Saturn radii). u=0 → rMin, u=1 → rMax.
-    const rMin = 1.24 // inner edge of C ring
+    const rMin = 1.24 // inner edge of C ring (in Saturn radii)
     const rMax = 2.34 // outer edge of F ring
 
     const hash = (n: number) => (Math.sin(n * 12.9898) * 43758.5453) % 1
@@ -59,7 +71,7 @@ function makeRingTexture(width = 4096): THREE.CanvasTexture {
             cr = 150; cg = 122; cb = 92
             a = 0.16
         } else {
-            // F Ring — narrow & bright
+            // F Ring — narrow, bright
             const t = (r - 2.32) / 0.02
             cr = 235; cg = 215; cb = 180
             a = Math.max(0, 0.85 - Math.abs(t - 0.5) * 2.2)
@@ -106,8 +118,7 @@ function makeRingTexture(width = 4096): THREE.CanvasTexture {
     return tex
 }
 
-// Custom radial UVs — default RingGeometry UVs map to xy, which doesn't work
-// for a radial-banded texture. Remap so u = (r - inner) / (outer - inner).
+// Custom radial UVs — remap so u = (r - inner) / (outer - inner).
 function makeRingGeometry(inner: number, outer: number): THREE.RingGeometry {
     const geo = new THREE.RingGeometry(inner, outer, 256, 8)
     const pos = geo.attributes.position
@@ -125,9 +136,46 @@ function makeRingGeometry(inner: number, outer: number): THREE.RingGeometry {
     return geo
 }
 
-import { RING_SHADER } from './shaders';
+// ─────────────────────────────────────────────────────────────────────────
+// SaturnAtmosphere — soft rim haze around the planet.
+// ─────────────────────────────────────────────────────────────────────────
+export function SaturnAtmosphere({ planetScale, color = '#f3d8a8', sunDirection = [-1, 0.25, 0.6] }: SaturnAtmosphereProps) {
+    const colorVec = useMemo(() => new THREE.Color(color), [color])
+    const sunDirVec = useMemo(() => new THREE.Vector3(...sunDirection).normalize(), [sunDirection])
 
-export function SaturnRing({ planetScale, commitsCount }: SaturnRingsProps) {
+    const uniforms = useMemo(() => ({
+        ...ATMOSPHERE_SHADER.uniforms,
+        hazeColor: { value: colorVec },
+        sunDir: { value: sunDirVec }
+    }), [colorVec, sunDirVec])
+
+    // Update uniform in place if sunDirection changes without recreating material
+    uniforms.sunDir.value.set(...sunDirection).normalize()
+
+    return (
+        <mesh>
+            <sphereGeometry args={[planetScale * 1.025, 64, 48]} />
+            <shaderMaterial
+                vertexShader={ATMOSPHERE_SHADER.vertexShader}
+                fragmentShader={ATMOSPHERE_SHADER.fragmentShader}
+                uniforms={uniforms}
+                transparent
+                depthWrite={false}
+                side={THREE.BackSide}
+            />
+        </mesh>
+    )
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// SaturnRing
+// ─────────────────────────────────────────────────────────────────────────
+export function SaturnRing({
+    planetScale,
+    commitsCount,
+    planetWorldPosition = [0, 0, 0],
+    sunDirection = [-1, 0.25, 0.6],
+}: SaturnRingsProps) {
     const cappedCommits = Math.min(commitsCount, 40000)
 
     // Inner edge sits just outside the planet; outer width scales with commits.
@@ -136,37 +184,46 @@ export function SaturnRing({ planetScale, commitsCount }: SaturnRingsProps) {
     const extraWidth = (cappedCommits / 40000) * planetScale * 0.6
     const outer = inner + baseWidth + extraWidth
 
-    // Density → overall opacity (so commits stays meaningful even at fixed size)
     const opacity = 0.55 + (cappedCommits / 40000) * 0.45
 
     const texture = useMemo(() => makeRingTexture(4096), [])
     const geometry = useMemo(() => makeRingGeometry(inner, outer), [inner, outer])
 
+    const uniforms = useMemo(
+        () => ({
+            ...RING_SHADER.uniforms,
+            ringMap: { value: texture },
+            sunDir: {
+                value: new THREE.Vector3(...sunDirection).normalize(),
+            },
+            planetCenter: { value: new THREE.Vector3(...planetWorldPosition) },
+            planetRadius: { value: planetScale * 1.02 },
+            opacity: { value: opacity },
+        }),
+        [texture, planetScale, opacity]
+    )
+
+    // Keep uniforms in sync with props without recreating the material.
+    uniforms.sunDir.value.set(...sunDirection).normalize()
+    uniforms.planetCenter.value.set(...planetWorldPosition)
+    uniforms.planetRadius.value = planetScale * 1.02
+    uniforms.opacity.value = opacity
+
     // Saturn's real axial tilt: 26.73°
     const tilt = THREE.MathUtils.degToRad(26.73)
-    const sunPos = useMemo(() => new THREE.Vector3(-100, 30, 100).normalize(), []);
-
-    const ringUniforms = useMemo(() => ({
-        ...RING_SHADER.uniforms,
-        ringMap: { value: texture },
-        sunDir: { value: sunPos },
-        planetRadius: { value: planetScale * 1.02 },
-        opacity: { value: opacity }
-    }), [texture, sunPos, planetScale, opacity]);
 
     return (
         <group rotation={[0.06, 0, tilt]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} geometry={geometry}>
                 <shaderMaterial
-                    uniforms={ringUniforms}
                     vertexShader={RING_SHADER.vertexShader}
                     fragmentShader={RING_SHADER.fragmentShader}
+                    uniforms={uniforms}
                     transparent
-                    side={THREE.DoubleSide}
                     depthWrite={false}
+                    side={THREE.DoubleSide}
                 />
             </mesh>
         </group>
     )
 }
-

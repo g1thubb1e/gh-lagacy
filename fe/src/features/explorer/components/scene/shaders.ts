@@ -8,27 +8,40 @@ export const ATMOSPHERE_SHADER = {
     sunDir: { value: new THREE.Vector3() },
     hazeColor: { value: new THREE.Color(0.6, 0.8, 1.0) }
   },
-  vertexShader: `
-    varying vec3 vN;
-    varying vec3 vP;
+  vertexShader: /* glsl */ `
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vViewDir;
+
     void main() {
-      vN = normalize(normalMatrix * normal);
-      vec4 wp = modelMatrix * vec4(position, 1.0);
-      vP = wp.xyz;
-      gl_Position = projectionMatrix * viewMatrix * wp;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 worldPos = modelMatrix * vec4(position, 1.0);
+      vWorldPos = worldPos.xyz;
+      
+      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vViewDir = normalize(-mvPosition.xyz);
+      
+      gl_Position = projectionMatrix * mvPosition;
     }
   `,
-  fragmentShader: `
-    varying vec3 vN;
-    varying vec3 vP;
+  fragmentShader: /* glsl */ `
+    varying vec3 vNormal;
+    varying vec3 vWorldPos;
+    varying vec3 vViewDir;
     uniform vec3 sunDir;
     uniform vec3 hazeColor;
+
     void main() {
-      // Fresnel-like rim effect
-      float rim = pow(1.0 - abs(dot(normalize(vN), vec3(0.0, 0.0, 1.0))), 2.5);
-      // Light falloff based on sun position
-      float lit = clamp(dot(normalize(-vP), sunDir) * 0.5 + 0.7, 0.0, 1.0);
-      gl_FragColor = vec4(hazeColor * rim * 0.8 * lit, rim * 0.4);
+      // Fresnel-like rim effect based on camera view direction
+      float rim = pow(1.0 - abs(dot(normalize(vNormal), vViewDir)), 2.5);
+      
+      // Light falloff based on sun direction (normalized toward sun)
+      // vWorldPos is world space, but for lighting we often want normalized direction from center
+      vec3 posDir = normalize(vWorldPos); 
+      float lit = clamp(dot(posDir, sunDir) * 0.5 + 0.5, 0.0, 1.0);
+      
+      // Combine rim and lighting for a soft atmospheric glow
+      gl_FragColor = vec4(hazeColor * rim * 1.2 * lit, rim * 0.6 * lit);
     }
   `
 };
@@ -42,50 +55,50 @@ export const RING_SHADER = {
     sunDir: { value: new THREE.Vector3() },
     planetCenter: { value: new THREE.Vector3(0, 0, 0) },
     planetRadius: { value: 1.0 },
-    opacity: { value: 1.0 },
-    shadowStrength: { value: 1.0 }
+    opacity: { value: 1.0 }
   },
-  vertexShader: `
+  vertexShader: /* glsl */ `
     varying vec2 vUv;
-    varying vec3 vLocalPos;
+    varying vec3 vWorld;
     void main() {
-      vUv = uv;
-      vLocalPos = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
     }
   `,
-  fragmentShader: `
+  fragmentShader: /* glsl */ `
+    precision highp float;
     varying vec2 vUv;
-    varying vec3 vLocalPos;
+    varying vec3 vWorld;
     uniform sampler2D ringMap;
-    uniform vec3 sunDir;
-    uniform vec3 planetCenter;
+    uniform vec3 sunDir;        // normalized, world-space, toward sun
+    uniform vec3 planetCenter;  // world-space
     uniform float planetRadius;
     uniform float opacity;
-    uniform float shadowStrength;
 
     void main() {
-      vec4 c = texture2D(ringMap, vUv);
-      
-      // Analytic shadow: distance of fragment from the sun-ray passing through planet center
-      vec3 ro = vLocalPos;
-      vec3 rd = normalize(sunDir); 
-      
-      vec3 oc = planetCenter - ro;
-      float tProj = dot(oc, rd);
-      
-      // Closest point on the shadow-casting ray to the planet center
-      vec3 closest = ro + rd * max(tProj, 0.0);
-      float dist = length(closest - planetCenter);
-      
-      // Only cast shadow if the planet is actually between the ring fragment and the sun
-      float inFront = step(0.0, tProj);
-      float shadow = smoothstep(planetRadius * 1.02, planetRadius * 0.98, dist) * inFront;
-      
-      // Darken shaded areas
-      c.rgb *= mix(1.0, 0.12, shadow * shadowStrength);
-      
-      gl_FragColor = vec4(c.rgb, c.a * opacity);
+        vec4 c = texture2D(ringMap, vUv);
+
+        // Distance from sun ray (origin = fragment, direction = sunDir) to planet center.
+        vec3 oc = planetCenter - vWorld;
+        float tProj = dot(oc, sunDir);
+        
+        // Closest point on the ray from fragment toward sun to the planet center
+        vec3 closest = vWorld + sunDir * max(tProj, 0.0);
+        float dist = length(closest - planetCenter);
+
+        // Only shadow if the planet is in front of the fragment along the sun direction.
+        float inFront = step(0.0, tProj);
+        
+        // Soft shadow edge (penumbra)
+        float shadow = smoothstep(planetRadius * 1.04, planetRadius * 0.96, dist) * inFront;
+
+        // Apply shadow: mix between full brightness and a dark factor
+        // 0.12 is the "ambient" light level in the shadow
+        c.rgb *= mix(1.0, 0.12, shadow);
+        
+        gl_FragColor = vec4(c.rgb, c.a * opacity);
     }
   `
 };
