@@ -240,6 +240,31 @@
         .answer-body ul, .answer-body ol { margin: 1rem 0 1rem 1.2rem; }
         .answer-body li { margin-bottom: 0.4rem; }
 
+        /* ── 메타데이터 ── */
+        .answer-meta {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+          align-items: center;
+          padding: 0.6rem 0.75rem;
+          background: #f8fafc;
+          border-radius: 0.5rem;
+          border: 1px solid var(--border);
+          font-size: 0.8rem;
+        }
+        .meta-label { color: var(--text-muted); font-weight: 600; margin-right: 0.3rem; }
+        .meta-chip {
+          display: inline-flex; align-items: center; gap: 0.25rem;
+          padding: 0.2rem 0.6rem;
+          border-radius: 1rem;
+          font-size: 0.72rem; font-weight: 700;
+          background: #e0e7ff; color: #3730a3;
+        }
+        .meta-chip.top { background: #fef3c7; color: #92400e; }
+        .meta-chip.key { background: #f0fdf4; color: #15803d; }
+        .meta-chip.warn { background: #fee2e2; color: #991b1b; }
+        .meta-divider { color: var(--border); }
+
         /* ── 평가 섹션 ── */
         .score-buttons { display: flex; justify-content: space-between; gap: 0.4rem; margin-top: 1rem; }
         .score-btn {
@@ -372,6 +397,7 @@
                     <div class="answer-title title-a">Answer A: GraphRAG</div>
                     <button class="btn btn-primary btn-select" onclick="selectChoice('A')">이 답변(A) 선택</button>
                 </div>
+                <div id="meta-a" class="answer-meta hidden"></div>
                 <div id="text-a" class="answer-body"></div>
             </div>
 
@@ -380,6 +406,7 @@
                     <div class="answer-title title-b">Answer B: Vector RAG</div>
                     <button class="btn btn-secondary btn-select" onclick="selectChoice('B')">이 답변(B) 선택</button>
                 </div>
+                <div id="meta-b" class="answer-meta hidden"></div>
                 <div id="text-b" class="answer-body"></div>
             </div>
         </div>
@@ -542,6 +569,8 @@
 
         renderAnswer('text-a', state.answerA?.answer);
         renderAnswer('text-b', state.answerB?.answer);
+        renderMeta('meta-a', state.answerA);
+        renderMeta('meta-b', state.answerB);
 
         document.getElementById('time-badge').innerText = `소요 시간: ${state.responseTime}s`;
         document.getElementById('route-badge').innerText = `Route: ${state.route}`;
@@ -667,6 +696,30 @@
       const copyBtn = document.querySelector('[onclick="copyAnswer()"]');
       copyBtn.innerText = '복사 완료';
       setTimeout(() => copyBtn.innerText = '내용 복사', 2000);
+    }
+
+    function renderMeta(id, data) {
+      const el = document.getElementById(id);
+      if (!data) { el.classList.add('hidden'); return; }
+
+      const parts = [];
+
+      if (data.intent) {
+        parts.push(`<span class="meta-label">Intent</span><span class="meta-chip">${data.intent}</span>`);
+      }
+      if (data.topNode) {
+        parts.push(`<span class="meta-divider">|</span><span class="meta-label">Top</span><span class="meta-chip top">${data.topNode}</span>`);
+      }
+      if (data.keyNodes?.length) {
+        parts.push(`<span class="meta-divider">|</span><span class="meta-label">Key Nodes</span>`);
+        data.keyNodes.forEach(n => parts.push(`<span class="meta-chip key">${n}</span>`));
+      }
+      if (data.truncated) {
+        parts.push(`<span class="meta-divider">|</span><span class="meta-chip warn">응답 잘림</span>`);
+      }
+
+      el.innerHTML = parts.join('');
+      el.classList.remove('hidden');
     }
 
     function renderAnswer(id, text) {

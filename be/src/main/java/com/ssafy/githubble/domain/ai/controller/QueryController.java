@@ -5,6 +5,7 @@ import com.ssafy.githubble.domain.ai.dto.request.QueryRequest;
 import com.ssafy.githubble.domain.ai.dto.reseponse.QueryResponse;
 import com.ssafy.githubble.domain.ai.service.QueryService;
 import com.ssafy.githubble.domain.ai.service.RoutingService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -39,10 +40,14 @@ public class QueryController {
     public QueryResponse queryHttp(@Valid @RequestBody QueryRequest request) {
         return queryService.answer(request.question(), request.archId(), false);
     }
-
+    
+    // readme 정보를 확인해서 프로젝트 요약을 생성하는 로직 추후에 추가
+    // readme 추가시 source 호출에 대한 부분도 같이 추가 필요
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> query(@Valid @RequestBody QueryRequest request) {
-        return queryService.answerFlux(request.question(), request.archId());
+    public Flux<ServerSentEvent<String>> query(HttpServletRequest httpServletRequest,
+                                               @Valid @RequestBody QueryRequest request) {
+        Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
+        return queryService.answerFlux(request.question(), request.archId(), false, appuserId);
     }
 
     @PostMapping(value = "/retrieve")
@@ -51,10 +56,10 @@ public class QueryController {
     }
 
     @PostMapping("/chat/test")
-    public QueryResponse queryTest(@Valid @RequestBody QueryRequest request) {
+    public Flux<ServerSentEvent<String>> queryTest(@Valid @RequestBody QueryRequest request) {
         String question = "이 프로젝트의 github 관련된 부분 설명해주세요";
         String archId = "ahmedkhaleel2004__gitdiagram";
-        return queryService.answer(question, archId, true);
+        return queryService.answerFlux(question, archId, true, null);
     }
 
     @PostMapping("/route")
