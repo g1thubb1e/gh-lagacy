@@ -14,6 +14,7 @@ function RingLayer({ inner, outer, color, opacity, tilt = 0 }: {
 }) {
     return (
         <mesh rotation={[Math.PI / 2, 0, tilt]}>
+
             <ringGeometry args={[inner, outer, 64]} />
             <meshBasicMaterial
                 color={color}
@@ -22,13 +23,15 @@ function RingLayer({ inner, outer, color, opacity, tilt = 0 }: {
                 opacity={opacity}
             />
         </mesh>
+
     )
 }
 
 export function SaturnRing({ planetScale, commitsCount }: SaturnRingsProps) {
-    const baseInner = planetScale * 1.4
+    const baseInner = planetScale * 1.8
     const cappedCommits = Math.min(commitsCount, 40000)
-    const thickness = cappedCommits * 0.00002
+    // Increase thickness and scale it with the planet for consistent aesthetics
+    const thickness = (cappedCommits * 0.0001) * (planetScale / 5)
 
     const rings = [
         { inner: baseInner, outer: baseInner + thickness * 0.5, color: 0x3c3c3c, opacity: 0.9 },

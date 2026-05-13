@@ -126,14 +126,21 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
   }, [clonedPlanetScene]);
 
   const totalPopularity = repo.stargazers_count + repo.forks_count
-  const planetScale = PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER)
+  // 행성 크기 계산 (최소 0.5, 최대 MAX_PLANET_SCALE)
+  const planetScale = Math.min(
+    PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER),
+    2 // Hard cap to prevent filling the whole screen
+  )
+
+  // 행성 크기에 비례하여 궤도 반경도 확장 (스케일이 커지면 궤도도 함께 밀려남)
+  const scaleFactor = planetScale / PLANET_BASE_SCALE
+  const beltRadius = PR_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
+  const issueRadius = ISSUE_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
 
   // PR 수에 비례하여 소행성 개수 설정 (최소 5개, 최대 50개로 제한)
   const asteroidCount = Math.min(Math.max(Math.ceil((repo.prs_count || 0) / PR_DIVIDER), PR_ASTEROIDS_MIN), PR_ASTEROIDS_MAX)
-  const beltRadius = PR_BELT_RADIUS
 
   const issueAsteroidCount = Math.min(Math.max(Math.ceil(repo.open_issues_count / ISSUE_DIVIDER), ISSUE_ASTEROIDS_MIN), ISSUE_ASTEROIDS_MAX)
-  const issueRadius = ISSUE_BELT_RADIUS
 
   useFrame((_, delta) => {
     if (groupRef.current) {

@@ -1,17 +1,18 @@
 import { forwardRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html, useProgress } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 
 export function Loader() {
-  useProgress()
   return (
     <Html center>
-      <div className="loader-container bg-transparent text-white">
+      <div className="loader-container bg-transparent text-white flex items-center justify-center">
+        <div className="text-xs uppercase tracking-widest opacity-50">Initializing Scene...</div>
       </div>
     </Html>
   )
 }
+
 
 export function SceneFog({ isSearchMode }: { isSearchMode: boolean }) {
   useFrame((state, delta) => {
@@ -27,10 +28,10 @@ export function SceneFog({ isSearchMode }: { isSearchMode: boolean }) {
 
 export const DistantSun = forwardRef<THREE.Mesh, any>((_, ref) => {
   return (
-    <mesh ref={ref} position={[-100, 40, 100]}>
+    <mesh ref={ref} position={[-100, 30, 100]}>
       <sphereGeometry args={[1, 10, 10]} />
       {/* emissive 속성을 가진 StandardMaterial로 변경하여 Bloom 효과를 잘 받도록 함 */}
-      <meshStandardMaterial emissive="#ff8855" emissiveIntensity={50} color="black" toneMapped={false} />
+      <meshStandardMaterial emissive="#ff8855" emissiveIntensity={70} color="black" toneMapped={false} />
     </mesh>
   )
 })

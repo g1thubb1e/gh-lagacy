@@ -7,7 +7,7 @@ import { CAMERA_INITIAL_POS, CAMERA_TARGET } from '../../constants/scene';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
 
-export function SceneControls({ trackedObject, selectedPart }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart }) {
+export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart, planetScale?: number }) {
   const controlsRef = useRef<CameraControls>(null)
   const isTracking = useRef(false)
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -83,10 +83,14 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       if (transitionTimeRemaining.current > 0) {
         transitionTimeRemaining.current -= delta;
 
-        offset.set(5, 3, 10);
-        if (selectedPart === 'commits') offset.set(0, 10, 12);
-        else if (selectedPart === 'prs') offset.set(7, 4, 9);
-        else if (selectedPart === 'issues') offset.set(-9, -2, 9);
+        // Dynamic distance factor based on planet size
+        // planetScale is roughly 0.5 to 2.2.
+        const distFactor = Math.max(planetScale * 1.4, 0.8);
+
+        offset.set(5 * distFactor, 3 * distFactor, 10 * distFactor);
+        if (selectedPart === 'commits') offset.set(0, 10 * distFactor, 12 * distFactor);
+        else if (selectedPart === 'prs') offset.set(7 * distFactor, 4 * distFactor, 9 * distFactor);
+        else if (selectedPart === 'issues') offset.set(-9 * distFactor, -2 * distFactor, 9 * distFactor);
 
         idealPos.copy(vec).add(offset);
 
@@ -111,6 +115,7 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       }
     }
   })
+
 
   return (
     <CameraControls

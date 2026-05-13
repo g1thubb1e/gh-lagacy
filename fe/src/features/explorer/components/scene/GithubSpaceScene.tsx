@@ -5,13 +5,16 @@ import { Environment } from '@react-three/drei'
 import * as THREE from 'three'
 
 import { BackgroundStars } from './BackgroundStars'
+import { BackgroundSky } from './BackgroundSky'
 import { RepoPlanet } from './RepoPlanet'
 import type { RepoData } from '../../../../types/github'
 import { BACKGROUND_STAR_COUNT } from '../../constants/scene'
 import { SceneControls } from './SceneControls'
 import { Loader, SceneFog, DistantSun } from './SceneEffects'
+import { PLANET_BASE_SCALE, PLANET_POPULARITY_DIVIDER, MAX_PLANET_SCALE } from '../../constants/scene'
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
+
 
 export interface GithubSpaceSceneProps {
   repos: RepoData[];
@@ -70,10 +73,10 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
-          alpha: false
+          alpha: true
         }}
       >
-        <color attach="background" args={['#16171b']} />
+        {/* <color attach="background" args={['#16171b']} /> */}
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />
         <pointLight position={[-10, -10, -10]} intensity={0.5} />
@@ -84,10 +87,31 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
         />
 
         <Suspense fallback={<Loader />}>
-          <SceneFog isSearchMode={isSearchMode} />
-          <SceneControls trackedObject={trackedObject} selectedPart={selectedPart} />
+          {(() => {
+            const activeRepo = repos[activeRepoIdx] || repos[0];
+            const starCount = activeRepo
+              ? Math.min(Math.max(activeRepo.stargazers_count * 2, 500), 10000)
+              : BACKGROUND_STAR_COUNT;
+            const intensity = Math.min(Math.max((starCount - 500) / 9500, 0), 1);
 
-          <BackgroundStars count={BACKGROUND_STAR_COUNT} isWarping={isWarping} />
+            return (
+              <>
+                <BackgroundSky intensity={intensity} />
+                <BackgroundStars count={starCount} isWarping={isWarping} />
+              </>
+            );
+          })()}
+
+          <SceneFog isSearchMode={isSearchMode} />
+          {(() => {
+            const activeRepo = repos[activeRepoIdx] || repos[0];
+            const totalPopularity = activeRepo ? (activeRepo.stargazers_count + (activeRepo.forks_count || 0)) : 0;
+            const planetScale = Math.min(
+              PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER),
+              MAX_PLANET_SCALE
+            );
+            return <SceneControls trackedObject={trackedObject} selectedPart={selectedPart} planetScale={planetScale} />;
+          })()}
           <DistantSun />
 
           {repos.map((repo, idx) => (
@@ -125,6 +149,9 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
             <Vignette eskil={false} offset={0.1} darkness={1.1} />
           </EffectComposer>
         </Suspense>
+
+
+
       </Canvas>
     </div>
   )
