@@ -16,6 +16,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.codec.ServerSentEvent;
@@ -30,7 +34,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -43,15 +46,16 @@ public class AgentConversationController {
     private final AgentConversationService conversationService;
     private final QueryService queryService;
 
-    @Operation(summary = "AI 채팅방 목록 조회", description = "로그인 사용자의 AI 채팅방 목록을 최신 수정 순으로 조회합니다. repoUuid를 넘기면 해당 저장소의 채팅방만 조회합니다. 요청 body는 없습니다.")
+    @Operation(summary = "AI 채팅방 목록 조회", description = "로그인 사용자의 특정 저장소 AI 채팅방 목록을 최신 수정 순으로 페이징 조회합니다. repoUuid는 필수입니다. 요청 body는 없습니다.")
     @GetMapping
-    public ResponseEntity<ApiResult<List<ConversationResponse>>> list(
+    public ResponseEntity<ApiResult<Page<ConversationResponse>>> list(
             HttpServletRequest httpServletRequest,
-            @Parameter(description = "조회할 저장소 UUID. 생략 시 전체 채팅방 조회.", example = "11111111-1111-1111-1111-111111111111")
-            @RequestParam(required = false) UUID repoUuid
+            @Parameter(description = "조회할 저장소 UUID", required = true, example = "11111111-1111-1111-1111-111111111111")
+            @RequestParam UUID repoUuid,
+            @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
-        return ApiResult.success(SuccessCode.SUCCESS, conversationService.list(appuserId, repoUuid));
+        return ApiResult.success(SuccessCode.SUCCESS, conversationService.list(appuserId, repoUuid, pageable));
     }
 
     @Operation(summary = "AI 채팅방 상세 조회", description = "채팅방 정보와 저장된 메시지 목록을 조회합니다. path의 conversationUuid 필수.")

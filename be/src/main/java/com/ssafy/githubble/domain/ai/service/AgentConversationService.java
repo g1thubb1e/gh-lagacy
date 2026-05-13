@@ -16,6 +16,8 @@ import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,12 +51,11 @@ public class AgentConversationService {
         return conversationRepository.save(AgentConversation.create(appUser, repository, makeTitle(question)));
     }
 
-    public List<ConversationResponse> list(Long appuserId, UUID repoUuid) {
+    public Page<ConversationResponse> list(Long appuserId, UUID repoUuid, Pageable pageable) {
         validateAuthenticated(appuserId);
-        GitHubRepositoryEntity repository = findRepositoryByUuid(repoUuid);
-        List<AgentConversation> conversations = repository == null
-                ? conversationRepository.findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(appuserId)
-                : conversationRepository.findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(appuserId, repository.getRepoId());
+        GitHubRepositoryEntity repository = findRequiredRepositoryByUuid(repoUuid);
+        Page<AgentConversation> conversations = conversationRepository
+                .findAllByAppUserAppUserIdAndRepositoryRepoIdAndIsDeletedFalse(appuserId, repository.getRepoId(), pageable);
         return toResponses(conversations);
     }
 
@@ -112,7 +113,7 @@ public class AgentConversationService {
         return ConversationResponse.from(conversation, repoUuid);
     }
 
-    private List<ConversationResponse> toResponses(List<AgentConversation> conversations) {
+    private Page<ConversationResponse> toResponses(Page<AgentConversation> conversations) {
         Set<Long> repoIds = conversations.stream()
                 .map(AgentConversation::getRepoId)
                 .filter(Objects::nonNull)
@@ -121,9 +122,7 @@ public class AgentConversationService {
                 ? Map.of()
                 : gitHubRepositoryRepository.findAllById(repoIds).stream()
                 .collect(Collectors.toMap(GitHubRepositoryEntity::getRepoId, GitHubRepositoryEntity::getRepoUuid));
-        return conversations.stream()
-                .map(conversation -> ConversationResponse.from(conversation, repoUuidById.get(conversation.getRepoId())))
-                .toList();
+        return conversations.map(conversation -> ConversationResponse.from(conversation, repoUuidById.get(conversation.getRepoId())));
     }
 
     private GitHubRepositoryEntity findRepositoryByUuid(UUID repoUuid) {
@@ -132,6 +131,13 @@ public class AgentConversationService {
         }
         return gitHubRepositoryRepository.findByRepoUuid(repoUuid)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "저장소를 찾을 수 없습니다."));
+    }
+
+    private GitHubRepositoryEntity findRequiredRepositoryByUuid(UUID repoUuid) {
+        if (repoUuid == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "저장소 UUID는 필수입니다.");
+        }
+        return findRepositoryByUuid(repoUuid);
     }
 
     private UUID findRepoUuid(Long repoId) {

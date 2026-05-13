@@ -15,6 +15,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -142,28 +145,31 @@ class AgentConversationServiceTest {
     }
 
     @Test
-    @DisplayName("채팅방 목록 조회 시 repoUuid가 없으면 인증 사용자의 전체 채팅방을 조회한다")
-    void listMineOnlyQueriesAuthenticatedUserConversationsWhenRepoUuidIsNull() {
-        when(conversationRepository.findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID))
-                .thenReturn(List.of());
+    @DisplayName("채팅방 목록 조회 시 repoUuid가 없으면 INVALID_INPUT 예외가 발생한다")
+    void listMineOnlyRejectsMissingRepoUuid() {
+        Pageable pageable = PageRequest.of(0, 20);
 
-        service.list(APPUSER_ID, null);
+        assertThatThrownBy(() -> service.list(APPUSER_ID, null, pageable))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.INVALID_INPUT);
 
-        verify(conversationRepository).findAllByAppUser_AppUserIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID);
+        verify(conversationRepository, never()).findAllByAppUserAppUserIdAndRepositoryRepoIdAndIsDeletedFalse(any(), any(), any());
     }
 
     @Test
     @DisplayName("채팅방 목록 조회 시 repoUuid가 있으면 인증 사용자의 특정 저장소 채팅방만 조회한다")
     void listMineOnlyQueriesAuthenticatedUserConversationsInRepository() {
+        Pageable pageable = PageRequest.of(0, 20);
         GitHubRepositoryEntity repository = repository();
         when(gitHubRepositoryRepository.findByRepoUuid(REPO_UUID))
                 .thenReturn(Optional.of(repository));
-        when(conversationRepository.findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID, REPO_ID))
-                .thenReturn(List.of());
+        when(conversationRepository.findAllByAppUserAppUserIdAndRepositoryRepoIdAndIsDeletedFalse(APPUSER_ID, REPO_ID, pageable))
+                .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
-        service.list(APPUSER_ID, REPO_UUID);
+        service.list(APPUSER_ID, REPO_UUID, pageable);
 
-        verify(conversationRepository).findAllByAppUser_AppUserIdAndRepository_RepoIdAndIsDeletedFalseOrderByUpdatedAtDesc(APPUSER_ID, REPO_ID);
+        verify(conversationRepository).findAllByAppUserAppUserIdAndRepositoryRepoIdAndIsDeletedFalse(APPUSER_ID, REPO_ID, pageable);
     }
 
     private User user(Long appuserId) {
