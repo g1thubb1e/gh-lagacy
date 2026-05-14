@@ -1,6 +1,6 @@
 // src/features/profile/components/observe-desk/TelescopeLabel.tsx
 import { useRef, useMemo, useEffect, useState } from 'react';
-import { Text, Billboard, Line } from '@react-three/drei';
+import { Text, Billboard, Line, Circle } from '@react-three/drei';
 import * as THREE from 'three';
 import { R3F_FONTS } from '../../../../constants/font';
 import { useDevControls } from '../../../../hooks/useDevControls';
@@ -103,7 +103,11 @@ export default function TelescopeLabel({
         transparent
         opacity={0.6}
         toneMapped={false}
+        visible={!showPressE}
       />
+      <Circle args={[0.2, 16]} position={[0, dev.lineStartY, 0]} visible={!showPressE}>
+        <meshBasicMaterial color={NEON_CYAN} transparent opacity={0.6} toneMapped={false} />
+      </Circle>
 
       {/* 안내 텍스트 — 항상 표시 */}
       <Text
@@ -123,10 +127,10 @@ export default function TelescopeLabel({
       <group visible={showPressE} position={[1.3, -0.1, 0]}>
         <Text
           font={R3F_FONTS.pixelKrSmall}
-          position={[-0.38, 0.9, 0]}
+          position={[-5.6, 0.9, 0]}
           fontSize={dev.fontSize}
           color="#ffffff"
-          anchorX="right"
+          anchorX="left"
           anchorY="middle"
         >
           {typedText}
