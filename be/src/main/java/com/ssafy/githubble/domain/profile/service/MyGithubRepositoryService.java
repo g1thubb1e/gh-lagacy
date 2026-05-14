@@ -147,6 +147,7 @@ public class MyGithubRepositoryService {
                 repo.getHtmlUrl(),
                 repo.getLanguage(),
                 repo.getStargazerCnt() == null ? 0 : repo.getStargazerCnt(),
+                repo.getCreatedAt(),
                 repo.getUpdatedAt() == null ? null : repo.getUpdatedAt().withOffsetSameInstant(ZoneOffset.UTC)
         );
     }
