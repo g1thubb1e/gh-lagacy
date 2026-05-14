@@ -186,42 +186,37 @@ export default function StarLabel({ starPosition, repoName, active, showPressE }
           letterSpacing={0.05}
         >
           {fullName}
-          {/* Press E 힌트 */}
-          {showPressE && (
-            <group position={[0.15, -0.55, 0]}>
-              {/* press 텍스트 (왼쪽) */}
+          {/* Press E 힌트 — 항상 마운트, visible 토글 */}
+          <group position={[0.15, -0.55, 0]} visible={!!showPressE}>
+            <Text
+              font={R3F_FONTS.pixelKrSmall}
+              position={[0, 0, 0]}
+              fontSize={PRESS_E_FONT_SIZE}
+              color="#fbfb5b"
+              anchorX="left"
+              anchorY="middle"
+            >
+              {'>'} press
+            </Text>
+
+            <group position={[1, 0, 0]}>
+              <lineSegments>
+                <edgesGeometry args={[new THREE.PlaneGeometry(PRESS_E_BOX_SIZE, PRESS_E_BOX_SIZE)]} />
+                <lineBasicMaterial color="#fbfb5b" toneMapped={false} />
+              </lineSegments>
+
               <Text
                 font={R3F_FONTS.pixelKrSmall}
-                position={[0, 0, 0]}
-                fontSize={PRESS_E_FONT_SIZE}
+                position={[0, 0, 0.01]}
+                fontSize={PRESS_E_KEY_FONT}
                 color="#fbfb5b"
-                anchorX="left"
+                anchorX="center"
                 anchorY="middle"
               >
-                {'>'} press
+                E
               </Text>
-
-              {/* E 네모 박스 (오른쪽) */}
-              <group position={[1, 0, 0]}>
-                {/* press 텍스트 너비만큼 띄움 ↑ */}
-                <lineSegments>
-                  <edgesGeometry args={[new THREE.PlaneGeometry(PRESS_E_BOX_SIZE, PRESS_E_BOX_SIZE)]} />
-                  <lineBasicMaterial color="#fbfb5b" toneMapped={false} />
-                </lineSegments>
-
-                <Text
-                  font={R3F_FONTS.pixelKrSmall}
-                  position={[0, 0, 0.01]}
-                  fontSize={PRESS_E_KEY_FONT}
-                  color="#fbfb5b"
-                  anchorX="center"
-                  anchorY="middle"
-                >
-                  E
-                </Text>
-              </group>
             </group>
-          )}
+          </group>
         </Text>
       </group>
     </>

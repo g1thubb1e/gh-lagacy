@@ -1,12 +1,14 @@
 // src/features/profile/stores/telescopeInteractionStore.ts
 import { create } from 'zustand';
 
-type Mode = 'idle' | 'inZone' | 'transitioning';
+type Mode = 'idle' | 'inZone' | 'confirming' | 'transitioning';
 
 interface TelescopeInteractionState {
   mode: Mode;
   enterZone: () => void;
   exitZone: () => void;
+  requestConfirm: () => void;
+  cancelConfirm: () => void;
   startTransition: () => void;
   cancelTransition: () => void;
 }
@@ -16,15 +18,15 @@ interface TelescopeInteractionState {
  *
  *   idle ── 캐릭터가 망원경 트리거 존 밖
  *   inZone ── 존 내부, Press E 라벨 표시
- *   transitioning ── E 눌러 우주 씬으로 전환 중 (페이드 진행 → navigate)
- *
- * StarInteraction과 동일 패턴이며 별도 store로 분리해서
- * 다른 인터랙션과 상태 충돌 없이 동작합니다.
+ *   confirming ── E 눌러 확인 모달 표시 중
+ *   transitioning ── 확인 → 우주 씬으로 전환 중 (페이드 진행 → navigate)
  */
 export const useTelescopeInteractionStore = create<TelescopeInteractionState>((set) => ({
   mode: 'idle',
-  enterZone: () => set((s) => (s.mode === 'transitioning' ? s : { mode: 'inZone' })),
-  exitZone: () => set((s) => (s.mode === 'transitioning' ? s : { mode: 'idle' })),
+  enterZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'inZone' })),
+  exitZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'idle' })),
+  requestConfirm: () => set((s) => (s.mode === 'inZone' ? { mode: 'confirming' } : s)),
+  cancelConfirm: () => set((s) => (s.mode === 'confirming' ? { mode: 'idle' } : s)),
   startTransition: () => set({ mode: 'transitioning' }),
   cancelTransition: () => set({ mode: 'idle' }),
 }));

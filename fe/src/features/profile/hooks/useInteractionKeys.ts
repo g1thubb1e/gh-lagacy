@@ -12,7 +12,12 @@ export function useInteractionKeys() {
       // === Telescope === (우주 씬 진입 — 우선순위 최상위)
       const tele = useTelescopeInteractionStore.getState();
       if (key === 'e' && tele.mode === 'inZone') {
-        tele.startTransition();
+        tele.requestConfirm();
+        return;
+      }
+      // 모달이 떠있을 때 ESC로 취소
+      if (e.key === 'Escape' && tele.mode === 'confirming') {
+        tele.cancelConfirm();
         return;
       }
 
