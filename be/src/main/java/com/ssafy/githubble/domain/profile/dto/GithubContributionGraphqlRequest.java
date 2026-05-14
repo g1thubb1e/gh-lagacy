@@ -1,6 +1,6 @@
 package com.ssafy.githubble.domain.profile.dto;
 
-// GitHub totalCommitContributions 요청 DTO
+// GitHub totalCommitContributions, contributionCalendar 요청 DTO
 public record GithubContributionGraphqlRequest(
         String query,
         Variables variables
