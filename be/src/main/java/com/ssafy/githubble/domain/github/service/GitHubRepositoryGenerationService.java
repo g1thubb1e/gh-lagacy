@@ -115,7 +115,7 @@ public class GitHubRepositoryGenerationService {
                 .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
                         .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
         jobManager.jobCompleted(
-                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING, "github 파싱 작업 완료");
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING);
 
         log.info("diagram generation start for {}/{}", owner, repo);
         // gitdiagram 관련 작업
@@ -126,13 +126,13 @@ public class GitHubRepositoryGenerationService {
         // API 호출 종료되었으니 다이어그램은 생성 종료
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
         jobManager.jobCompleted(
-                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM, "다이어그램 생성 작업 완료");
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
         log.info("Saving explanation and tech stack for {}/{}", owner, repo);
         // 설명 데이터 저장
         String explanation = extractExplanation(events);
         saveExplanation(gitHubRepositoryEntity, explanation);
         jobManager.jobCompleted(
-                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION, "설명 생성 작업 완료");
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
         if(jobManager.completeCheck(jobId)){
             jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
             jobManager.complete(jobId);

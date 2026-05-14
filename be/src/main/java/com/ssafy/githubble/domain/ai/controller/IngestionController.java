@@ -37,7 +37,7 @@ public class IngestionController {
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED,"RAG 생성 작업 시작");
         Map<String, Object> result =  ingestionService.ingest(request);
         jobManager.jobCompleted(
-                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG, "RAG 생성 작업 완료");
+                jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG);
         if(jobManager.completeCheck(jobId)){
             jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
             jobManager.complete(jobId);
