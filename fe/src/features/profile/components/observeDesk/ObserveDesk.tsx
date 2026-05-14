@@ -1,5 +1,5 @@
 // src/features/profile/components/observe-desk/ObserveDesk.tsx
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { useDevControls } from '../../../../hooks/useDevControls';
@@ -24,6 +24,8 @@ interface ObserveDeskProps {
   centerpiece?: Centerpiece;
   /** 캐릭터 ref — 망원경 트리거 존 충돌 판정용 */
   characterRef?: React.RefObject<THREE.Object3D | null>;
+  /** 망원경 mesh 배열 — Outline selection 연결용 */
+  onTelescopeReady?: (meshes: THREE.Mesh[]) => void;
 }
 
 /**
@@ -41,6 +43,7 @@ export default function ObserveDesk({
   position = [-4, 0, -3.9],
   centerpiece = 'orrery',
   characterRef,
+  onTelescopeReady,
 }: ObserveDeskProps) {
   const desk = useDevControls('ObserveDesk', {
     posX: { value: position[0], min: -10, max: 10, step: 0.01 },
@@ -56,7 +59,7 @@ export default function ObserveDesk({
       <Books />
       {centerpiece === 'orrery' ? <Orrery /> : null}
       <GalaxTea />
-      <Telescope characterRef={characterRef} />
+      <Telescope characterRef={characterRef} onReady={onTelescopeReady} />
     </group>
   );
 }
@@ -70,6 +73,8 @@ interface DeskItemProps {
   defaultRotY?: number;
   defaultScale?: number;
   materialFix?: 'opaque' | 'alphaTest' | 'transparent';
+  /** 글로우 Outline 연결용 — clone된 scene을 ref에 할당 */
+  highlightRef?: React.RefObject<THREE.Object3D | null>;
   /** primitive 외에 추가로 그룹 안에 렌더할 자식 (라벨/존 등) */
   children?: React.ReactNode;
 }
@@ -81,6 +86,7 @@ function DeskItem({
   defaultRotY = 0,
   defaultScale = 1,
   materialFix,
+  highlightRef,
   children,
 }: DeskItemProps) {
   const { scene } = useGLTF(url);
@@ -103,6 +109,10 @@ function DeskItem({
     }
     return c;
   }, [scene, materialFix]);
+
+  useEffect(() => {
+    if (highlightRef) highlightRef.current = cloned;
+  }, [cloned, highlightRef]);
 
   const dev = useDevControls(`ObserveDesk:${name}`, {
     posX: { value: defaultPos[0], min: -10, max: 5, step: 0.02 },
@@ -163,46 +173,85 @@ function GalaxTea() {
 
 interface TelescopeProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
+  onReady?: (meshes: THREE.Mesh[]) => void;
 }
 
-function Telescope({ characterRef }: TelescopeProps) {
+// Telescope 컴포넌트 전체 교체
+function Telescope({ characterRef, onReady }: TelescopeProps) {
   const mode = useTelescopeInteractionStore((s) => s.mode);
   const enterZone = useTelescopeInteractionStore((s) => s.enterZone);
   const exitZone = useTelescopeInteractionStore((s) => s.exitZone);
 
-  // 트리거 존 — 망원경 기준 local 좌표
+  const handleEnter = () => {
+    enterZone();
+  };
+  const handleExit = () => {
+    exitZone();
+  };
+
+  const { scene } = useGLTF('/models/profile/observeDesk/telescope.glb');
+
+  // ObserveDesk.tsx Telescope 컴포넌트의 useMemo 안에 추가
+  const cloned = useMemo(() => {
+    const c = scene.clone(true);
+    c.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.material instanceof THREE.MeshStandardMaterial) {
+        const m = mesh.material.clone() as THREE.MeshStandardMaterial;
+        m.roughness = 1.0;
+        m.metalness = 0.0;
+        mesh.material = m;
+      }
+    });
+    return c;
+  }, [scene]);
+
+  useEffect(() => {
+    const meshes: THREE.Mesh[] = [];
+    cloned.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) meshes.push(mesh);
+    });
+    onReady?.(meshes);
+    return () => onReady?.([]);
+  }, [cloned, onReady]);
+
+  const dev = useDevControls('ObserveDesk:Telescope', {
+    posX: { value: 1.44, min: -10, max: 5, step: 0.02 },
+    posY: { value: 0.96, min: -2, max: 5, step: 0.02 },
+    posZ: { value: 0.34, min: -5, max: 5, step: 0.02 },
+    rotY: { value: -2.25, min: -Math.PI, max: Math.PI, step: 0.01 },
+    scale: { value: 0.105, min: 0.001, max: 5, step: 0.001 },
+  });
+
   const zone = useDevControls('Telescope:Zone', {
     posX: { value: 0, min: -3, max: 3, step: 0.1 },
     posY: { value: 0.5, min: 0, max: 3, step: 0.1 },
     posZ: { value: 0.8, min: -3, max: 3, step: 0.1 },
-    sizeX: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
+    sizeX: { value: 2, min: 0.5, max: 5, step: 0.1 },
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
-    sizeZ: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
+    sizeZ: { value: 2.1, min: 0.5, max: 5, step: 0.1 },
     debug: { value: false },
   });
 
   return (
-    <DeskItem
-      name="Telescope"
-      url="/models/profile/observeDesk/telescope.glb"
-      defaultPos={[1.44, 0.96, 0.34]}
-      defaultRotY={-2.25}
-      defaultScale={0.105}
-    >
-      {/* 우주 탐사 진입 힌트 */}
-      <TelescopeLabel position={[0, 2.2, 0]} showPressE={mode === 'inZone'} />
+    <>
+      <group position={[dev.posX, dev.posY, dev.posZ]} rotation={[0, dev.rotY, 0]} scale={dev.scale}>
+        <primitive object={cloned} />
+        <TelescopeLabel position={[1.1, 10.3, 6.0]} showPressE={mode === 'inZone'} />
+      </group>
 
-      {/* 트리거 존 — characterRef가 있을 때만 동작 */}
       {characterRef && (
         <HitboxZone
           position={[zone.posX, zone.posY, zone.posZ]}
           size={[zone.sizeX, zone.sizeY, zone.sizeZ]}
           characterRef={characterRef}
-          onEnter={enterZone}
-          onExit={exitZone}
+          onEnter={handleEnter}
+          onExit={handleExit}
           debug={zone.debug}
         />
       )}
-    </DeskItem>
+    </>
   );
 }

@@ -6,13 +6,13 @@ import * as THREE from 'three';
 import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
-import { EffectComposer, Bloom } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Outline } from '@react-three/postprocessing';
 
 import { Character, CameraFollow } from '../features/profile/components/character';
 import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
-import { ObserveDesk, TelescopeTransition } from '../features/profile/components/observeDesk';
+import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
@@ -22,8 +22,43 @@ import Airboard from '../features/profile/components/airboard/Airboard';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
+import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
+
+function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
+  const teleMode = useTelescopeInteractionStore((s) => s.mode);
+  const active = teleMode === 'inZone';
+  return (
+    <Outline
+      selection={active ? meshes : []}
+      visibleEdgeColor={0x00ffff}
+      hiddenEdgeColor={0x00ffff}
+      edgeStrength={100}
+      pulseSpeed={0}
+      width={1000}
+    />
+  );
+}
+
+function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
+  const mode = useStarInteractionStore((s) => s.mode);
+  return (
+    <OrbitControls
+      ref={orbitRef}
+      enabled={mode !== 'closeup'}
+      enableRotate={mode !== 'closeup'}
+      enableZoom={mode !== 'closeup'}
+      enablePan={mode !== 'closeup'}
+    />
+  );
+}
+
+function ReadmePanel({ showReadme, isFirstOpen }: { showReadme: boolean; isFirstOpen: boolean }) {
+  const mode = useStarInteractionStore((s) => s.mode);
+  if (!showReadme || mode === 'closeup') return null;
+  return <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
+}
 
 export default function ProfilePage() {
   const location = useLocation();
@@ -79,7 +114,6 @@ export default function ProfilePage() {
   const [isFirstOpen, setIsFirstOpen] = useState(true);
   const idleTimerRef = useRef<number | null>(null);
   const shownBeforeRef = useRef(false);
-  const mode = useStarInteractionStore((s) => s.mode);
 
   useEffect(() => {
     if (isMoving) {
@@ -110,29 +144,25 @@ export default function ProfilePage() {
   });
 
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
-    ambientIntensity: { value: 1.5, min: 0, max: 3, step: 0.1 },
-    directionalIntensity: { value: 2.5, min: 0, max: 5, step: 0.1 },
+    ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
+    directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
   });
 
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
-
+  const [telescopeMeshes, setTelescopeMeshes] = useState<THREE.Mesh[]>([]);
   return (
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={MOCK_USER_PROFILE} />
-        {showReadme && mode !== 'closeup' && (
-          <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />
-        )}
+        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} />
       </div>
-
       {/* 우상단 — CameraCard (KeyHints 포함) */}
       <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
         <CameraCard viewMode={viewMode} onToggle={handleViewToggle} />
       </div>
-
       {showIntro && (
         <IntroOverlay
           username={username}
@@ -150,11 +180,12 @@ export default function ProfilePage() {
           onFinished={() => setShowReturnToast(false)}
         />
       )}
-
       {/* 망원경 진입 전환 오버레이 — Canvas 바깥(DOM) */}
       <TelescopeTransition />
+      <TelescopeConfirmModal username={username} />
+
       <Canvas
-        shadows
+        shadows="basic"
         dpr={[1, 1.5]}
         performance={{ min: 0.5 }}
         gl={{
@@ -167,13 +198,7 @@ export default function ProfilePage() {
         <fog attach="fog" args={['#0a0e1f', 40, 90]} />
         <SceneReadyGate onReady={handleSceneReady} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
-        <OrbitControls
-          ref={orbitRef}
-          enabled={mode !== 'closeup'}
-          enableRotate={mode !== 'closeup'}
-          enableZoom={mode !== 'closeup'}
-          enablePan={mode !== 'closeup'}
-        />{' '}
+        <ModeAwareOrbitControls orbitRef={orbitRef} />
         <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}
@@ -200,7 +225,12 @@ export default function ProfilePage() {
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
-            <ObserveDesk position={[-4, 0, -3.9]} centerpiece="orrery" characterRef={characterRef} />
+            <ObserveDesk
+              position={[-4, 0, -3.9]}
+              centerpiece="orrery"
+              characterRef={characterRef}
+              onTelescopeReady={setTelescopeMeshes}
+            />
 
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
@@ -224,7 +254,7 @@ export default function ProfilePage() {
         </Suspense>
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
         <StarCloseupController />
-        <EffectComposer multisampling={0}>
+        <EffectComposer multisampling={0} autoClear={false}>
           <Bloom
             intensity={1.0}
             luminanceThreshold={0.8}
@@ -233,6 +263,7 @@ export default function ProfilePage() {
             resolutionX={256}
             resolutionY={256}
           />
+          <TelescopeOutline meshes={telescopeMeshes} />
         </EffectComposer>
         <Stats />
       </Canvas>
