@@ -1,9 +1,9 @@
 package com.ssafy.githubble.domain.ai.controller;
 
-import com.ssafy.githubble.domain.ai.dto.reseponse.CompareFeedbackResponse;
-import com.ssafy.githubble.domain.ai.dto.reseponse.PagedResponse;
-import com.ssafy.githubble.domain.ai.dto.reseponse.QaEvalResponse;
-import com.ssafy.githubble.domain.ai.dto.reseponse.RatingFeedbackResponse;
+import com.ssafy.githubble.domain.ai.dto.response.CompareFeedbackResponse;
+import com.ssafy.githubble.domain.ai.dto.response.PagedResponse;
+import com.ssafy.githubble.domain.ai.dto.response.QaEvalResponse;
+import com.ssafy.githubble.domain.ai.dto.response.RatingFeedbackResponse;
 import com.ssafy.githubble.domain.ai.service.FeedbackService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;

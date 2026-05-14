@@ -98,17 +98,16 @@ ENVIRONMENT=development
 - `OPENAI_BASE_URL`: OpenAI 호환 프록시나 별도 endpoint를 쓸 때 설정합니다.
 - `OPENAI_MODEL`: 생성에 사용할 모델입니다. 비워두면 코드 기본값을 사용합니다.
 
-요청 body에 `api_key`를 넣으면 해당 요청에서는 사용자 key를 우선 사용합니다.
-
 ### GitHub 설정
 
-`/generate/cost`, `/generate/stream` 요청에는 `github_pat`가 필요합니다.
+`/generate/cost`, `/generate/stream` 요청에는 `commitSha`와 `githubPat`가 필요합니다. 하위 호환을 위해 `commit_sha`, `github_pat`도 허용합니다.
 
 ```json
 {
   "username": "owner",
   "repo": "repo",
-  "github_pat": "github_pat_..."
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "githubPat": "github_pat_..."
 }
 ```
 
@@ -137,21 +136,34 @@ s3://{S3_ARTIFACT_BUCKET}/gh/{username}/{reponame}.json
 s3://my-artifact-bucket/gh/yaongmeow/sse-test-for-fe.json
 ```
 
-S3 설정이 없으면 생성은 계속 진행되지만, 최종 응답의 `storage_result`가 `skipped`로 내려옵니다.
+저장 JSON:
+
+```json
+{
+  "version": 1,
+  "username": "owner",
+  "repo": "repo",
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "diagram": "flowchart TD\n...",
+  "generatedAt": "2026-05-11T..."
+}
+```
+
+S3 설정이 없으면 생성은 계속 진행됩니다. 스트림 응답에는 상세 저장 결과를 싣지 않으므로 서버 로그를 확인하세요.
 
 ### Ingest 서버 전송 설정
 
 생성 완료 후 외부 ingest 서버로 artifact JSON body를 POST합니다.
 
 ```env
-INGEST_SERVER_BASE_URL=http://localhost:8080/api/v1
-INGEST_TIMEOUT_SECONDS=60
+BE_SERVER_BASE_URL=http://localhost:8080/api/v1
+BE_SERVER_TIMEOUT_SECONDS=60
 ```
 
 실제 호출 URL:
 
 ```text
-{INGEST_SERVER_BASE_URL}/ingest
+{BE_SERVER_BASE_URL}/ingest
 ```
 
 예를 들어 위 설정이면:
@@ -160,7 +172,7 @@ INGEST_TIMEOUT_SECONDS=60
 http://localhost:8080/api/v1/ingest
 ```
 
-ingest 서버가 60초 안에 응답하지 않으면 timeout 처리됩니다. 더 오래 걸리는 경우 `INGEST_TIMEOUT_SECONDS`를 늘리세요.
+ingest 서버가 60초 안에 응답하지 않으면 timeout 처리됩니다. 더 오래 걸리는 경우 `BE_SERVER_TIMEOUT_SECONDS`를 늘리세요.
 
 ## 4. 서버 실행
 
@@ -209,33 +221,20 @@ POST /generate/stream
 {
   "username": "yaongmeow",
   "repo": "sse-test-for-fe",
-  "github_pat": "github_pat_..."
+  "commitSha": "9fceb02d0ae598e95dc970b74767f19372d61af8",
+  "githubPat": "github_pat_..."
 }
 ```
 
 최종 `complete` SSE 응답에는 다음 주요 필드가 포함됩니다.
 
+설명은 `explanation` SSE 이벤트의 `data.explanation`에 포함됩니다.
+`tech_stacks`는 graph 생성이 확정된 직후 `tech_stack` SSE 이벤트의 `data.tech_stacks`에만 포함됩니다.
+
 ```json
 {
   "status": "complete",
-  "diagram": "flowchart TD...",
-  "explanation": "...",
-  "graph": {
-    "groups": [],
-    "nodes": [],
-    "edges": []
-  },
-  "tech_stacks": [],
-  "ingest_result": {
-    "ok": true,
-    "status": "success"
-  },
-  "storage_result": {
-    "ok": true,
-    "status": "success",
-    "bucket": "...",
-    "key": "gh/owner/repo.json"
-  }
+  "session_id": "..."
 }
 ```
 
@@ -259,7 +258,7 @@ POST /generate/stream
 
 ### S3에 업로드되지 않음
 
-최종 응답의 `storage_result`를 확인하세요.
+서버 로그와 S3 artifact 생성 여부를 확인하세요.
 
 - `status: "skipped"`: S3 환경변수가 서버 시작 시점에 잡히지 않았습니다.
 - `status: "failed"`: AWS 권한, 버킷 이름, 리전, 정책 문제입니다.
@@ -269,13 +268,13 @@ POST /generate/stream
 
 ### Ingest 요청 timeout
 
-최종 응답 또는 로그의 `ingest_result`를 확인하세요.
+서버 로그의 `ingest_result`를 확인하세요.
 
 ```text
 Read timed out
 ```
 
-이면 ingest 서버가 제한 시간 안에 응답하지 않은 것입니다. `INGEST_TIMEOUT_SECONDS`를 늘리거나 ingest 서버가 빠르게 응답하도록 수정하세요.
+이면 ingest 서버가 제한 시간 안에 응답하지 않은 것입니다. `BE_SERVER_TIMEOUT_SECONDS`를 늘리거나 ingest 서버가 빠르게 응답하도록 수정하세요.
 
 ### Private repo 요청 실패
 
@@ -283,6 +282,7 @@ Read timed out
 
 ```json
 {
-  "error_code": "PRIVATE_REPOSITORY_UNSUPPORTED"
+  "status": "error",
+  "session_id": "..."
 }
 ```

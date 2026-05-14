@@ -2,8 +2,6 @@ FROM oven/bun:1.3.11 AS bun-runtime
 FROM python:3.14-slim
 
 WORKDIR /app
-ENV ENVIRONMENT=production
-ENV PORT=8000
 
 COPY --from=bun-runtime /usr/local/bin/bun /usr/local/bin/bun
 
@@ -21,10 +19,7 @@ RUN bun install --production --frozen-lockfile
 
 # Copy application code
 COPY . .
-RUN chmod +x /app/entrypoint.sh && \
-    sed -i 's/\r$//' /app/entrypoint.sh && \
-    ls -la /app/entrypoint.sh
 
 EXPOSE 8000
 
-CMD ["/bin/bash", "/app/entrypoint.sh"]
+CMD ["uv", "run", "--no-dev", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "300", "--loop", "uvloop", "--http", "httptools"]

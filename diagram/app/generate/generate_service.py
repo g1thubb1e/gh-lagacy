@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import suppress
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -12,10 +14,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 
 from app.core.observability import Timer, log_event
-from app.ai.ai_config import (
-    get_model,
-    should_use_exact_input_token_count,
-)
+from app.ai.ai_config import get_model
 from app.ai.ai_service import OpenAIService
 from app.generate.generate_dto import GenerateRequest
 from app.generate.generate_gateway import GitHubService, PrivateRepositoryUnsupportedError
@@ -50,9 +49,8 @@ class _ClientDisconnectedError(Exception):
 DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED_ERROR = (
     "GitDiagram's default OpenAI key is temporarily unavailable because its "
     "upstream API quota is exhausted. I'm a solo student engineer running this "
-    "free and open source, so please try again later or use your own OpenAI API key."
+    "free and open source, so please try again later."
 )
-FREE_GENERATION_INPUT_TOKEN_LIMIT = 100_000
 HARD_GENERATION_INPUT_TOKEN_LIMIT = 195_000
 PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
     "Private repositories are not supported. Please use a public repository."
@@ -63,6 +61,45 @@ def _sse_message(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
+def _stream_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    event = {
+        key: payload[key]
+        for key in ("status", "session_id")
+        if key in payload
+    }
+    if payload.get("status") == "explanation" and "explanation" in payload:
+        event["data"] = {"explanation": payload["explanation"]}
+    if payload.get("status") == "tech_stack" and "tech_stacks" in payload:
+        event["data"] = {"tech_stacks": payload["tech_stacks"]}
+    return event
+
+
+async def _with_heartbeat(
+    source: AsyncGenerator[str, None],
+    *,
+    interval_seconds: float = 5,
+) -> AsyncGenerator[str, None]:
+    pending = asyncio.create_task(source.__anext__())
+    try:
+        while True:
+            done, _ = await asyncio.wait({pending}, timeout=interval_seconds)
+            if not done:
+                yield ": ping\n\n"
+                continue
+
+            try:
+                yield pending.result()
+            except StopAsyncIteration:
+                break
+            pending = asyncio.create_task(source.__anext__())
+    finally:
+        if not pending.done():
+            pending.cancel()
+            with suppress(asyncio.CancelledError):
+                await pending
+        await source.aclose()
+
+
 def _parse_request_payload(payload: Any) -> tuple[GenerateRequest | None, str | None]:
     try:
         parsed = GenerateRequest.model_validate(payload)
@@ -71,11 +108,12 @@ def _parse_request_payload(payload: Any) -> tuple[GenerateRequest | None, str | 
         return None, "Invalid request payload."
 
 
-def _get_github_data(username: str, repo: str, github_pat: str):
+def _get_github_data(username: str, repo: str, commit_sha: str, github_pat: str):
     github_service = GitHubService(pat=github_pat)
-    github_data = github_service.get_github_data(username, repo)
+    github_data = github_service.get_github_data(username, repo, commit_sha)
     return SimpleNamespace(
         default_branch=github_data.default_branch,
+        commit_sha=github_data.commit_sha,
         file_tree=github_data.file_tree,
         readme=github_data.readme,
         is_private=False,
@@ -114,13 +152,9 @@ def _is_openai_quota_exhausted_error(message: str) -> bool:
 
 def _normalize_generation_error(
     *,
-    api_key: str | None,
     message: str,
 ) -> tuple[str, str]:
-    if (
-        not api_key
-        and _is_openai_quota_exhausted_error(message)
-    ):
+    if _is_openai_quota_exhausted_error(message):
         return (
             DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED_ERROR,
             "DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED",
@@ -216,6 +250,7 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
             _get_github_data,
             parsed.username,
             parsed.repo,
+            parsed.commit_sha,
             parsed.github_pat,
         )
         estimate = await estimate_generation_cost(
@@ -224,8 +259,6 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
             readme=github_data.readme,
             username=parsed.username,
             repo=parsed.repo,
-            api_key=parsed.api_key,
-            prefer_exact_input_token_count=should_use_exact_input_token_count(parsed.api_key),
         )
         pricing = estimate["pricing"]
 
@@ -306,6 +339,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     diagram_state_repository.persist_terminal_session_audit,
                     username=parsed.username,
                     repo=parsed.repo,
+                    commit_sha=parsed.commit_sha,
                     audit=next_audit or audit,
                     visibility=storage_visibility,
                     github_pat=parsed.github_pat,
@@ -325,7 +359,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             graph: dict[str, Any],
             tech_stacks: list[str],
             diagram: str,
-            used_own_key: bool,
             stargazer_count: int | None,
         ) -> dict[str, Any]:
             if not diagram_state_repository.artifact_storage_is_configured():
@@ -339,12 +372,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     diagram_state_repository.save_successful_diagram_state,
                     username=parsed.username,
                     repo=parsed.repo,
+                    commit_sha=parsed.commit_sha,
                     explanation=explanation,
                     graph=graph,
                     tech_stacks=tech_stacks,
                     diagram=diagram,
                     audit=audit,
-                    used_own_key=used_own_key,
                     stargazer_count=stargazer_count,
                     visibility=storage_visibility,
                     github_pat=parsed.github_pat,
@@ -412,7 +445,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 }
 
         def send(payload: dict[str, Any]) -> str:
-            return _sse_message(payload)
+            return _sse_message(_stream_event_payload(payload))
 
         try:
             await _ensure_client_connected(request)
@@ -420,6 +453,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 _get_github_data,
                 parsed.username,
                 parsed.repo,
+                parsed.commit_sha,
                 parsed.github_pat,
             )
             storage_visibility = "public"
@@ -429,8 +463,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 readme=github_data.readme,
                 username=parsed.username,
                 repo=parsed.repo,
-                api_key=parsed.api_key,
-                prefer_exact_input_token_count=should_use_exact_input_token_count(parsed.api_key),
             )
             token_count = estimate["explanation_input_tokens"]
 
@@ -443,42 +475,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     "createdAt": _now_iso(),
                 },
             )
-            yield send(
-                {
-                    "status": "started",
-                    "session_id": audit["sessionId"],
-                    "message": "Starting generation process...",
-                    "cost_summary": estimate["cost_summary"],
-                }
-            )
 
             await _ensure_client_connected(request)
-            if (
-                token_count > FREE_GENERATION_INPUT_TOKEN_LIMIT
-                and token_count < HARD_GENERATION_INPUT_TOKEN_LIMIT
-                and not parsed.api_key
-            ):
-                error_message = (
-                    "File tree and README combined exceeds token limit "
-                    f"({FREE_GENERATION_INPUT_TOKEN_LIMIT:,}). "
-                    "This repository is too large for free generation. Provide your own OpenAI API key to continue."
-                )
-                audit = _set_failure(audit, failure_stage="started", validation_error=error_message)
-                await persist_terminal_audit()
-                yield send(
-                    {
-                        "status": "error",
-                        "session_id": audit["sessionId"],
-                        "error": error_message,
-                        "error_code": "API_KEY_REQUIRED",
-                        "validation_error": error_message,
-                        "failure_stage": "started",
-                        "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
-                        "latest_session_audit": audit,
-                    }
-                )
-                return
-
             if token_count > HARD_GENERATION_INPUT_TOKEN_LIMIT:
                 error_message = "Repository is too large (>195k tokens) for analysis. Try a smaller repo."
                 audit = _set_failure(audit, failure_stage="started", validation_error=error_message)
@@ -498,32 +496,22 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 return
 
             audit = _timeline(audit, "explanation_sent", f"Sending explanation request to {model}...")
-            yield send(
-                {
-                    "status": "explanation_sent",
-                    "session_id": audit["sessionId"],
-                    "message": f"Sending explanation request to {model}...",
-                }
-            )
             await asyncio.sleep(0.08)
             await _ensure_client_connected(request)
 
             audit = _timeline(audit, "explanation", "Analyzing repository structure...")
-            yield send({"status": "explanation", "session_id": audit["sessionId"], "message": "Analyzing repository structure..."})
 
             explanation_response = ""
             explanation_stream, explanation_usage_future = await openai_service.stream_completion(
                 model=model,
                 system_prompt=SYSTEM_FIRST_PROMPT,
                 data={"file_tree": github_data.file_tree, "readme": github_data.readme},
-                api_key=parsed.api_key,
                 reasoning_effort="medium",
                 max_output_tokens=EXPLANATION_MAX_OUTPUT_TOKENS,
             )
             async for chunk in explanation_stream:
                 await _ensure_client_connected(request)
                 explanation_response += chunk
-                yield send({"status": "explanation_chunk", "session_id": audit["sessionId"], "chunk": chunk})
             explanation_usage = None
             try:
                 explanation_usage = await explanation_usage_future
@@ -553,19 +541,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 raise ValueError("OpenAI explanation generation returned no usable output.")
             audit["explanation"] = explanation
             audit["updatedAt"] = _now_iso()
+            yield send(
+                {
+                    "status": "explanation",
+                    "session_id": audit["sessionId"],
+                    "explanation": explanation,
+                }
+            )
 
             file_tree_lookup = build_file_tree_lookup(github_data.file_tree)
             valid_graph: DiagramGraph | None = None
             validation_feedback: str | None = None
             previous_graph: str | None = None
-
-            yield send(
-                {
-                    "status": "graph_sent",
-                    "session_id": audit["sessionId"],
-                    "message": f"Sending graph planning request to {model}...",
-                }
-            )
 
             for attempt in range(1, MAX_GRAPH_ATTEMPTS + 1):
                 await _ensure_client_connected(request)
@@ -576,14 +563,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     else f"Retrying graph planning ({attempt}/{MAX_GRAPH_ATTEMPTS})..."
                 )
                 audit = _timeline(audit, status, message)
-                yield send(
-                    {
-                        "status": status,
-                        "session_id": audit["sessionId"],
-                        "message": message,
-                        "graph_attempts": audit["graphAttempts"],
-                    }
-                )
 
                 graph, raw_output, usage = await openai_service.generate_structured_output(
                     model=model,
@@ -597,7 +576,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                         "validation_feedback": validation_feedback,
                     },
                     text_format=DiagramGraph,
-                    api_key=parsed.api_key,
                     reasoning_effort="low",
                     max_output_tokens=GRAPH_MAX_OUTPUT_TOKENS,
                 )
@@ -623,14 +601,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     has_complete_measured_usage = False
 
                 graph_payload = _graph_payload(graph)
-                yield send(
-                    {
-                        "status": status,
-                        "session_id": audit["sessionId"],
-                        "graph": graph_payload,
-                        "tech_stacks": graph.techStacks,
-                    }
-                )
 
                 issues = validate_diagram_graph(graph, file_tree_lookup)
                 feedback = None if not issues else format_graph_validation_feedback(issues)
@@ -654,15 +624,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                         audit,
                         "graph_validating",
                         f"Graph validation failed on attempt {attempt}/{MAX_GRAPH_ATTEMPTS}.",
-                    )
-                    yield send(
-                        {
-                            "status": "graph_validating",
-                            "session_id": audit["sessionId"],
-                            "message": f"Graph validation failed on attempt {attempt}/{MAX_GRAPH_ATTEMPTS}.",
-                            "validation_error": validation_feedback,
-                            "graph_attempts": audit["graphAttempts"],
-                        }
                     )
                     continue
 
@@ -691,12 +652,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 return
 
             audit = _timeline(audit, "diagram_compiling", "Compiling Mermaid diagram...")
+            final_graph_payload = _graph_payload(valid_graph)
             yield send(
                 {
-                    "status": "diagram_compiling",
+                    "status": "tech_stack",
                     "session_id": audit["sessionId"],
-                    "message": "Compiling Mermaid diagram...",
-                    "graph": _graph_payload(valid_graph),
+                    "graph": final_graph_payload,
                     "tech_stacks": valid_graph.techStacks,
                     "graph_attempts": audit["graphAttempts"],
                 }
@@ -707,7 +668,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 valid_graph,
                 parsed.username,
                 parsed.repo,
-                github_data.default_branch,
+                parsed.commit_sha,
             )
             audit["compiledDiagram"] = diagram
             audit["updatedAt"] = _now_iso()
@@ -734,6 +695,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     }
                 )
                 return
+            yield send(
+                {
+                    "status": "diagram",
+                    "session_id": audit["sessionId"],
+                    "diagram": diagram,
+                    "graph": final_graph_payload,
+                    "tech_stacks": valid_graph.techStacks,
+                }
+            )
 
             final_cost = (
                 create_cost_summary(
@@ -752,16 +722,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             audit = _set_final_cost(audit, final_cost)
             audit = _set_success(_timeline(audit, "complete", "Diagram generation complete."))
             await _ensure_client_connected(request)
-            final_graph_payload = _graph_payload(valid_graph)
             successful_state_payload = diagram_state_repository.build_successful_diagram_state_payload(
                 username=parsed.username,
                 repo=parsed.repo,
+                commit_sha=parsed.commit_sha,
                 explanation=explanation,
                 graph=final_graph_payload,
                 tech_stacks=valid_graph.techStacks,
                 diagram=diagram,
                 audit=audit,
-                used_own_key=bool(parsed.api_key),
                 stargazer_count=getattr(github_data, "stargazer_count", None),
                 visibility=storage_visibility,
             )
@@ -770,7 +739,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 graph=final_graph_payload,
                 tech_stacks=valid_graph.techStacks,
                 diagram=diagram,
-                used_own_key=bool(parsed.api_key),
                 stargazer_count=getattr(github_data, "stargazer_count", None),
             )
             ingest_result = await post_successful_state(_ingest_payload(successful_state_payload))
@@ -814,7 +782,6 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
         except Exception as exc:
             has_complete_measured_usage = False
             error_message, error_code = _normalize_generation_error(
-                api_key=parsed.api_key,
                 message=str(exc),
             )
             audit = _set_failure(audit, failure_stage=audit.get("stage", "started"), validation_error=error_message)
@@ -843,4 +810,4 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 model=model,
             )
 
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+    return StreamingResponse(_with_heartbeat(event_generator()), media_type="text/event-stream")

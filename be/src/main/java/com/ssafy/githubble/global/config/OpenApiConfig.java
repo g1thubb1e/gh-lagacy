@@ -25,7 +25,8 @@ import java.util.Map;
                 contact = @Contact(name = "GitHubble Backend")
         ),
         servers = {
-                @Server(url = "http://localhost:8080", description = "Local backend")
+                @Server(url = "http://localhost:8080", description = "Local backend"),
+                @Server(url = "https://githubble.site", description = "Remote backend")
         }
 )
 @SecurityScheme(
@@ -101,7 +102,7 @@ public class OpenApiConfig {
         ));
         putExample(schemas, "QueryRequest", Map.of(
                 "question", "이 저장소의 인증 흐름은 어떤 파일에서 시작하나요?",
-                "archId", "spring-projects__spring-petclinic"
+                "repoUuid", "11111111-1111-1111-1111-111111111111"
         ));
         putExample(schemas, "IngestRequest", Map.of(
                 "username", "spring-projects",

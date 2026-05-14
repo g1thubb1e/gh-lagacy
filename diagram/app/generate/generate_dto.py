@@ -3,12 +3,19 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 ArtifactVisibility = Literal["public", "private"]
 
 
 class GenerateRequest(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        extra="forbid",
+        populate_by_name=True,
+    )
+
     username: str = Field(
         min_length=1,
         description="GitHub 저장소 소유자 이름입니다.",
@@ -19,11 +26,10 @@ class GenerateRequest(BaseModel):
         description="분석할 GitHub 저장소 이름입니다.",
         examples=["openai-python"],
     )
-    api_key: str | None = Field(
-        default=None,
+    commit_sha: str = Field(
         min_length=1,
-        description="사용자 개인 AI API 키입니다. 없으면 서버 기본 키를 사용합니다.",
-        examples=["sk-..."],
+        description="분석할 default branch 기준 commit SHA입니다.",
+        examples=["9fceb02d0ae598e95dc970b74767f19372d61af8"],
     )
     github_pat: str = Field(
         min_length=1,
@@ -87,6 +93,7 @@ class StreamEventExample(BaseModel):
 @dataclass(frozen=True)
 class GithubData:
     default_branch: str
+    commit_sha: str
     file_tree: str
     readme: str
     is_private: bool
