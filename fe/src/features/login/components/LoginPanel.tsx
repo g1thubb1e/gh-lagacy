@@ -14,7 +14,7 @@ interface LoginPanelProps {
 export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef }: LoginPanelProps) {
   // MOCK_BYPASS: OAuth 우회, 목데이터 확인용
   const navigate = useNavigate();
-  const loginWithGitHub = () => navigate('/profile', { state: { login: true } });
+  const loginWithGitHub = () => navigate('/profile');
 
   return (
     <TerminalFrame

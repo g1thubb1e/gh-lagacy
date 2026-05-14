@@ -10,6 +10,8 @@ export const useLogout = () => {
     mutationFn: logout,
     onSuccess: () => {
       queryClient.clear(); // 캐시된 사용자 데이터 비움
+      // 로그아웃 시 IntroOverlay를 다시 보여주고 싶다면 아래 라인 활성화
+      localStorage.removeItem('githubble.loggedInUsers');
       navigate('/');
     },
   });
