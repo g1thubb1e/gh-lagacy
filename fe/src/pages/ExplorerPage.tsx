@@ -11,7 +11,7 @@ import { Analyzer } from '../features/explorer/components/hud/Analyzer'
 import { useGithubDiagram } from '../features/explorer/hooks/useGithubDiagram'
 import { Logbook } from '../features/explorer/components/logbook/Logbook'
 import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
-import { getLogbookSpreads } from '../features/explorer/components/logbook/LogbookSheets'
+
 import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
 
@@ -159,7 +159,8 @@ export default function ExplorerPage() {
           <Logbook
             open={isLogbookOpen}
             onClose={() => setIsLogbookOpen(false)}
-            spreads={getLogbookSpreads(diagram)}
+            repo={repos[activeRepoIdx] || repos[0]}
+            diagram={diagram || ''}
           />
         </>
       )}
