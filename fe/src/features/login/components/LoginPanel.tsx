@@ -1,7 +1,8 @@
 // src/features/login/LoginPanel.tsx
 import type { RefObject } from 'react';
+import { useNavigate } from 'react-router-dom';
 import TerminalFrame from '../../../components/TerminalFrame';
-import { useLogin } from '../hooks/useLogin';
+// import { useLogin } from '../hooks/useLogin'; // MOCK_BYPASS
 
 interface LoginPanelProps {
   heroRef: RefObject<HTMLDivElement | null>;
@@ -11,7 +12,9 @@ interface LoginPanelProps {
 }
 
 export default function LoginPanel({ heroRef, viewPromptRef, viewLoadingRef, btnRef }: LoginPanelProps) {
-  const { loginWithGitHub } = useLogin();
+  // MOCK_BYPASS: OAuth 우회, 목데이터 확인용
+  const navigate = useNavigate();
+  const loginWithGitHub = () => navigate('/profile', { state: { login: true } });
 
   return (
     <TerminalFrame
