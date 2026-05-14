@@ -99,11 +99,7 @@ public class ProfileContributionService {
                         profile, rangeStart.toLocalDate(), now.toLocalDate()
                 )
                 .stream()
-                .map(d -> new ContributionCalendarResponse.ContributionDay(
-                        d.getContributionDate().toString(),
-                        d.getContributionCnt(),
-                        d.getContributionLevel()
-                ))
+                .map(ContributionCalendarResponse.ContributionDay::fromEntity)
                 .toList();
 
         int totalContributions = days.stream()
