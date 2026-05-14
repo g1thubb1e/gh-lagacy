@@ -1,7 +1,6 @@
 // src/pages/ProfilePage.tsx
 
 import { useState, Suspense, useRef, useEffect, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
@@ -26,13 +25,10 @@ import StarCloseupController from '../features/profile/components/star/StarClose
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 
 export default function ProfilePage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-
   const username = MOCK_USER_PROFILE.login;
 
-  // 로그인 직후 진입인지 판정 (LoginPanel/useAuthSequence에서 navigate 시 state.login: true 전달)
-  const [isLoginEntry] = useState(() => !!location.state?.login);
+  // 마운트 1회만 캡처 (이후 markLoggedIn 호출 영향 받지 않음)
+  const [isFirstLogin] = useState(() => !hasLoggedInBefore(username));
 
   const [sceneReady, setSceneReady] = useState(false);
 
@@ -40,19 +36,14 @@ export default function ProfilePage() {
   const [showIntro, setShowIntro] = useState(false);
   const [showReturnToast, setShowReturnToast] = useState(false);
 
-  // 오버레이를 띄울 예정이면 카메라 잠금, 아니면 즉시 활성화
-  const willShowOverlay = isLoginEntry || hasLoggedInBefore(username);
-  const [zoomStarted, setZoomStarted] = useState(!willShowOverlay);
+  const [zoomStarted, setZoomStarted] = useState(false);
 
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
   useEffect(() => {
     if (!sceneReady) return;
-    if (isLoginEntry) {
-      setShowIntro(true);
-    } else if (hasLoggedInBefore(username)) {
-      setShowReturnToast(true);
-    }
+    if (isFirstLogin) setShowIntro(true);
+    else setShowReturnToast(true);
   }, [sceneReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead');
@@ -61,12 +52,7 @@ export default function ProfilePage() {
     setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'));
   };
 
-  useEffect(() => {
-    // 새로고침 시 의도치 않은 트리거 방지를 위해 state 즉시 클리어
-    if (location.state?.login) {
-      navigate(location.pathname, { replace: true, state: { ...location.state, login: false } });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
 
   useInteractionKeys();
   // store 액션

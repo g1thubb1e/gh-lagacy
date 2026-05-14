@@ -39,8 +39,8 @@ export function useAuthSequence(
     await sleep(700);
     if (cancelledRef.current) return;
 
-    // 프로필 페이지로 바로 이동하되, 로딩 화면 오버레이를 띄우도록 state 전달
-    navigate('/profile', { state: { login: true } });
+    // 프로필 페이지로 이동
+    navigate('/profile');
   };
 
   return handleAuth;
