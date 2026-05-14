@@ -22,7 +22,7 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
   const innerGroup = useRef<THREE.Group>(null);
   const keys = useKeyboard();
 
-  const { scene, animations } = useGLTF('/astronaut.glb');
+  const { scene, animations } = useGLTF('/models/profile/astronaut.glb');
   const clonedScene = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const opacityRef = useRef(1);
 
@@ -170,4 +170,4 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
   );
 }
 
-useGLTF.preload('/astronaut.glb');
+useGLTF.preload('/models/profile/astronaut.glb');

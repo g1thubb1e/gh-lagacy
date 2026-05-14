@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.tsx
 
-import { useState, Suspense, useRef, useEffect } from 'react';
+import { useState, Suspense, useRef, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import { useDevControls } from '../hooks/useDevControls';
@@ -12,23 +12,49 @@ import { Character, CameraFollow } from '../features/profile/components/characte
 import { ContributionGrid } from '../features/profile/components/contribution';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
+import { ObserveDesk, TelescopeTransition } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import useContributionData from '../features/profile/hooks/useContributionData';
-import { ProfileLoadingOverlay, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { GRASS_PATCH_HEIGHT } from '../features/profile/constants/scene';
 import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
+import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 
 export default function ProfilePage() {
   const location = useLocation();
-  const navigate = useNavigate(); // navigate 함수 가져오기
-  // 1. 초기값은 한 번만 읽습니다.
-  const [showLoading, setShowLoading] = useState(!!location.state?.showLoading);
-  const [zoomStarted, setZoomStarted] = useState(!location.state?.showLoading);
+  const navigate = useNavigate();
+
+  const username = MOCK_USER_PROFILE.login;
+
+  // 로그인 직후 진입인지 판정 (LoginPanel/useAuthSequence에서 navigate 시 state.login: true 전달)
+  const [isLoginEntry] = useState(() => !!location.state?.login);
+
+  const [sceneReady, setSceneReady] = useState(false);
+
+  // 씬 준비 전에는 오버레이 모두 숨김 — sceneReady 후 useEffect에서 띄움
+  const [showIntro, setShowIntro] = useState(false);
+  const [showReturnToast, setShowReturnToast] = useState(false);
+
+  // 오버레이를 띄울 예정이면 카메라 잠금, 아니면 즉시 활성화
+  const willShowOverlay = isLoginEntry || hasLoggedInBefore(username);
+  const [zoomStarted, setZoomStarted] = useState(!willShowOverlay);
+
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
+
+  useEffect(() => {
+    if (!sceneReady) return;
+    if (isLoginEntry) {
+      setShowIntro(true);
+    } else if (hasLoggedInBefore(username)) {
+      setShowReturnToast(true);
+    }
+  }, [sceneReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead');
 
   const handleViewToggle = () => {
@@ -36,12 +62,9 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    // 마운트 시점에 딱 한 번만 실행하여 history state 정리
-    if (location.state?.showLoading) {
-      navigate(location.pathname, {
-        replace: true,
-        state: { ...location.state, showLoading: false },
-      });
+    // 새로고침 시 의도치 않은 트리거 방지를 위해 state 즉시 클리어
+    if (location.state?.login) {
+      navigate(location.pathname, { replace: true, state: { ...location.state, login: false } });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -110,9 +133,26 @@ export default function ProfilePage() {
         <CameraCard viewMode={viewMode} onToggle={handleViewToggle} />
       </div>
 
-      {showLoading && (
-        <ProfileLoadingOverlay onFadeStart={() => setZoomStarted(true)} onFinished={() => setShowLoading(false)} />
+      {showIntro && (
+        <IntroOverlay
+          username={username}
+          onFadeStart={() => setZoomStarted(true)}
+          onFinished={() => {
+            setShowIntro(false);
+            markLoggedIn(username);
+          }}
+        />
       )}
+      {showReturnToast && (
+        <ReturnToast
+          username={username}
+          onFadeStart={() => setZoomStarted(true)}
+          onFinished={() => setShowReturnToast(false)}
+        />
+      )}
+
+      {/* 망원경 진입 전환 오버레이 — Canvas 바깥(DOM) */}
+      <TelescopeTransition />
       <Canvas
         shadows
         dpr={[1, 1.5]}
@@ -125,6 +165,7 @@ export default function ProfilePage() {
       >
         <color attach="background" args={['#0a0e1f']} />
         <fog attach="fog" args={['#0a0e1f', 40, 90]} />
+        <SceneReadyGate onReady={handleSceneReady} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <OrbitControls
           ref={orbitRef}
@@ -155,14 +196,11 @@ export default function ProfilePage() {
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
-            <group position={[0, GRASS_PATCH_HEIGHT, -3]}>
+            <group position={[2, 0.21, -4]}>
               <ContributionGrid dataMatrix={data} offsetX={0} />
             </group>
-            {/* 망원경 자리 - 추후 Telescope 컴포넌트로 교체 */}
-            <mesh position={[2, 0.5, -1.5]} castShadow>
-              <cylinderGeometry args={[0.2, 0.4, 1, 16]} />
-              <meshStandardMaterial color="#888" metalness={0.8} roughness={0.3} />
-            </mesh>
+            {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
+            <ObserveDesk position={[-4, 0, -3.9]} centerpiece="orrery" characterRef={characterRef} />
 
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
