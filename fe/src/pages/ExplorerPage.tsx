@@ -8,9 +8,10 @@ import { ScannerTooltip } from '../features/explorer/components/hud/ScannerToolt
 import { TopHUD } from '../features/explorer/components/hud/TopHUD'
 import { Minimap } from '../features/explorer/components/hud/Minimap'
 import { Analyzer } from '../features/explorer/components/hud/Analyzer'
+import { useGithubDiagram } from '../features/explorer/hooks/useGithubDiagram'
 import { Logbook } from '../features/explorer/components/logbook/Logbook'
 import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
-import { defaultLogbookSpreads } from '../features/explorer/components/logbook/LogbookSheets'
+import { getLogbookSpreads } from '../features/explorer/components/logbook/LogbookSheets'
 import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
 
@@ -20,6 +21,7 @@ export default function ExplorerPage() {
   const urlQuery = owner && repo ? `${owner}/${repo}` : ''
 
   const { data: repos, loading } = useGithubData(urlQuery)
+  const { diagram } = useGithubDiagram(urlQuery)
   const initialCached = !!urlQuery && !loading && !!repos && repos.length > 0;
 
   const [searchQuery, setSearchQuery] = useState(urlQuery)
@@ -157,7 +159,7 @@ export default function ExplorerPage() {
           <Logbook
             open={isLogbookOpen}
             onClose={() => setIsLogbookOpen(false)}
-            spreads={defaultLogbookSpreads}
+            spreads={getLogbookSpreads(diagram)}
           />
         </>
       )}

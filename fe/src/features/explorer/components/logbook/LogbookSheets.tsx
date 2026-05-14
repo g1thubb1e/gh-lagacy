@@ -361,35 +361,81 @@ function LangBar({ data }: { data: { n: string, pct: number, c: string }[] }) {
   );
 }
 
-export const defaultLogbookSpreads: LogbookSpread[] = [
-  {
-    id: 'frontispiece',
-    L: <FrontispieceSheet />,
-    R: <TitleSheet />,
-    name: 'frontispiece',
-  },
-  {
-    id: 'overview',
-    L: <OverviewLeftSheet />,
-    R: <OverviewRightSheet />,
-    name: 'overview',
-  },
-  {
-    id: 'contributions',
-    L: <ContribLeftSheet />,
-    R: <ContribRightSheet />,
-    name: 'contributions',
-  },
-  {
-    id: 'voyage',
-    L: <VoyageLeftSheet />,
-    R: <VoyageRightSheet />,
-    name: 'voyage',
-  },
-  {
+export function DiagramLeftSheet() {
+  return (
+    <div className="h-full flex flex-col" style={{ color: '#2a2418' }}>
+      <ChapterHead n="V" title="구조 도해" sub="Structural Diagram" />
+      <p className="font-serif text-[14px] leading-[1.7] mt-4 max-w-[320px]" style={{ color: '#3a3023' }}>
+        이 페이지는 시스템의 아키텍처와 구성 요소 간의 상호작용을 나타내는 도해를 기록한다.
+      </p>
+      <div className="mt-8">
+        <div className="font-mono text-[9.5px] tracking-[0.22em] opacity-55 mb-2">DIAGRAM DATA</div>
+        <p className="font-serif text-[13px] leading-relaxed opacity-80 italic">
+          우측 페이지에서 상세 도해를 확인할 수 있습니다.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function DiagramRightSheet({ diagram }: { diagram: string }) {
+  return (
+    <div className="h-full flex flex-col" style={{ color: '#2a2418' }}>
+      <ChapterHead n="—" title="도해 원본" sub="Raw Diagram" align="right" />
+      <div className="mt-5 flex-1 bg-[rgba(120,80,40,.05)] rounded-md p-4 overflow-auto border border-[rgba(80,55,30,.18)]">
+        <pre className="font-mono text-[10px] leading-[1.4] whitespace-pre-wrap opacity-80" style={{ color: '#3a3023' }}>
+          {diagram}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+export const getLogbookSpreads = (diagram: string | null): LogbookSpread[] => {
+  const baseSpreads: LogbookSpread[] = [
+    {
+      id: 'frontispiece',
+      L: <FrontispieceSheet />,
+      R: <TitleSheet />,
+      name: 'frontispiece',
+    },
+    {
+      id: 'overview',
+      L: <OverviewLeftSheet />,
+      R: <OverviewRightSheet />,
+      name: 'overview',
+    },
+    {
+      id: 'contributions',
+      L: <ContribLeftSheet />,
+      R: <ContribRightSheet />,
+      name: 'contributions',
+    },
+    {
+      id: 'voyage',
+      L: <VoyageLeftSheet />,
+      R: <VoyageRightSheet />,
+      name: 'voyage',
+    },
+  ];
+
+  if (diagram) {
+    baseSpreads.push({
+      id: 'diagram',
+      L: <DiagramLeftSheet />,
+      R: <DiagramRightSheet diagram={diagram} />,
+      name: 'diagram',
+    });
+  }
+
+  baseSpreads.push({
     id: 'closing',
     L: <ClosingLeftSheet />,
     R: <ClosingRightSheet />,
     name: 'closing',
-  },
-];
+  });
+
+  return baseSpreads;
+};
+
+export const defaultLogbookSpreads: LogbookSpread[] = getLogbookSpreads(null);
