@@ -4,6 +4,7 @@ import { Line, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Line2, LineMaterial } from 'three-stdlib';
 import { R3F_FONTS } from '../../../../constants/font';
+import { useDevControls } from '../../../../hooks/useDevControls';
 
 interface RepoListLabelProps {
   position: [number, number, number];
@@ -23,6 +24,14 @@ const NAME_CHAR_WIDTH = 0.13;
 const CYAN = '#00ffff';
 
 export default function RepoListLabel({ position, labelName, active, showPressE }: RepoListLabelProps) {
+  const dev = useDevControls('RepoListLabel', {
+    p2OffsetY: { value: 0.9, min: 0, max: 3, step: 0.05 },
+    p2OffsetZ: { value: -0.4, min: -2, max: 0, step: 0.05 },
+    p3ExtendZ: { value: -0.4, min: -2, max: 0, step: 0.05 },
+    prefixFontSize: { value: 0.12, min: 0.05, max: 0.3, step: 0.01 },
+    nameFontSize: { value: 0.2, min: 0.1, max: 0.5, step: 0.01 },
+  });
+
   const lineRef = useRef<Line2>(null);
   const dotRef = useRef<THREE.Mesh>(null);
   const prefixTextRef = useRef<any>(null);
@@ -40,10 +49,14 @@ export default function RepoListLabel({ position, labelName, active, showPressE 
 
   const { p1, p2, p3 } = useMemo(() => {
     const _p1: [number, number, number] = [...position];
-    const _p2: [number, number, number] = [position[0] + 0.1, position[1] + 0.9, position[2] - 0.4];
-    const _p3: [number, number, number] = [_p2[0], _p2[1], _p2[2] - 0.4];
+    const _p2: [number, number, number] = [
+      position[0] + 0.1,
+      position[1] + dev.p2OffsetY,
+      position[2] + dev.p2OffsetZ,
+    ];
+    const _p3: [number, number, number] = [_p2[0], _p2[1], _p2[2] + dev.p3ExtendZ];
     return { p1: _p1, p2: _p2, p3: _p3 };
-  }, [position]);
+  }, [position, dev.p2OffsetY, dev.p2OffsetZ, dev.p3ExtendZ]);
 
   const fullName = labelName || '내 레포 목록';
 
@@ -161,7 +174,7 @@ export default function RepoListLabel({ position, labelName, active, showPressE 
           ref={prefixTextRef}
           font={R3F_FONTS.pixelKrSmall}
           position={[0.15, 0, 0]}
-          fontSize={0.12}
+          fontSize={dev.prefixFontSize}
           color={CYAN}
           anchorX="left"
           anchorY="bottom"
@@ -173,7 +186,7 @@ export default function RepoListLabel({ position, labelName, active, showPressE 
           ref={nameTextRef}
           font={R3F_FONTS.pixelKrSmall}
           position={[0.15, 0, 0]}
-          fontSize={0.2}
+          fontSize={dev.nameFontSize}
           color={CYAN}
           anchorX="left"
           anchorY="top"
