@@ -26,7 +26,7 @@ export const useTelescopeInteractionStore = create<TelescopeInteractionState>((s
   enterZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'inZone' })),
   exitZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'idle' })),
   requestConfirm: () => set((s) => (s.mode === 'inZone' ? { mode: 'confirming' } : s)),
-  cancelConfirm: () => set((s) => (s.mode === 'confirming' ? { mode: 'idle' } : s)),
+  cancelConfirm: () => set((s) => (s.mode === 'confirming' ? { mode: 'inZone' } : s)),
   startTransition: () => set({ mode: 'transitioning' }),
   cancelTransition: () => set({ mode: 'idle' }),
 }));

@@ -15,8 +15,15 @@ export function useInteractionKeys() {
         tele.requestConfirm();
         return;
       }
-      // 모달이 떠있을 때 ESC로 취소
+      if (e.key === 'Enter' && tele.mode === 'confirming') {
+        tele.startTransition();
+        return;
+      }
       if (e.key === 'Escape' && tele.mode === 'confirming') {
+        tele.cancelConfirm();
+        return;
+      }
+      if (e.key === 'e' && tele.mode === 'confirming') {
         tele.cancelConfirm();
         return;
       }
