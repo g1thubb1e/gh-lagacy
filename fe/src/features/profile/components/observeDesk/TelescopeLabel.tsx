@@ -43,7 +43,7 @@ export default function TelescopeLabel({
     /** 점선 라인의 시작점(라벨 아래) y 오프셋 */
     lineStartY: { value: 1.8, min: -5, max: 10, step: 0.1 },
     /** 점선 라인의 끝점(망원경 방향) y 오프셋 — 라벨의 로컬 좌표 기준 */
-    lineEndY: { value: -9, min: -20, max: 0, step: 0.1 },
+    lineEndY: { value: -1.5, min: -20, max: 0, step: 0.1 },
   });
 
   // ───────────────────────── 타이핑 애니메이션 ─────────────────────────

@@ -239,7 +239,7 @@ function Telescope({ characterRef, onReady }: TelescopeProps) {
     <>
       <group position={[dev.posX, dev.posY, dev.posZ]} rotation={[0, dev.rotY, 0]} scale={dev.scale}>
         <primitive object={cloned} />
-        <TelescopeLabel position={[1.1, 10.3, 6.0]} showPressE={mode === 'inZone'} />
+        <TelescopeLabel position={[1.1, 10.3, 6.0]} showPressE={mode === 'inZone' || mode === 'confirming'} />
       </group>
 
       {characterRef && (

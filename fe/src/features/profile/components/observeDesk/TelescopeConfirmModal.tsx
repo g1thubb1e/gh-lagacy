@@ -1,5 +1,5 @@
 // src/features/profile/components/observeDesk/TelescopeConfirmModal.tsx
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
 
 interface TelescopeConfirmModalProps {
@@ -21,12 +21,9 @@ export default function TelescopeConfirmModal({ username }: TelescopeConfirmModa
   const mode = useTelescopeInteractionStore((s) => s.mode);
   const cancelConfirm = useTelescopeInteractionStore((s) => s.cancelConfirm);
   const startTransition = useTelescopeInteractionStore((s) => s.startTransition);
-  const firedRef = useRef(false);
   const [isVisible, setIsVisible] = useState(false);
 
   const handleConfirm = () => {
-    if (firedRef.current) return;
-    firedRef.current = true;
     startTransition();
   };
 
@@ -34,28 +31,14 @@ export default function TelescopeConfirmModal({ username }: TelescopeConfirmModa
     cancelConfirm();
   };
 
-  // 모달이 새로 열릴 때 firedRef 리셋 + 다음 프레임에 visible → 스르륵 등장
+  // 모달이 새로 열릴 때 visible → 스르륵 등장
   useEffect(() => {
     if (mode === 'confirming') {
-      firedRef.current = false;
       const raf = requestAnimationFrame(() => setIsVisible(true));
       return () => cancelAnimationFrame(raf);
     }
     setIsVisible(false);
   }, [mode]);
-
-  // Enter로 확인
-  useEffect(() => {
-    if (mode !== 'confirming') return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handleConfirm();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (mode !== 'confirming') return null;
 
