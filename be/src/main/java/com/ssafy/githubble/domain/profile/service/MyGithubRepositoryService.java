@@ -75,9 +75,10 @@ public class MyGithubRepositoryService {
         // 조회할 레포 목록의 업데이트일 지정(업데이트일이 since인 레포부터 가져옴)
         OffsetDateTime since = (lastSyncedAt == null) ? null : lastSyncedAt.minusMinutes(3);
 
+        int githubPage = 1;
         while (true) {
             List<GithubRepoResponse> repos = githubRepositoryClient.getMyRepositoryList(
-                    token, since, PER_PAGE, page
+                    token, since, PER_PAGE, githubPage
             );
 
             if (repos == null || repos.isEmpty()) {
@@ -90,7 +91,7 @@ public class MyGithubRepositoryService {
             if (repos.size() < PER_PAGE) {
                 break;
             }
-            page++;
+            githubPage++;
         }
         // 페이지 동기화 완료 시점 기록
         profile.updateRepoUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
