@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useKey } from '../../../../hooks/useKeyboard';
-import { Cover, SummaryPage, StackPage, ExplorePage, FileDetailPage, BackCover } from './LogbookPages';
+import { Cover, SummaryPage, StackPage, ExplorePage, FileDetailPage, BackCover } from './LogbookSheets';
 import type { RepoData } from '../../../../types/github';
 import '../../styles/logbook.css';
 

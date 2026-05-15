@@ -580,7 +580,7 @@
   position: relative;
   z-index: 1;
   height: 100%;
-  padding: 56px 64px;
+  padding: 44px 52px;
   display: flex;
   flex-direction: column;
 }
@@ -1033,35 +1033,40 @@
 .file-header-row {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 24px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--rule-soft);
+  align-items: flex-start;
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
 }
 .file-title-group {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  padding-right: 16px;
 }
 .file-type-badge {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 3px 10px;
   background: var(--accent);
   color: var(--accent-deep);
-  font: 700 9px/1 "JetBrains Mono", monospace;
-  letter-spacing: 0.18em;
+  font: 800 10px/1 "JetBrains Mono", monospace;
+  letter-spacing: 0.15em;
   border-radius: 4px;
   width: fit-content;
+  box-shadow: 0 2px 4px rgba(197, 237, 58, 0.2);
 }
 .file-name {
   font-family: "Archivo Black", sans-serif;
-  font-size: 42px;
-  line-height: 0.95;
+  font-size: clamp(24px, 4.5vw, 42px);
+  line-height: 1.05;
   letter-spacing: -0.04em;
   color: var(--ink);
   margin: 0;
-  word-break: break-all;
+  word-break: break-word;
+  overflow-wrap: break-word;
 }
+
 
 .file-name .ext {
   color: var(--accent-deep);
@@ -1097,8 +1102,8 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 12px;
-  margin-bottom: 18px;
-  padding: 12px 0;
+  margin-bottom: 12px;
+  padding: 8px 0;
   border-top: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
 }
@@ -1117,13 +1122,14 @@
 }
 
 .file-code {
-  flex: 1;
+  flex: 3;
   min-height: 0;
   background: #14110d;
   color: #e9e0cc;
   overflow: hidden;
   position: relative;
   border-left: 3px solid var(--accent);
+  border-radius: 4px;
 }
 .file-code-inner {
   position: absolute; inset: 0;
