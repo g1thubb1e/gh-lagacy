@@ -7,6 +7,7 @@ import { SkeletonUtils } from 'three-stdlib';
 import useKeyboard from '../../../../hooks/useKeyboard';
 import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
+import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 
 interface CharacterProps {
   initialPosition?: [number, number, number];
@@ -95,8 +96,10 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
   }, [actions]);
 
   useFrame((_, delta) => {
-    const currentMode = useStarInteractionStore.getState().mode;
-    const target = currentMode === 'closeup' ? 0 : 1;
+    const starMode = useStarInteractionStore.getState().mode;
+    const repoListMode = useRepoListInteractionStore.getState().mode;
+    const isAnyCloseup = starMode === 'closeup' || repoListMode === 'closeup';
+    const target = isAnyCloseup ? 0 : 1;
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
 
     clonedScene.traverse((obj) => {
@@ -107,7 +110,7 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       mat.opacity = opacityRef.current;
     });
 
-    if (currentMode === 'closeup') return;
+    if (isAnyCloseup) return;
     if (!outerGroup.current) return;
 
     const { forward, backward, left, right, space } = keys.current;

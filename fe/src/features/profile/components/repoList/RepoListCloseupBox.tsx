@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Html } from '@react-three/drei';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
+import { useDevControls } from '../../../../hooks/useDevControls';
 
 interface Repo {
   name: string;
@@ -13,8 +14,8 @@ interface Repo {
 }
 
 interface RepoListCloseupBoxProps {
-  position: [number, number, number];
   repos: Repo[];
+  isContentLoaded: boolean;
 }
 
 const LANG_COLORS: Record<string, string> = {
@@ -39,36 +40,48 @@ function formatRelative(iso: string): string {
   return `${Math.floor(days / 365)}y ago`;
 }
 
-export default function RepoListCloseupBox({ position, repos }: RepoListCloseupBoxProps) {
+export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListCloseupBoxProps) {
   const exitCloseup = useRepoListInteractionStore((s) => s.exitCloseup);
-  const isCloseupReady = useRepoListInteractionStore((s) => s.isCloseupReady);
-  const [visible, setVisible] = useState(false);
+  const visible = isContentLoaded;
 
-  useEffect(() => {
-    if (isCloseupReady) {
-      const timer = setTimeout(() => setVisible(true), 100);
-      return () => clearTimeout(timer);
-    } else {
-      setVisible(false);
-    }
-  }, [isCloseupReady]);
+  const dev = useDevControls('RepoList CloseupBox', {
+    boxX: { value: 0.03, min: -5, max: 5, step: 0.1 },
+    boxY: { value: 0, min: -3, max: 3, step: 0.1 },
+    boxZ: { value: 0.05, min: -3, max: 3, step: 0.01 }, // 패널 바로 앞
+    scale: { value: 1, min: 0.001, max: 2, step: 0.0001 },
+  });
 
   return (
-    <Html position={position} occlude={false} style={{ pointerEvents: visible ? 'auto' : 'none' }}>
+    <Html
+      transform
+      distanceFactor={1}
+      position={[dev.boxX, dev.boxY, dev.boxZ]}
+      rotation={[0, 0.5, 0]}
+      scale={dev.scale}
+      occlude={false}
+      style={{ pointerEvents: visible ? 'auto' : 'none' }}
+    >
       <div
-        className={`relative w-[480px] bg-black/80 border-[3px] border-cyan-400 px-6 py-5 font-pixel text-cyan-300 transition-all duration-500 ${
-          visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+        className={`relative bg-black/80 border-[3px] border-cyan-400 px-6 py-5 font-pixel text-cyan-300 transition-all duration-300 ease-out flex flex-col ${
+          visible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
         }`}
-        style={{ boxShadow: '0 0 28px rgba(0, 255, 255, 0.25)' }}
+        style={{
+          width: '440px',
+          height: '600px',
+          boxShadow: '0 0 28px rgba(0, 255, 255, 0.25)',
+        }}
       >
-        {/* X 버튼 */}
+        {/* 넓은 클릭 영역을 가진 투명 버튼 래퍼 */}
         <button
           type="button"
           onClick={exitCloseup}
-          className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center text-cyan-400 hover:text-cyan-100 hover:scale-110 transition cursor-pointer text-2xl leading-none"
+          className="absolute top-0 right-0 w-14 h-14 cursor-pointer group z-10"
           aria-label="close"
         >
-          ×
+          {/* 시각적인 X 아이콘 */}
+          <div className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-cyan-400 group-hover:text-cyan-100 group-hover:scale-125 transition-all duration-200 text-3xl">
+            <span className="leading-none">×</span>
+          </div>
         </button>
 
         {/* 헤더 */}
@@ -82,9 +95,8 @@ export default function RepoListCloseupBox({ position, repos }: RepoListCloseupB
 
         {/* 스크롤 가능한 리스트 */}
         <div
-          className="flex flex-col gap-2 overflow-y-auto pr-1"
+          className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1 min-h-0"
           style={{
-            maxHeight: '320px',
             scrollbarWidth: 'thin',
             scrollbarColor: 'rgba(0,255,255,0.3) transparent',
           }}
@@ -96,18 +108,14 @@ export default function RepoListCloseupBox({ position, repos }: RepoListCloseupB
               className="p-3 border border-cyan-400/20 hover:border-cyan-400/70 hover:bg-cyan-400/5 cursor-pointer transition-all duration-200 group"
             >
               <div className="flex items-start justify-between gap-2 mb-1.5">
-                <div className="text-[13px] text-cyan-200 group-hover:text-cyan-100 truncate">
-                  {repo.name}
-                </div>
+                <div className="text-[13px] text-cyan-200 group-hover:text-cyan-100 truncate">{repo.name}</div>
                 <div className="text-[10px] opacity-50 whitespace-nowrap shrink-0">
                   {formatRelative(repo.lastCommitAt)}
                 </div>
               </div>
 
               {repo.description && (
-                <div className="text-[10px] opacity-60 mb-2 leading-relaxed line-clamp-2">
-                  {repo.description}
-                </div>
+                <div className="text-[10px] opacity-60 mb-2 leading-relaxed line-clamp-2">{repo.description}</div>
               )}
 
               <div className="flex items-center gap-3 text-[9px] opacity-60">

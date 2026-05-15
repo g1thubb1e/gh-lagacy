@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { Text } from '@react-three/drei';
+import { R3F_FONTS } from '../../../../constants/font';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import RepoListLabel from './RepoListLabel';
@@ -19,7 +21,6 @@ interface Repo {
 interface RepoListObjectProps {
   position?: [number, number, number];
   repos?: Repo[];
-  characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
 const MOCK_REPOS: Repo[] = [
@@ -105,29 +106,40 @@ const CYAN = '#00ffff';
 export default function RepoListObject({
   position,
   repos = MOCK_REPOS,
-  characterRef: _characterRef,
 }: RepoListObjectProps) {
   const dev = useDevControls('RepoListObject', {
-    posX: { value: 6, min: -10, max: 10, step: 0.1 },
-    posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: -3, min: -10, max: 10, step: 0.1 },
-  });
-  const closeupDev = useDevControls('RepoListCloseupBox', {
-    boxX: { value: -2, min: -5, max: 5, step: 0.1 },
-    boxY: { value: 0.3, min: -3, max: 3, step: 0.1 },
-    boxZ: { value: 0, min: -3, max: 3, step: 0.1 },
+    posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
+    posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
+    posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
+    rotY: { value: -2, min: -Math.PI, max: Math.PI, step: 0.01 },
   });
 
   const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
+  const finalRotation: [number, number, number] = [0, dev.rotY, 0];
 
   const outerGroupRef = useRef<THREE.Group>(null);
   const bobGroupRef = useRef<THREE.Group>(null);
   const panelMeshRef = useRef<THREE.Mesh>(null);
+  const edgeMatRef = useRef<THREE.LineBasicMaterial>(null);
 
   const mode = useRepoListInteractionStore((s) => s.mode);
   const setRepoListWorldPosition = useRepoListInteractionStore((s) => s.setRepoListWorldPosition);
+  const isCloseupReady = useRepoListInteractionStore((s) => s.isCloseupReady);
+
+  const [isContentLoaded, setIsContentLoaded] = useState(false);
+
+  // closeup ready → 0.5초 후 HTML 표시 (추후 API 응답 시점으로 교체 가능)
+  useEffect(() => {
+    if (isCloseupReady && mode === 'closeup') {
+      const timer = setTimeout(() => setIsContentLoaded(true), 500);
+      return () => clearTimeout(timer);
+    } else {
+      setIsContentLoaded(false);
+    }
+  }, [isCloseupReady, mode]);
 
   const isInZone = mode === 'inZone';
+  const isCloseup = mode === 'closeup';
   const showLabel = mode === 'inZone';
 
   useEffect(() => {
@@ -138,18 +150,27 @@ export default function RepoListObject({
     }
   }, [finalPosition, setRepoListWorldPosition]);
 
-  // zone 진입 시 패널 밝아짐
+  // zone 진입 시 패널 밝아짐, closeup 시 흐려짐
   useEffect(() => {
     if (!panelMeshRef.current) return;
     const mat = panelMeshRef.current.material as THREE.MeshBasicMaterial;
-    mat.color.set(isInZone ? '#002828' : '#001520');
-    mat.opacity = isInZone ? 0.85 : 0.65;
-  }, [isInZone]);
+    if (isCloseup) {
+      mat.color.set('#001520');
+      mat.opacity = 0.25;  // closeup일 땐 살짝만 보임
+    } else if (isInZone) {
+      mat.color.set('#002828');
+      mat.opacity = 0.85;
+    } else {
+      mat.color.set('#001520');
+      mat.opacity = 0.65;
+    }
+  }, [isInZone, isCloseup]);
 
-  // sin 보빙
+  // 홀로그램 깜빡임 (외곽선 opacity 미세 변동)
   useFrame(({ clock }) => {
-    if (bobGroupRef.current) {
-      bobGroupRef.current.position.y = Math.sin(clock.elapsedTime * 0.7) * 0.06;
+    if (edgeMatRef.current) {
+      // 0.7 ~ 1.0 사이로 미세하게 깜빡임
+      edgeMatRef.current.opacity = 0.85 + Math.sin(clock.elapsedTime * 2.5) * 0.15;
     }
   });
 
@@ -161,7 +182,7 @@ export default function RepoListObject({
   });
 
   return (
-    <group ref={outerGroupRef} position={finalPosition}>
+    <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
       <group ref={bobGroupRef} rotation={[0, Math.PI * 0.15, 0]}>
         {/* 패널 본체 */}
         <mesh ref={panelMeshRef}>
@@ -172,18 +193,14 @@ export default function RepoListObject({
         {/* 시안 외곽선 */}
         <lineSegments>
           <edgesGeometry args={[new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D)]} />
-          <lineBasicMaterial color={CYAN} toneMapped={false} />
+          <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
         </lineSegments>
 
         {/* 내부 데이터 라인 (리스트 항목 암시) */}
         {linePositions.map((y, i) => (
           <mesh key={i} position={[0, y, PANEL_D / 2 + 0.001]}>
             <planeGeometry args={[PANEL_W * 0.82, 0.006]} />
-            <meshBasicMaterial
-              color={CYAN}
-              transparent
-              opacity={i === 0 ? 0.6 : 0.2}
-            />
+            <meshBasicMaterial color={CYAN} transparent opacity={i === 0 ? 0.6 : 0.2} />
           </mesh>
         ))}
 
@@ -205,23 +222,26 @@ export default function RepoListObject({
             <meshBasicMaterial color={CYAN} transparent opacity={0.9} />
           </mesh>
         ))}
+        {/* 로딩 텍스트 (closeup 도달 후 HTML 등장 전까지) */}
+        <group visible={mode === 'closeup' && isCloseupReady && !isContentLoaded}>
+          <Text
+            font={R3F_FONTS.pixelKrSmall}
+            position={[0, 0, PANEL_D / 2 + 0.01]}
+            fontSize={0.07}
+            color={CYAN}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {'> 레포 리스트 불러오는중...'}
+          </Text>
+        </group>
       </group>
 
       <group visible={showLabel}>
-        <RepoListLabel
-          position={[0, 0, 0]}
-          labelName="내 레포 목록"
-          active={showLabel}
-          showPressE={isInZone}
-        />
+        <RepoListLabel position={[0, 0, 0]} labelName="내 레포 목록" active={showLabel} showPressE={isInZone} />
       </group>
 
-      {mode === 'closeup' && (
-        <RepoListCloseupBox
-          position={[closeupDev.boxX, closeupDev.boxY, closeupDev.boxZ]}
-          repos={repos}
-        />
-      )}
+      {mode === 'closeup' && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
     </group>
   );
 }

@@ -76,10 +76,10 @@ export default function CloseupController({
 
       camera.position.lerp(tmpTargetPos, lerpFactor);
 
-      // 카메라 방향 lerp
+      // 카메라 방향 lerp — position보다 빠르게 회전해서 항상 목표를 보도록
       camera.getWorldDirection(tmpForward);
       tmpDesired.copy(tmpLookPos).sub(camera.position).normalize();
-      tmpForward.lerp(tmpDesired, lerpFactor);
+      tmpForward.lerp(tmpDesired, Math.min(lerpFactor * 2, 1));
       camera.lookAt(camera.position.clone().add(tmpForward));
 
       // 도달 체크

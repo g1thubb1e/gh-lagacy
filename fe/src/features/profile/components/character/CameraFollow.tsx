@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { useEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
+import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 
 interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
@@ -37,7 +38,12 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
-  const prevModeRef = useRef(useStarInteractionStore.getState().mode);
+
+  const getIsAnyCloseup = () =>
+    useStarInteractionStore.getState().mode === 'closeup' ||
+    useRepoListInteractionStore.getState().mode === 'closeup';
+
+  const prevIsCloseupRef = useRef(getIsAnyCloseup());
 
   useEffect(() => {
     if (prevViewMode.current !== viewMode) {
@@ -47,14 +53,16 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   }, [viewMode]);
 
   useFrame((_, delta) => {
-    const currentMode = useStarInteractionStore.getState().mode;
+    const currentIsCloseup = getIsAnyCloseup();
 
-    if (prevModeRef.current === 'closeup' && currentMode !== 'closeup') {
+    // closeup → 일반 모드 전환 시 lerp 복원 재활성화
+    if (prevIsCloseupRef.current && !currentIsCloseup) {
       isTransitioning.current = true;
     }
-    prevModeRef.current = currentMode;
+    prevIsCloseupRef.current = currentIsCloseup;
 
-    if (currentMode === 'closeup') return;
+    // closeup 중이면 CameraFollow는 손 떼기 (CloseupController가 카메라 제어)
+    if (currentIsCloseup) return;
 
     if (!targetRef.current || !orbitRef.current) return;
     targetRef.current.getWorldPosition(tempCurrentTargetPos);

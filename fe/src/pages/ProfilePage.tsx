@@ -98,6 +98,9 @@ export default function ProfilePage() {
   const enterZone = useStarInteractionStore((s) => s.enterZone);
   const exitZone = useStarInteractionStore((s) => s.exitZone);
 
+  const enterRepoListZone = useRepoListInteractionStore((s) => s.enterZone);
+  const exitRepoListZone = useRepoListInteractionStore((s) => s.exitZone);
+
   const isMoving = useIsMoving();
 
   const [showReadme, setShowReadme] = useState(false);
@@ -134,14 +137,13 @@ export default function ProfilePage() {
   });
 
   const repoListDev = useDevControls('RepoListZone', {
-    posX: { value: 6, min: -10, max: 10, step: 0.1 },
+    posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
     posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: -3, min: -10, max: 10, step: 0.1 },
+    posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
     sizeX: { value: 2, min: 0.5, max: 8, step: 0.1 },
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
-    sizeZ: { value: 2, min: 0.5, max: 8, step: 0.1 },
+    sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
   });
-
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
@@ -247,22 +249,19 @@ export default function ProfilePage() {
               debug={false}
             />
 
-            <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
-
-            {/* 우측 후방 (+x, -z): 레포 리스트 */}
-            <RepoListObject
-              position={[repoListDev.posX, repoListDev.posY, repoListDev.posZ]}
-              characterRef={characterRef}
-            />
-
             <HitboxZone
               position={[repoListDev.posX, repoListDev.posY, repoListDev.posZ]}
               size={[repoListDev.sizeX, repoListDev.sizeY, repoListDev.sizeZ]}
               characterRef={characterRef}
-              onEnter={() => useRepoListInteractionStore.getState().enterZone()}
-              onExit={() => useRepoListInteractionStore.getState().exitZone()}
+              onEnter={enterRepoListZone}
+              onExit={exitRepoListZone}
               debug={false}
             />
+
+            <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
+
+            {/* 우측 후방 (+x, -z): 레포 리스트 */}
+            <RepoListObject />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
