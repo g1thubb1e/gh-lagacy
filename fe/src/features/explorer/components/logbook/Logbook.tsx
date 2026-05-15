@@ -37,11 +37,13 @@ interface BookProps {
 }
 
 function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram }: BookProps) {
+  // Sheets are memoized WITHOUT `flipped` to avoid re-creating all content during flip animation.
+  // The `active` prop is always `true` here — the components themselves handle visibility.
   const sheets = useMemo(() => [
     { front: <Cover repo={repo} />, back: <SummaryPage repo={repo} /> },
-    { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} selected={selectedFile} onSelect={onSelectFile} active={flipped >= 2} /> },
-    { front: <FileDetailPage repo={repo} filePath={selectedFile} active={flipped === 2} />, back: <BackCover repo={repo} /> },
-  ], [repo, diagram, selectedFile, onSelectFile, flipped]);
+    { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} selected={selectedFile} onSelect={onSelectFile} active /> },
+    { front: <FileDetailPage repo={repo} filePath={selectedFile} active />, back: <BackCover repo={repo} /> },
+  ], [repo, diagram, selectedFile, onSelectFile]);
 
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
   const prevFlipped = useRef(flipped);
