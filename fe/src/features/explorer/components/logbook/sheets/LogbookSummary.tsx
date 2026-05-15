@@ -39,9 +39,6 @@ export const SummaryPage = React.memo(({ repo }: { repo: RepoData }) => {
               <span>{p}</span>
             </p>
           ))}
-          <p className="summary-byline">
-            Compiled by AI · 2026.05.14 03:42 UTC
-          </p>
         </div>
 
         <footer className="page-footer">
