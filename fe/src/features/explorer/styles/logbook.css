@@ -329,19 +329,7 @@
 
 /* Spine shadow visible between pages */
 .spine-shadow {
-  position: absolute;
-  top: 0; bottom: 0;
-  left: 50%;
-  width: 60px;
-  transform: translateX(-50%);
-  background: linear-gradient(to right,
-    rgba(0,0,0,0) 0%,
-    rgba(0,0,0,0.35) 45%,
-    rgba(0,0,0,0.45) 50%,
-    rgba(0,0,0,0.35) 55%,
-    rgba(0,0,0,0) 100%);
-  pointer-events: none;
-  z-index: 100;
+  display: none;
 }
 
 /* Sheets — all positioned at the right half, flip on the spine */
@@ -393,18 +381,10 @@
   opacity: 0.5;
 }
 .page-paper.is-left::after {
-  content: "";
-  position: absolute; top: 0; bottom: 0; right: 0;
-  width: 80px;
-  background: linear-gradient(to right, transparent 0%, rgba(20,17,13,0.18) 100%);
-  pointer-events: none;
+  display: none;
 }
 .page-paper.is-right::after {
-  content: "";
-  position: absolute; top: 0; bottom: 0; left: 0;
-  width: 80px;
-  background: linear-gradient(to left, transparent 0%, rgba(20,17,13,0.18) 100%);
-  pointer-events: none;
+  display: none;
 }
 
 /* ===== COVER ===== */
@@ -425,11 +405,7 @@
 }
 /* Hardcover bevel on right edge */
 .cover-face::after {
-  content: "";
-  position: absolute; top: 0; bottom: 0; right: 0;
-  width: 12px;
-  background: linear-gradient(to right, transparent, rgba(0,0,0,0.6));
-  pointer-events: none;
+  display: none;
 }
 
 .cover-inner {
