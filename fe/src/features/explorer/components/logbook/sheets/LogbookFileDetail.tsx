@@ -75,7 +75,7 @@ export const FileDetailPage = React.memo(({ repo, filePath, active }: { repo: Re
 
   const lines = useMemo(() => (content || "").split("\n"), [content]);
 
-  const highlightedLines = useMemo(() => lines.map((line, i) => (
+  const highlightedLines = useMemo(() => lines.map((line: string, i: number) => (
     <div className="line" key={i}>
       <span className="lineno">{i + 1}</span>
       <span className="linecode">

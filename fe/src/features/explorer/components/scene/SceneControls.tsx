@@ -86,7 +86,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         // Dynamic distance factor based on planet size
         // For planet/commits, we need more space. For asteroids, we want to be closer.
         const isAsteroid = selectedPart === 'prs' || selectedPart === 'issues';
-        const distFactor = isAsteroid 
+        const distFactor = isAsteroid
           ? Math.max(planetScale * 0.4, 0.5) // Much smaller factor for small asteroids
           : Math.max(planetScale * 1.4, 0.8);
 
