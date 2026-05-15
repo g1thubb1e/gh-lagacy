@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useKey } from '../../../../hooks/useKeyboard';
 import { Cover, SummaryPage, StackPage, ExplorePage, FileDetailPage, BackCover } from './LogbookPages';
 import type { RepoData } from '../../../../types/github';
@@ -37,15 +37,15 @@ interface BookProps {
 }
 
 function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram }: BookProps) {
-  const sheets = [
+  const sheets = useMemo(() => [
     { front: <Cover repo={repo} />, back: <SummaryPage repo={repo} /> },
     { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} selected={selectedFile} onSelect={onSelectFile} active={flipped >= 2} /> },
-    { front: <FileDetailPage repo={repo} filePath={selectedFile} />, back: <BackCover repo={repo} /> },
-  ];
+    { front: <FileDetailPage repo={repo} filePath={selectedFile} active={flipped === 2} />, back: <BackCover repo={repo} /> },
+  ], [repo, diagram, selectedFile, onSelectFile, flipped]);
 
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
   const prevFlipped = useRef(flipped);
-  
+
   useEffect(() => {
     const prev = prevFlipped.current;
     if (prev === flipped) return;
@@ -112,6 +112,11 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
 
+  const handleSelectFile = React.useCallback((p: string) => {
+    setSelectedFile(p);
+    setFlipped(2);
+  }, []);
+
   useEffect(() => {
     if (open) {
       setFlipped(0);
@@ -121,9 +126,9 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
 
   useEffect(() => {
     const fit = () => {
-      const padding = 160;
-      const sx = (window.innerWidth - padding) / 1240;
-      const sy = (window.innerHeight - padding) / 800;
+      const paddingX = 80;
+      const sx = (window.innerWidth - paddingX) / 1240;
+      const sy = window.innerHeight / 800;
       setScale(Math.min(1, Math.min(sx, sy)));
     };
     fit();
@@ -140,7 +145,7 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
   const spreadLabel = ["COVER", "SUMMARY · COMPOSITION", "INDEX · ENTRY", "FIN"][flipped];
 
   return (
-    <div className="modal-overlay" data-screen-label="Logbook Modal">
+    <div className="modal-overlay logbook-root" data-screen-label="Logbook Modal">
       <div className="modal-chrome">
         <div className="chrome-tag">
           <span className="dot"></span>
@@ -161,7 +166,7 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
           onPrev={() => setFlipped(f => Math.max(0, f - 1))}
           onNext={() => setFlipped(f => Math.min(TOTAL_SHEETS, f + 1))}
           selectedFile={selectedFile}
-          onSelectFile={(p) => { setSelectedFile(p); setFlipped(f => Math.max(f, 2)); }}
+          onSelectFile={handleSelectFile}
           repo={repo}
           diagram={diagram}
         />

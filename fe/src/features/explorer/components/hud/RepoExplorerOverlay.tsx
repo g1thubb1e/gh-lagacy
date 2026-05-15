@@ -188,7 +188,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <button
                 key={repo}
                 type="button"
-                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-mono-jb text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
+                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-pretendard text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
                 onClick={() => handleChipClick(repo)}
                 disabled={!isSearchVisible}
               >

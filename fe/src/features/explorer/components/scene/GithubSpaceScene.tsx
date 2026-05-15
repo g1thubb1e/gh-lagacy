@@ -21,13 +21,14 @@ export interface GithubSpaceSceneProps {
   isSearchMode?: boolean;
   isSceneVisible?: boolean;
   isWarping?: boolean;
+  isPaused?: boolean;
   selectedPart?: SelectedPart;
   onSelectPart?: (part: SelectedPart | null) => void;
   onHoverPart?: (part: SelectedPart) => void;
 }
 
 
-export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
+export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, isPaused = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
   const [trackedObject, setTrackedObject] = useState<THREE.Object3D | null>(null);
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -66,6 +67,7 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}
+        frameloop={isPaused ? "never" : "always"}
         // gl 설정 추가 (기본 안티앨리어싱을 끄고 postprocessing에 맡김, 톤 매핑 고정)
         gl={{
           antialias: false,

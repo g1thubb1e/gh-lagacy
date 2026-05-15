@@ -100,6 +100,7 @@ export default function ExplorerPage() {
         isSearchMode={!sceneVisible}
         isSceneVisible={sceneVisible}
         isWarping={isWarping}
+        isPaused={isLogbookOpen}
         selectedPart={selectedPart}
         onSelectPart={setSelectedPart}
         onHoverPart={setHoveredPart}
