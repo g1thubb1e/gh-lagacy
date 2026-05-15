@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { KeyHints } from '../character';
+import { useStarInteractionStore } from '../../stores/starInteractionStore';
+import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 
 interface CameraCardProps {
   viewMode: 'overhead' | 'shoulder';
@@ -14,6 +16,12 @@ export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [onToggle]);
+
+  const starMode = useStarInteractionStore((s) => s.mode);
+  const repoMode = useRepoListInteractionStore((s) => s.mode);
+  const isCloseup = starMode === 'closeup' || repoMode === 'closeup';
+
+  if (isCloseup) return null;
 
   return (
     <div

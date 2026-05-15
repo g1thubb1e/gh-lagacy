@@ -7,6 +7,7 @@ import { useDevControls } from '../../../../hooks/useDevControls';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import RepoListLabel from './RepoListLabel';
 import RepoListCloseupBox from './RepoListCloseupBox';
+import BoardProp from './BoardProp';
 
 interface Repo {
   name: string;
@@ -183,6 +184,8 @@ export default function RepoListObject({
 
   return (
     <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
+      <BoardProp />
+
       <group ref={bobGroupRef} rotation={[0, Math.PI * 0.15, 0]}>
         {/* 패널 본체 */}
         <mesh ref={panelMeshRef}>
