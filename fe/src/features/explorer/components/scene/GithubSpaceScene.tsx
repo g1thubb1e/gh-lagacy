@@ -1,17 +1,19 @@
 import { Canvas } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette, SMAA } from '@react-three/postprocessing'
 import { Suspense, useRef, useState, useEffect } from 'react'
-import { Environment } from '@react-three/drei'
 import * as THREE from 'three'
 
 import { BackgroundStars } from './BackgroundStars'
+import { BackgroundSky } from './BackgroundSky'
 import { RepoPlanet } from './RepoPlanet'
 import type { RepoData } from '../../../../types/github'
 import { BACKGROUND_STAR_COUNT } from '../../constants/scene'
 import { SceneControls } from './SceneControls'
 import { Loader, SceneFog, DistantSun } from './SceneEffects'
+import { PLANET_BASE_SCALE, PLANET_POPULARITY_DIVIDER, MAX_PLANET_SCALE } from '../../constants/scene'
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
+
 
 export interface GithubSpaceSceneProps {
   repos: RepoData[];
@@ -19,13 +21,14 @@ export interface GithubSpaceSceneProps {
   isSearchMode?: boolean;
   isSceneVisible?: boolean;
   isWarping?: boolean;
+  isPaused?: boolean;
   selectedPart?: SelectedPart;
   onSelectPart?: (part: SelectedPart | null) => void;
   onHoverPart?: (part: SelectedPart) => void;
 }
 
 
-export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
+export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = false, isSceneVisible = false, isWarping = false, isPaused = false, selectedPart = null, onSelectPart, onHoverPart }: GithubSpaceSceneProps) {
   const [trackedObject, setTrackedObject] = useState<THREE.Object3D | null>(null);
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -64,16 +67,17 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
         camera={{ position: [0, 5, 25], fov: 45 }}
         dpr={Math.min(window.devicePixelRatio, 1.5)}
         performance={{ min: 0.5 }}
+        frameloop={isPaused ? "never" : "always"}
         // gl 설정 추가 (기본 안티앨리어싱을 끄고 postprocessing에 맡김, 톤 매핑 고정)
         gl={{
           antialias: false,
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
-          alpha: false
+          alpha: true
         }}
       >
-        <color attach="background" args={['#16171b']} />
+        {/* <color attach="background" args={['#16171b']} /> */}
         <ambientLight intensity={0.4} />
         <spotLight position={[10, 20, 10]} intensity={1.5} angle={0.3} penumbra={1} />
         <pointLight position={[-10, -10, -10]} intensity={0.5} />
@@ -84,10 +88,31 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
         />
 
         <Suspense fallback={<Loader />}>
-          <SceneFog isSearchMode={isSearchMode} />
-          <SceneControls trackedObject={trackedObject} selectedPart={selectedPart} />
+          {(() => {
+            const activeRepo = repos[activeRepoIdx] || repos[0];
+            const starCount = activeRepo
+              ? Math.min(Math.max(activeRepo.stargazers_count * 2, 500), 10000)
+              : BACKGROUND_STAR_COUNT;
+            const intensity = Math.min(Math.max((starCount - 500) / 9500, 0), 1);
 
-          <BackgroundStars count={BACKGROUND_STAR_COUNT} isWarping={isWarping} />
+            return (
+              <>
+                <BackgroundSky intensity={intensity} />
+                <BackgroundStars count={starCount} isWarping={isWarping} />
+              </>
+            );
+          })()}
+
+          <SceneFog isSearchMode={isSearchMode} />
+          {(() => {
+            const activeRepo = repos[activeRepoIdx] || repos[0];
+            const totalPopularity = activeRepo ? (activeRepo.stargazers_count + (activeRepo.forks_count || 0)) : 0;
+            const planetScale = Math.min(
+              PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER),
+              MAX_PLANET_SCALE
+            );
+            return <SceneControls trackedObject={trackedObject} selectedPart={selectedPart} planetScale={planetScale} />;
+          })()}
           <DistantSun />
 
           {repos.map((repo, idx) => (
@@ -113,7 +138,6 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
             />
           ))}
 
-          <Environment files="/models/hdr_map.hdr" background={false} />
           <EffectComposer enableNormalPass={false} multisampling={0}>
             <SMAA />
             <Bloom
@@ -125,6 +149,9 @@ export function GithubSpaceScene({ repos, activeRepoIdx = 0, isSearchMode = fals
             <Vignette eskil={false} offset={0.1} darkness={1.1} />
           </EffectComposer>
         </Suspense>
+
+
+
       </Canvas>
     </div>
   )

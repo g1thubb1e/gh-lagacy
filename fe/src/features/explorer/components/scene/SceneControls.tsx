@@ -7,7 +7,7 @@ import { CAMERA_INITIAL_POS, CAMERA_TARGET } from '../../constants/scene';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
 
-export function SceneControls({ trackedObject, selectedPart }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart }) {
+export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart, planetScale?: number }) {
   const controlsRef = useRef<CameraControls>(null)
   const isTracking = useRef(false)
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -18,16 +18,35 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
   const offset = useMemo(() => new THREE.Vector3(), [])
   const transitionTimeRemaining = useRef(0);
 
+  // ── Manual zoom state ──
+  // Instead of relying on CameraControls' built-in wheel→dolly (which conflicts
+  // with our useFrame setLookAt calls), we track zoom as a multiplier on the
+  // camera-to-target distance and apply it ourselves inside useFrame.
+  const zoomMultiplier = useRef(1.0);
   const isWheeling = useRef(false);
   const wheelTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const handleWheel = () => {
+    const handleWheel = (e: WheelEvent) => {
+      if (!controlsRef.current) return;
+
+      // Mark as wheeling to prevent target resets
       isWheeling.current = true;
       if (wheelTimeoutRef.current) clearTimeout(wheelTimeoutRef.current);
       wheelTimeoutRef.current = setTimeout(() => {
         isWheeling.current = false;
       }, 200);
+
+      // Cancel any active transition so the zoom takes effect immediately
+      transitionTimeRemaining.current = 0;
+
+      // Adjust zoom multiplier based on scroll direction
+      const zoomDelta = e.deltaY > 0 ? 1.03 : 0.97;
+      zoomMultiplier.current = THREE.MathUtils.clamp(
+        zoomMultiplier.current * zoomDelta,
+        0.15,  // max zoom in (very close)
+        4.0    // max zoom out (very far)
+      );
     };
 
     window.addEventListener('wheel', handleWheel, { passive: true });
@@ -45,15 +64,19 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
     // Always update tracking state when props change
     isTracking.current = !!(trackedObject && selectedPart);
     transitionTimeRemaining.current = 1.5;
+    // Reset zoom when switching targets
+    zoomMultiplier.current = 1.0;
   }, [trackedObject, selectedPart])
 
   useFrame((_, delta) => {
     if (!controlsRef.current) return;
 
-    // If the user interacts during transition, cancel it
-    if (controlsRef.current.active || isWheeling.current) {
+    // If the user interacts via drag during transition, cancel it
+    if (controlsRef.current.active) {
       transitionTimeRemaining.current = 0;
     }
+
+    const zoom = zoomMultiplier.current;
 
     if (!isTracking.current) {
       if (transitionTimeRemaining.current > 0) {
@@ -63,6 +86,10 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
 
         idealPos.set(CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2]);
         idealTarget.set(CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2]);
+
+        // Apply zoom: scale the position relative to the target
+        const dir = idealPos.clone().sub(idealTarget).multiplyScalar(zoom);
+        idealPos.copy(idealTarget).add(dir);
 
         const alpha = 1 - Math.exp(-5 * delta);
         currentPos.lerp(idealPos, alpha);
@@ -76,6 +103,24 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       } else {
         // Slow rotation when in overview mode
         controlsRef.current.azimuthAngle += delta * 0.1
+
+        // Gradually reset zoom back to 1.0 when not actively scrolling
+        if (!isWheeling.current && Math.abs(zoomMultiplier.current - 1.0) > 0.005) {
+          zoomMultiplier.current = THREE.MathUtils.lerp(zoomMultiplier.current, 1.0, 1 - Math.exp(-1.5 * delta));
+        }
+
+        // Apply zoom by adjusting the distance from the target
+        const baseDistance = new THREE.Vector3(
+          CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2]
+        ).distanceTo(new THREE.Vector3(CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2]));
+        const desiredDistance = baseDistance * zoomMultiplier.current;
+        const currentDistance = controlsRef.current.distance;
+
+        // Smoothly interpolate to desired distance
+        if (Math.abs(currentDistance - desiredDistance) > 0.01) {
+          const lerpedDistance = THREE.MathUtils.lerp(currentDistance, desiredDistance, 1 - Math.exp(-8 * delta));
+          controlsRef.current.dolly(currentDistance - lerpedDistance, false);
+        }
       }
     } else if (trackedObject) {
       trackedObject.getWorldPosition(vec);
@@ -83,10 +128,20 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
       if (transitionTimeRemaining.current > 0) {
         transitionTimeRemaining.current -= delta;
 
-        offset.set(5, 3, 10);
-        if (selectedPart === 'commits') offset.set(0, 10, 12);
-        else if (selectedPart === 'prs') offset.set(7, 4, 9);
-        else if (selectedPart === 'issues') offset.set(-9, -2, 9);
+        // Dynamic distance factor based on planet size
+        // For planet/commits, we need more space. For asteroids, we want to be closer.
+        const isAsteroid = selectedPart === 'prs' || selectedPart === 'issues';
+        const distFactor = isAsteroid
+          ? Math.max(planetScale * 0.4, 0.5) // Much smaller factor for small asteroids
+          : Math.max(planetScale * 1.4, 0.8);
+
+        offset.set(5 * distFactor, 3 * distFactor, 10 * distFactor);
+        if (selectedPart === 'commits') offset.set(0, 10 * distFactor, 12 * distFactor);
+        else if (selectedPart === 'prs') offset.set(2.5 * distFactor, 1.5 * distFactor, 4 * distFactor);
+        else if (selectedPart === 'issues') offset.set(-3 * distFactor, -1.5 * distFactor, 4 * distFactor);
+
+        // Apply zoom to offset
+        offset.multiplyScalar(zoom);
 
         idealPos.copy(vec).add(offset);
 
@@ -103,38 +158,57 @@ export function SceneControls({ trackedObject, selectedPart }: { trackedObject: 
           false
         );
       } else {
-        // If we are tracking, we just continuously update the target without a smooth transition
-        // But only if the user is not actively dragging the camera to look around or zooming
+        // Tracking steady-state: update the target so camera follows the planet
         if (!controlsRef.current.active && !isWheeling.current) {
           controlsRef.current.setTarget(vec.x, vec.y, vec.z, false);
+        }
+
+        // Apply zoom by adjusting distance
+        controlsRef.current.getPosition(currentPos);
+        const baseDistance = currentPos.distanceTo(vec);
+        // Compute what the un-zoomed distance would be
+        const isAsteroid = selectedPart === 'prs' || selectedPart === 'issues';
+        const distFactor = isAsteroid
+          ? Math.max(planetScale * 0.4, 0.5)
+          : Math.max(planetScale * 1.4, 0.8);
+        const defaultOffset = new THREE.Vector3(5 * distFactor, 3 * distFactor, 10 * distFactor);
+        if (selectedPart === 'commits') defaultOffset.set(0, 10 * distFactor, 12 * distFactor);
+        else if (selectedPart === 'prs') defaultOffset.set(2.5 * distFactor, 1.5 * distFactor, 4 * distFactor);
+        else if (selectedPart === 'issues') defaultOffset.set(-3 * distFactor, -1.5 * distFactor, 4 * distFactor);
+        const desiredDistance = defaultOffset.length() * zoom;
+
+        if (Math.abs(baseDistance - desiredDistance) > 0.05) {
+          const diff = baseDistance - desiredDistance;
+          controlsRef.current.dolly(diff * 0.1, false);
         }
       }
     }
   })
 
+
   return (
     <CameraControls
       ref={controlsRef}
       makeDefault
-      minDistance={5}
-      maxDistance={60}
-      minPolarAngle={Math.PI / 4}
+      minDistance={1}
+      maxDistance={120}
+      minPolarAngle={Math.PI / 6}
       maxPolarAngle={Math.PI / 1.5}
-      truckSpeed={0} // Disable lateral movement (trucking)
-      dollyToCursor={false} // Always zoom to center (target), not to cursor
+      truckSpeed={0}
+      dollyToCursor={false}
       mouseButtons={{
-        left: 1, // ACTION.ROTATE
+        left: 1,   // ACTION.ROTATE
         middle: 0, // ACTION.NONE
-        right: 0, // ACTION.NONE
-        wheel: 8 // ACTION.DOLLY
+        right: 0,  // ACTION.NONE
+        wheel: 0   // ACTION.NONE — we handle zoom manually
       }}
       touches={{
-        one: 32, // ACTION.TOUCH_ROTATE
-        two: 256, // ACTION.TOUCH_DOLLY
-        three: 0 // ACTION.NONE
+        one: 32,   // ACTION.TOUCH_ROTATE
+        two: 256,  // ACTION.TOUCH_DOLLY
+        three: 0   // ACTION.NONE
       }}
-      dollySpeed={0.5}
-      smoothTime={0.4}
+      dollySpeed={1.0}
+      smoothTime={0.25}
     />
   )
 }

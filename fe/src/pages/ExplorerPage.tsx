@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
 import { GithubSpaceScene } from '../features/explorer/components/scene/GithubSpaceScene'
 import { useGithubData } from '../features/explorer/hooks/useGithubData'
 import { RepoExplorerOverlay } from '../features/explorer/components/hud/RepoExplorerOverlay'
@@ -7,16 +8,25 @@ import { ScannerTooltip } from '../features/explorer/components/hud/ScannerToolt
 import { TopHUD } from '../features/explorer/components/hud/TopHUD'
 import { Minimap } from '../features/explorer/components/hud/Minimap'
 import { Analyzer } from '../features/explorer/components/hud/Analyzer'
+import { useGithubDiagram } from '../features/explorer/hooks/useGithubDiagram'
 import { Logbook } from '../features/explorer/components/logbook/Logbook'
 import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
-import { defaultLogbookSpreads } from '../features/explorer/components/logbook/LogbookSheets'
+
 import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
 
 export default function ExplorerPage() {
-  const [searchQuery, setSearchQuery] = useState('')
-  const [hasSearched, setHasSearched] = useState(false)
-  const [sceneVisible, setSceneVisible] = useState(false)
+  const { owner, repo } = useParams()
+  const navigate = useNavigate()
+  const urlQuery = owner && repo ? `${owner}/${repo}` : ''
+
+  const { data: repos, loading } = useGithubData(urlQuery)
+  const { diagram } = useGithubDiagram(urlQuery)
+  const initialCached = !!urlQuery && !loading && !!repos && repos.length > 0;
+
+  const [searchQuery, setSearchQuery] = useState(urlQuery)
+  const [hasSearched, setHasSearched] = useState(!!urlQuery)
+  const [sceneVisible, setSceneVisible] = useState(initialCached)
   const [isWarping, setIsWarping] = useState(false)
   const [isReturning, setIsReturning] = useState(false)
   const [selectedPart, setSelectedPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
@@ -25,16 +35,32 @@ export default function ExplorerPage() {
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [isLogbookOpen, setIsLogbookOpen] = useState(false)
 
-  const { data: repos, loading } = useGithubData(searchQuery)
+  // Sync URL changes to local state
+  useEffect(() => {
+    if (urlQuery && urlQuery !== searchQuery) {
+      setSearchQuery(urlQuery)
+      setHasSearched(true)
+    } else if (!urlQuery && hasSearched) {
+      // User pressed back to go to /explorer
+      setSceneVisible(false)
+      setHasSearched(false)
+      setSearchQuery('')
+      setIsReturning(false)
+      setSelectedPart(null)
+      setActiveRepoIdx(0)
+    }
+  }, [urlQuery, searchQuery, hasSearched])
 
   useKey('l', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
   useKey('L', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
 
   const handleSearch = (query: string) => {
-    setSearchQuery(query)
-    setHasSearched(true)
-    setSceneVisible(false)
-    setIsWarping(true)
+    const [o, r] = query.split('/')
+    if (o && r) {
+      setSceneVisible(false)
+      setIsWarping(true)
+      navigate(`/explorer/${o}/${r}`)
+    }
   }
 
   // It's search mode if the user hasn't searched yet, or if we are currently loading the results
@@ -46,6 +72,7 @@ export default function ExplorerPage() {
       <ScannerTooltip hoveredPart={hoveredPart} />
 
       <RepoExplorerOverlay
+        initialHidden={initialCached}
         externalSearchQuery={searchQuery}
         onSearch={handleSearch}
         isSearching={loading}
@@ -62,6 +89,7 @@ export default function ExplorerPage() {
           setIsReturning(false);
           setSelectedPart(null);
           setActiveRepoIdx(0);
+          navigate('/explorer');
         }}
       />
 
@@ -72,6 +100,7 @@ export default function ExplorerPage() {
         isSearchMode={!sceneVisible}
         isSceneVisible={sceneVisible}
         isWarping={isWarping}
+        isPaused={isLogbookOpen}
         selectedPart={selectedPart}
         onSelectPart={setSelectedPart}
         onHoverPart={setHoveredPart}
@@ -131,7 +160,8 @@ export default function ExplorerPage() {
           <Logbook
             open={isLogbookOpen}
             onClose={() => setIsLogbookOpen(false)}
-            spreads={defaultLogbookSpreads}
+            repo={repos[activeRepoIdx] || repos[0]}
+            diagram={diagram || ''}
           />
         </>
       )}

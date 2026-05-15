@@ -19,7 +19,7 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
         // Make it red emissive
         const stdMat = mat as THREE.MeshStandardMaterial;
         stdMat.color = new THREE.Color('#330000')
-        stdMat.emissive = new THREE.Color('#0051ffff')
+        stdMat.emissive = new THREE.Color('#f1f1f1')
         stdMat.emissiveIntensity = 2.0
       }
     })
@@ -55,7 +55,9 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
       }
     }
     meshRef.current.instanceMatrix.needsUpdate = true
+    meshRef.current.computeBoundingSphere()
   }, [count, radius, geometry])
+
 
   useEffect(() => {
     return () => {
@@ -76,6 +78,7 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
   return (
     <group ref={groupRef}>
       <instancedMesh
+        key={count}
         ref={meshRef}
         args={[geometry, material || undefined, count]}
         frustumCulled={false}
@@ -83,9 +86,15 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
           e.stopPropagation();
           onCardClick?.();
         }}
-        onPointerOver={() => { }}
-        onPointerOut={() => { }}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
       />
+
+
       {repPos && (
         <group position={repPos} name="issue-tracker">
         </group>

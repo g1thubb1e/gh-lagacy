@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
 import {
@@ -25,18 +26,20 @@ function WarpStars({ active }: { active: boolean }) {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const { geometry, material, initialPositions } = useMemo(() => {
-    // Extremely thin cylinder
-    const geo = new THREE.CylinderGeometry(0.004, 0.004, 1, 4);
+    // More segments for a smoother, less "square" look
+    const geo = new THREE.CylinderGeometry(0.005, 0.005, 1, 8);
     geo.rotateX(Math.PI / 2); // align with Z axis
 
     // Very subtle, soft blueish material
     const mat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.5, 0.6, 0.8),
+      color: new THREE.Color(0.6, 0.7, 1.0),
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
+      depthWrite: false, // Ensure it doesn't clip background stars/nebula
       fog: false
     });
+
 
     const positions = new Float32Array(WARP_STAR_COUNT * 3);
     for (let i = 0; i < WARP_STAR_COUNT; i++) {
@@ -102,7 +105,9 @@ function WarpStars({ active }: { active: boolean }) {
       ref={meshRef}
       args={[geometry, material, WARP_STAR_COUNT]}
       frustumCulled={false}
+      visible={intensity.current > 0.001}
     />
+
   );
 }
 
@@ -146,7 +151,7 @@ export function BackgroundStars({ count, isWarping = false }: BackgroundStarsPro
 
   return (
     <>
-      <points ref={pointsRef}>
+      <points key={count} ref={pointsRef}>
         <bufferGeometry>
           <bufferAttribute
             attach="attributes-position"
@@ -170,3 +175,6 @@ export function BackgroundStars({ count, isWarping = false }: BackgroundStarsPro
     </>
   )
 }
+
+useGLTF.preload('/models/night_sky_4k.glb');
+

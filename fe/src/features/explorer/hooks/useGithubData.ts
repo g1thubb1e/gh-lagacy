@@ -33,30 +33,53 @@ export function useGithubData(searchQuery: string, useMock = true) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['github-repos', searchQuery, useMock],
     queryFn: async () => {
+      let result;
       if (useMock) {
         // Mock 데이터를 위한 약간의 네트워크 지연 시뮬레이션
         await new Promise(resolve => setTimeout(resolve, 800));
-        return [mapToRepoData(MOCK_API_RESPONSE.data)];
+        result = [mapToRepoData(MOCK_API_RESPONSE.data)];
+      } else {
+        const parts = searchQuery.split('/');
+        const owner = parts[0];
+        const repo = parts[1] || '';
+
+        if (!owner || !repo) {
+          throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
+        }
+
+        const response = await parseGithubRepo({ owner, repo });
+        
+        if (response.status === 'FAILURE') {
+          throw new Error(response.message || '저장소 분석에 실패했습니다.');
+        }
+
+        result = [mapToRepoData(response.data)];
       }
-
-      const parts = searchQuery.split('/');
-      const owner = parts[0];
-      const repo = parts[1] || '';
-
-      if (!owner || !repo) {
-        throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
-      }
-
-      const response = await parseGithubRepo({ owner, repo });
       
-      if (response.status === 'FAILURE') {
-        throw new Error(response.message || '저장소 분석에 실패했습니다.');
+      try {
+        sessionStorage.setItem(`github-repo-cache-${searchQuery}`, JSON.stringify(result));
+      } catch (e) {
+        console.error('Failed to save repo data to sessionStorage', e);
       }
-
-      return [mapToRepoData(response.data)];
+      
+      return result;
+    },
+    initialData: () => {
+      if (!searchQuery) return undefined;
+      try {
+        const cached = sessionStorage.getItem(`github-repo-cache-${searchQuery}`);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+      } catch (e) {
+        console.error('Failed to parse cached repo data', e);
+      }
+      return undefined;
     },
     // 검색어가 유효할 때만(슬래시 포함) 요청 실행
     enabled: !!searchQuery && searchQuery.includes('/'),
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    gcTime: 1000 * 60 * 10, // 10 minutes
     refetchOnWindowFocus: false,
   });
 

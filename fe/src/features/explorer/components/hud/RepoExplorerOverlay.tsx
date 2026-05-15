@@ -11,11 +11,12 @@ interface RepoExplorerOverlayProps {
   isReturning?: boolean;
   onReturnComplete?: () => void;
   externalSearchQuery?: string;
+  initialHidden?: boolean;
 }
 
-export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching }: RepoExplorerOverlayProps) {
+export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching, initialHidden = false }: RepoExplorerOverlayProps) {
   const [query, setQuery] = useState('');
-  const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>('search');
+  const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>(initialHidden ? 'hidden' : 'search');
   const [loadingName, setLoadingName] = useState('');
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -57,9 +58,12 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     }
   }, [uiState, searchComplete, onReveal]);
 
-  // Handle external search triggers (e.g. from TopHUD)
+  // Handle external search triggers (e.g. from TopHUD or URL)
   useEffect(() => {
-    if (isSearching && uiState === 'hidden') {
+    if (isSearching && uiState === 'search') {
+      setLoadingName(externalSearchQuery || '...');
+      setUiState('loading');
+    } else if (isSearching && uiState === 'hidden') {
       setLoadingName(externalSearchQuery || '...');
       setUiState('wiping-in'); // First cover the screen
 
@@ -67,6 +71,9 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
       setTimeout(() => {
         setUiState('loading');
       }, WIPE_IN_DURATION);
+    } else if (!isSearching && !externalSearchQuery && uiState === 'hidden') {
+      // Force reset to search state if we navigate back to /explorer via browser history
+      setUiState('search');
     }
   }, [isSearching, uiState, externalSearchQuery]);
 
@@ -181,7 +188,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
               <button
                 key={repo}
                 type="button"
-                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-mono-jb text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
+                className="bg-linear-to-br from-[rgba(35,38,71,0.2)] to-[rgba(18,19,42,0.2)] backdrop-blur-[10px] border-none rounded-full py-[9px] px-4 font-pretendard text-[12px] text-(--text-dim) cursor-pointer shadow-neumorph-chip transition-all duration-200 flex items-center gap-2 hover:text-(--text) hover:-translate-y-px active:shadow-neumorph-chip-active"
                 onClick={() => handleChipClick(repo)}
                 disabled={!isSearchVisible}
               >
