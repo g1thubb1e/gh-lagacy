@@ -2,8 +2,10 @@ package com.ssafy.githubble.domain.profile.controller;
 
 import com.ssafy.githubble.domain.profile.dto.ContributionCalendarResponse;
 import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
+import com.ssafy.githubble.domain.profile.dto.TechStackResponse;
 import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
+import com.ssafy.githubble.domain.profile.service.TechStackService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,6 +17,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/v1/profiles")
 @RequiredArgsConstructor
@@ -24,6 +28,7 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ProfileContributionService profileContributionService;
+    private final TechStackService techStackService;
 
     @Operation(
             summary = "GitHub 나의 프로필 조회",
@@ -63,6 +68,13 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ContributionCalendarResponse response = profileContributionService.getMyContributionCalendar(appuserId);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(summary = "전체 기술스택 조회")
+    @GetMapping
+    public ResponseEntity<ApiResult<List<TechStackResponse>>> getAllTechStacks() {
+        List<TechStackResponse> response = techStackService.getAllTechStacks();
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }
