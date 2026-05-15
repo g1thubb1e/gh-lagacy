@@ -40,8 +40,8 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
       // Cancel any active transition so the zoom takes effect immediately
       transitionTimeRemaining.current = 0;
 
-      // Adjust zoom multiplier based on scroll direction (reduced speed)
-      const zoomDelta = e.deltaY > 0 ? 1.05 : 0.95; 
+      // Adjust zoom multiplier based on scroll direction
+      const zoomDelta = e.deltaY > 0 ? 1.03 : 0.97;
       zoomMultiplier.current = THREE.MathUtils.clamp(
         zoomMultiplier.current * zoomDelta,
         0.15,  // max zoom in (very close)
@@ -104,11 +104,16 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         // Slow rotation when in overview mode
         controlsRef.current.azimuthAngle += delta * 0.1
 
+        // Gradually reset zoom back to 1.0 when not actively scrolling
+        if (!isWheeling.current && Math.abs(zoomMultiplier.current - 1.0) > 0.005) {
+          zoomMultiplier.current = THREE.MathUtils.lerp(zoomMultiplier.current, 1.0, 1 - Math.exp(-1.5 * delta));
+        }
+
         // Apply zoom by adjusting the distance from the target
         const baseDistance = new THREE.Vector3(
           CAMERA_INITIAL_POS[0], CAMERA_INITIAL_POS[1], CAMERA_INITIAL_POS[2]
         ).distanceTo(new THREE.Vector3(CAMERA_TARGET[0], CAMERA_TARGET[1], CAMERA_TARGET[2]));
-        const desiredDistance = baseDistance * zoom;
+        const desiredDistance = baseDistance * zoomMultiplier.current;
         const currentDistance = controlsRef.current.distance;
 
         // Smoothly interpolate to desired distance
