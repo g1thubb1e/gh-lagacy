@@ -5,6 +5,10 @@ import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.dto.TechStackResponse;
 import com.ssafy.githubble.domain.profile.dto.UpdateMyTechStacksRequest;
 import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
+import com.ssafy.githubble.domain.profile.dto.RepoPageResponse;
+import com.ssafy.githubble.domain.profile.dto.RepoResponse;
+import com.ssafy.githubble.domain.profile.service.MyGithubRepositoryService;
+import com.ssafy.githubble.domain.profile.service.PopularRepositoryService;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
 import com.ssafy.githubble.domain.profile.service.TechStackService;
 import com.ssafy.githubble.global.code.SuccessCode;
@@ -16,6 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,6 +35,8 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ProfileContributionService profileContributionService;
+    private final MyGithubRepositoryService myGithubRepositoryService;
+    private final PopularRepositoryService popularRepositoryService;
     private final TechStackService techStackService;
 
     @Operation(
@@ -57,6 +64,32 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ProfileResponse response = profileService.getProfile(appuserId, username);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 GitHub 레포 목록 조회",
+            description = "GitHub 동기화 시점을 기준으로 변경분을 반영한 뒤, 나의 레포 목록을 반환합니다."
+    )
+    @GetMapping("/me/repositories")
+    public ResponseEntity<ApiResult<RepoPageResponse>> getMyRepositories(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "0") int page, // 몇 번째 페이지인지
+            @RequestParam(defaultValue = "6") int size // 한 페이지에 몇 개인지
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+
+        int safeSize = Math.max(1, Math.min(size, 100)); // 최대 100 제한
+        Page<RepoResponse> result = myGithubRepositoryService.getMyRepositoryList(appuserId, page, safeSize);
+
+        RepoPageResponse response = new RepoPageResponse(
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalPages(),
+                result.getTotalElements(),
+                result.getContent()
+        );
+
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
@@ -110,4 +143,17 @@ public class ProfileController {
 
 
 
+
+    @Operation(
+            summary = "나의 대표(최다 스타) 레포 조회",
+            description = "GitHub Search API에서 스타 수 내림차순 기준으로 나의 레포 1개를 조회합니다."
+    )
+    @GetMapping("/me/repositories/most-popular")
+    public ResponseEntity<ApiResult<RepoResponse>> getMyMostPopularRepository(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        RepoResponse response = popularRepositoryService.getMyMostPopularRepository(appuserId);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
 }
