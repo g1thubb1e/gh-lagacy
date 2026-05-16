@@ -82,6 +82,31 @@ public class TechStackService {
                 .toList();
     }
 
+    // 나의 기술 스택 조회
+    public List<TechStackResponse> getMyTechStacks(Long appuserId) {
+        User me = userRepository.findById(appuserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
+
+        if (Boolean.TRUE.equals(me.getIsDeleted())) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "비활성화된 계정입니다.");
+        }
+
+        if (me.getUsername() == null || me.getUsername().isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub 로그인이 필요합니다.");
+        }
+
+        GithubProfile profile = profileRepository.findByAppuserId(appuserId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "프로필이 없습니다."));
+
+        return techStackMappingRepository.findAllByProfile(profile)
+                .stream()
+                .map(TechStackMapping::getTechStack)
+                .map(this::toResponse)
+                .toList();
+    }
+
+
+
 
     private TechStackResponse toResponse(TechStack techStack) {
         String iconUrl = s3PresignedUrlService.createGetUrl(techStack.getIcon());
