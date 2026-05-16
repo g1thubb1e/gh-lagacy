@@ -32,9 +32,6 @@ public class MyGithubRepository {
     @JoinColumn(name = "profile_id", nullable = false)
     private GithubProfile profile;
 
-    @Column(name = "github_repo_id", nullable = false)
-    private Long githubRepoId;
-
     @Column(name = "username", nullable = false, length = 255)
     private String username;
 
@@ -72,7 +69,6 @@ public class MyGithubRepository {
     @Builder
     public MyGithubRepository(
             GithubProfile profile,
-            Long githubRepoId,
             String username,
             String repoName,
             String description,
@@ -83,7 +79,6 @@ public class MyGithubRepository {
             OffsetDateTime createdAt
     ) {
         this.profile = profile;
-        this.githubRepoId = githubRepoId;
         this.username = username;
         this.repoName = repoName;
         this.description = description;

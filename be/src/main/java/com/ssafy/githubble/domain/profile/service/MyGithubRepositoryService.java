@@ -106,7 +106,7 @@ public class MyGithubRepositoryService {
     private void syncRepos(GithubProfile profile, List<GithubRepoResponse> repos) {
         transactionTemplate.executeWithoutResult(status -> {
             for (GithubRepoResponse repo : repos) {
-                myGithubRepositoryRepository.findByProfileAndGithubRepoId(profile, repo.githubRepoId())
+                myGithubRepositoryRepository.findByProfileAndGithubRepoName(profile, repo.name())
                         .ifPresentOrElse(
                                 existing -> existing.updateFromGithub(
                                                 repo.name(),
@@ -120,7 +120,6 @@ public class MyGithubRepositoryService {
                                 () -> myGithubRepositoryRepository.save(
                                         MyGithubRepository.builder()
                                                 .profile(profile)
-                                                .githubRepoId(repo.githubRepoId())
                                                 .username(repo.owner() == null ? profile.getUsername() : repo.owner().login())
                                                 .repoName(repo.name())
                                                 .description(repo.description())
@@ -139,7 +138,6 @@ public class MyGithubRepositoryService {
     // 프론트 응답 주기
     private RepoResponse toResponse(MyGithubRepository repo) {
         return new RepoResponse(
-                repo.getGithubRepoId(),
                 repo.getUsername(),
                 repo.getRepoName(),
                 repo.getDescription(),
