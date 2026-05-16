@@ -6,11 +6,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 public interface MyGithubRepositoryRepository extends JpaRepository<MyGithubRepository, Long> {
-    Optional<MyGithubRepository> findByProfileAndGithubRepoName(GithubProfile profile, String repoName);
+    Optional<MyGithubRepository> findByProfileAndRepoName(GithubProfile profile, String repoName);
     Page<MyGithubRepository> findByProfile(GithubProfile profile, Pageable pageable);
 }
 

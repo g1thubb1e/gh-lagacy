@@ -12,10 +12,8 @@ import com.ssafy.githubble.domain.profile.repository.MyGithubRepositoryRepositor
 import com.ssafy.githubble.domain.profile.repository.ProfileRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -106,7 +104,7 @@ public class MyGithubRepositoryService {
     private void syncRepos(GithubProfile profile, List<GithubRepoResponse> repos) {
         transactionTemplate.executeWithoutResult(status -> {
             for (GithubRepoResponse repo : repos) {
-                myGithubRepositoryRepository.findByProfileAndGithubRepoName(profile, repo.name())
+                myGithubRepositoryRepository.findByProfileAndRepoName(profile, repo.name())
                         .ifPresentOrElse(
                                 existing -> existing.updateFromGithub(
                                                 repo.name(),

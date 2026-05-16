@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -15,7 +14,7 @@ import java.util.UUID;
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_profile_github_repo_id",
-                        columnNames = {"profile_id", "github_repo_id"}
+                        columnNames = {"profile_id", "repo_name"}
                 )
         }
 )
