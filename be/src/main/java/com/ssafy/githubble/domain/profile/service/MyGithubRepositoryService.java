@@ -98,7 +98,7 @@ public class MyGithubRepositoryService {
         profileRepository.save(profile);
 
         return myGithubRepositoryRepository
-                .findByProfileOrderByUpdatedAtDesc(profile, pageable)
+                .findByProfile(profile, pageable)
                 .map(this::toResponse);
     }
 

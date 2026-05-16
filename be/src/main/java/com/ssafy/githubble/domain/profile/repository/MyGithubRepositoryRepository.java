@@ -10,8 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface MyGithubRepositoryRepository extends JpaRepository<MyGithubRepository, Long> {
-    Optional<MyGithubRepository> findTopByProfileOrderByUpdatedAtDesc(GithubProfile profile);
     Optional<MyGithubRepository> findByProfileAndGithubRepoId(GithubProfile profile, Long githubRepoId);
-    Page<MyGithubRepository> findByProfileOrderByUpdatedAtDesc(GithubProfile profile, Pageable pageable);
+    Page<MyGithubRepository> findByProfile(GithubProfile profile, Pageable pageable);
 }
 
