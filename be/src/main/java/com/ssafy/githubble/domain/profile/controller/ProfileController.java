@@ -6,6 +6,7 @@ import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
 import com.ssafy.githubble.domain.profile.dto.RepoPageResponse;
 import com.ssafy.githubble.domain.profile.dto.RepoResponse;
 import com.ssafy.githubble.domain.profile.service.MyGithubRepositoryService;
+import com.ssafy.githubble.domain.profile.service.PopularRepositoryService;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
@@ -17,7 +18,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -32,6 +32,7 @@ public class ProfileController {
     private final ProfileService profileService;
     private final ProfileContributionService profileContributionService;
     private final MyGithubRepositoryService myGithubRepositoryService;
+    private final PopularRepositoryService popularRepositoryService;
 
     @Operation(
             summary = "GitHub 나의 프로필 조회",
@@ -97,6 +98,19 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ContributionCalendarResponse response = profileContributionService.getMyContributionCalendar(appuserId);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 대표(최다 스타) 레포 조회",
+            description = "GitHub Search API에서 스타 수 내림차순 기준으로 나의 레포 1개를 조회합니다."
+    )
+    @GetMapping("/me/repositories/most-popular")
+    public ResponseEntity<ApiResult<RepoResponse>> getMyMostPopularRepository(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        RepoResponse response = popularRepositoryService.getMyMostPopularRepository(appuserId);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }
