@@ -41,13 +41,11 @@ public class GithubPopularRepositoryClient {
                 .onErrorMap(WebClientResponseException.class, this::toBusinessException)
                 .block();
 
-        List<GithubRepoResponse> items = response.items();
+        if (response == null || response.items() == null || response.items().isEmpty()) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "대표 레포가 없습니다.");
+        }
 
-        // 목록 출력
-        items.forEach(repo -> log.info(
-                "[popular-candidate] name={}, stars={}, createdAt={}, updatedAt={}",
-                repo.name(), repo.stargazersCount(), repo.createdAt(), repo.updatedAt()
-        ));
+        List<GithubRepoResponse> items = response.items();
 
         // GitHub stars 내림차순 결과의 첫 원소 star를 topStar로 사용
         int topStar = items.getFirst().stargazersCount() == null ? 0 : items.getFirst().stargazersCount();
@@ -57,9 +55,9 @@ public class GithubPopularRepositoryClient {
                 .filter(repo -> (repo.stargazersCount() == null ? 0 : repo.stargazersCount()) == topStar)
                 .max(Comparator.comparing(
                         GithubRepoResponse::createdAt,
-                        Comparator.nullsLast(Comparator.naturalOrder())
+                        Comparator.nullsFirst(Comparator.naturalOrder())
                 ))
-                .orElse(items.getFirst()); // createdAt 전부 null인 경우 fallback
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "대표 레포가 없습니다."));
     }
 
     private BusinessException toBusinessException(WebClientResponseException e) {
