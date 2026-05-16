@@ -82,17 +82,18 @@ public class ProfileController {
 
     @Operation(
             summary = "나의 기술스택 수정",
-            description = "로그인한 사용자의 프로필 기술스택 목록을 수정합니다."
+            description = "로그인한 사용자의 프로필 기술스택 목록을 수정하고 수정된 목록을 반환합니다."
     )
     @PutMapping("/me/tech-stacks")
-    public ResponseEntity<ApiResult<Void>> updateMyTechStacks(
+    public ResponseEntity<ApiResult<List<TechStackResponse>>> updateMyTechStacks(
             HttpServletRequest request,
             @Valid @RequestBody UpdateMyTechStacksRequest updateTechStackRequest
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
-        techStackService.updateMyTechStacks(appuserId, updateTechStackRequest);
-        return ApiResult.success(SuccessCode.UPDATED);
+        List<TechStackResponse> response = techStackService.updateMyTechStacks(appuserId, updateTechStackRequest);
+        return ApiResult.success(SuccessCode.UPDATED, response);
     }
+
 
     @Operation(
             summary = "나의 기술스택 조회",
