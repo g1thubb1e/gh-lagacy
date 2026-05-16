@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -77,6 +78,7 @@ public class ProfileController {
     @GetMapping("/me/repositories")
     public ResponseEntity<ApiResult<RepoPageResponse>> getMyRepositories(
             HttpServletRequest request,
+            @ParameterObject
             @PageableDefault(size = 6, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
@@ -91,6 +93,19 @@ public class ProfileController {
                 result.getContent()
         );
 
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 대표(최다 스타) 레포 조회",
+            description = "GitHub Search API에서 스타 수 내림차순 기준으로 나의 레포 1개를 조회합니다."
+    )
+    @GetMapping("/me/repositories/most-popular")
+    public ResponseEntity<ApiResult<RepoResponse>> getMyMostPopularRepository(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        RepoResponse response = popularRepositoryService.getMyMostPopularRepository(appuserId);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
@@ -139,22 +154,6 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         List<TechStackResponse> response = techStackService.getMyTechStacks(appuserId);
-        return ApiResult.success(SuccessCode.SUCCESS, response);
-    }
-
-
-
-
-    @Operation(
-            summary = "나의 대표(최다 스타) 레포 조회",
-            description = "GitHub Search API에서 스타 수 내림차순 기준으로 나의 레포 1개를 조회합니다."
-    )
-    @GetMapping("/me/repositories/most-popular")
-    public ResponseEntity<ApiResult<RepoResponse>> getMyMostPopularRepository(
-            HttpServletRequest request
-    ) {
-        Long appuserId = (Long) request.getAttribute("appuserId");
-        RepoResponse response = popularRepositoryService.getMyMostPopularRepository(appuserId);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 }
