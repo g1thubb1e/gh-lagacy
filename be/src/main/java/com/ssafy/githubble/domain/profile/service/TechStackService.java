@@ -21,7 +21,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
+@Transactional(transactionManager = "jpaTransactionManager", readOnly = true)
 public class TechStackService {
     private final TechStackRepository techStackRepository;
     private final S3PresignedUrlService s3PresignedUrlService;
@@ -39,7 +39,7 @@ public class TechStackService {
     }
 
     // 나의 기술 스택 업데이트
-    @Transactional
+    @Transactional(transactionManager = "jpaTransactionManager")
     public List<TechStackResponse> updateMyTechStacks(
             Long appuserId,
             UpdateMyTechStacksRequest request
@@ -104,9 +104,6 @@ public class TechStackService {
                 .map(this::toResponse)
                 .toList();
     }
-
-
-
 
     private TechStackResponse toResponse(TechStack techStack) {
         String iconUrl = s3PresignedUrlService.createGetUrl(techStack.getIcon());
