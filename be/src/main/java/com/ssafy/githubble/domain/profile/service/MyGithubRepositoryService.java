@@ -54,7 +54,7 @@ public class MyGithubRepositoryService {
 
     // /api/v1/profiles/me/repositories 조회
     // 프로필에 저장해 둔 레포목록 조회 최신일보다 이후에 업데이트가 발생한 레포들의 목록만 조회
-    public Page<RepoResponse> getMyRepositoryList(Long appuserId, int page, int size) {
+    public Page<RepoResponse> getMyRepositoryList(Long appuserId, Pageable pageable) {
         User me = userRepository.findById(appuserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
 
@@ -97,7 +97,6 @@ public class MyGithubRepositoryService {
         profile.updateRepoUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         profileRepository.save(profile);
 
-        Pageable pageable = PageRequest.of(page, size);
         return myGithubRepositoryRepository
                 .findByProfileOrderByUpdatedAtDesc(profile, pageable)
                 .map(this::toResponse);

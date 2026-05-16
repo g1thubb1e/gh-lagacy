@@ -21,6 +21,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -74,13 +77,11 @@ public class ProfileController {
     @GetMapping("/me/repositories")
     public ResponseEntity<ApiResult<RepoPageResponse>> getMyRepositories(
             HttpServletRequest request,
-            @RequestParam(defaultValue = "0") int page, // 몇 번째 페이지인지
-            @RequestParam(defaultValue = "6") int size // 한 페이지에 몇 개인지
+            @PageableDefault(size = 6, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
 
-        int safeSize = Math.max(1, Math.min(size, 100)); // 최대 100 제한
-        Page<RepoResponse> result = myGithubRepositoryService.getMyRepositoryList(appuserId, page, safeSize);
+        Page<RepoResponse> result = myGithubRepositoryService.getMyRepositoryList(appuserId, pageable);
 
         RepoPageResponse response = new RepoPageResponse(
                 result.getNumber(),
