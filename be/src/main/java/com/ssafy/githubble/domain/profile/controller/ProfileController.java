@@ -3,6 +3,9 @@ package com.ssafy.githubble.domain.profile.controller;
 import com.ssafy.githubble.domain.profile.dto.ContributionCalendarResponse;
 import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
+import com.ssafy.githubble.domain.profile.dto.RepoPageResponse;
+import com.ssafy.githubble.domain.profile.dto.RepoResponse;
+import com.ssafy.githubble.domain.profile.service.MyGithubRepositoryService;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
@@ -12,8 +15,12 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/v1/profiles")
@@ -24,6 +31,7 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ProfileContributionService profileContributionService;
+    private final MyGithubRepositoryService myGithubRepositoryService;
 
     @Operation(
             summary = "GitHub 나의 프로필 조회",
@@ -50,6 +58,32 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ProfileResponse response = profileService.getProfile(appuserId, username);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 GitHub 레포 목록 조회",
+            description = "GitHub 동기화 시점을 기준으로 변경분을 반영한 뒤, 나의 레포 목록을 반환합니다."
+    )
+    @GetMapping("/me/repositories")
+    public ResponseEntity<ApiResult<RepoPageResponse>> getMyRepositories(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "0") int page, // 몇 번째 페이지인지
+            @RequestParam(defaultValue = "6") int size // 한 페이지에 몇 개인지
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+
+        int safeSize = Math.max(1, Math.min(size, 100)); // 최대 100 제한
+        Page<RepoResponse> result = myGithubRepositoryService.getMyRepositoryList(appuserId, page, safeSize);
+
+        RepoPageResponse response = new RepoPageResponse(
+                result.getNumber(),
+                result.getSize(),
+                result.getTotalPages(),
+                result.getTotalElements(),
+                result.getContent()
+        );
+
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
