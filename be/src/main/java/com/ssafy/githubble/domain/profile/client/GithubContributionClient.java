@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.profile.client;
 
+import com.ssafy.githubble.domain.profile.dto.GithubContributionCalendarGraphqlResponse;
 import com.ssafy.githubble.domain.profile.dto.GithubContributionGraphqlRequest;
 import com.ssafy.githubble.domain.profile.dto.GithubContributionGraphqlResponse;
 import com.ssafy.githubble.global.code.ErrorCode;
@@ -28,6 +29,26 @@ public class GithubContributionClient {
               }
             }
             """;
+
+    private static final String CONTRIBUTION_CALENDAR_QUERY = """
+            query($username: String!, $from: DateTime!, $to: DateTime!) {
+              user(login: $username) {
+                contributionsCollection(from: $from, to: $to) {
+                  contributionCalendar {
+                    totalContributions
+                    weeks {
+                      contributionDays {
+                        date
+                        contributionCount
+                        contributionLevel
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            """;
+
 
     public int getCommitCount(
             String githubAccessToken,
@@ -64,6 +85,46 @@ public class GithubContributionClient {
         return response.commitCount();
     }
 
+    public GithubContributionCalendarGraphqlResponse.ContributionCalendar getContributionCalendar(
+            String githubAccessToken,
+            String username,
+            OffsetDateTime from,
+            OffsetDateTime to
+    ) {
+        if (githubAccessToken == null || githubAccessToken.isBlank()
+                || username == null || username.isBlank()
+                || from == null || to == null) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT);
+        }
+
+        GithubContributionGraphqlRequest request = GithubContributionGraphqlRequest.of(
+                CONTRIBUTION_CALENDAR_QUERY,
+                username,
+                from.toInstant().toString(),
+                to.toInstant().toString()
+        );
+
+        GithubContributionCalendarGraphqlResponse response = githubWebClient.post()
+                .uri("/graphql")
+                .headers(headers -> headers.setBearerAuth(githubAccessToken))
+                .bodyValue(request)
+                .retrieve()
+                .bodyToMono(GithubContributionCalendarGraphqlResponse.class)
+                .onErrorMap(WebClientResponseException.class, this::toBusinessException)
+                .block();
+
+        if (response == null || response.hasErrors()
+                || response.data() == null
+                || response.data().user() == null
+                || response.data().user().contributionsCollection() == null
+                || response.data().user().contributionsCollection().contributionCalendar() == null) {
+            throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR);
+        }
+
+        return response.data().user().contributionsCollection().contributionCalendar();
+    }
+
+    // 예외 처리
     private BusinessException toBusinessException(WebClientResponseException e) {
         int statusCode = e.getStatusCode().value();
 

@@ -1,6 +1,8 @@
 package com.ssafy.githubble.domain.profile.controller;
 
+import com.ssafy.githubble.domain.profile.dto.ContributionCalendarResponse;
 import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
+import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
 import com.ssafy.githubble.domain.profile.dto.RepoPageResponse;
 import com.ssafy.githubble.domain.profile.dto.RepoResponse;
 import com.ssafy.githubble.domain.profile.service.MyGithubRepositoryService;
@@ -28,6 +30,7 @@ import java.util.List;
 public class ProfileController {
 
     private final ProfileService profileService;
+    private final ProfileContributionService profileContributionService;
     private final MyGithubRepositoryService myGithubRepositoryService;
     private final PopularRepositoryService popularRepositoryService;
 
@@ -82,6 +85,19 @@ public class ProfileController {
                 result.getContent()
         );
 
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 GitHub 잔디 조회",
+            description = "최근 3개월 기준으로 나의 GitHub 기여 캘린더(날짜별 기여 수, 기여 단계)를 조회합니다."
+    )
+    @GetMapping("/me/contribution-calendar")
+    public ResponseEntity<ApiResult<ContributionCalendarResponse>> getMyContributionCalendar(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        ContributionCalendarResponse response = profileContributionService.getMyContributionCalendar(appuserId);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
