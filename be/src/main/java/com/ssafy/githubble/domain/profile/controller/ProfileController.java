@@ -74,7 +74,7 @@ public class ProfileController {
     }
 
     @Operation(summary = "전체 기술스택 조회")
-    @GetMapping
+    @GetMapping("/tech-stacks")
     public ResponseEntity<ApiResult<List<TechStackResponse>>> getAllTechStacks() {
         List<TechStackResponse> response = techStackService.getAllTechStacks();
         return ApiResult.success(SuccessCode.SUCCESS, response);
@@ -93,4 +93,20 @@ public class ProfileController {
         techStackService.updateMyTechStacks(appuserId, updateTechStackRequest);
         return ApiResult.success(SuccessCode.UPDATED);
     }
+
+    @Operation(
+            summary = "나의 기술스택 조회",
+            description = "로그인한 사용자의 프로필에 등록된 기술스택 목록을 조회합니다."
+    )
+    @GetMapping("/me/tech-stacks")
+    public ResponseEntity<ApiResult<List<TechStackResponse>>> getMyTechStacks(
+            HttpServletRequest request
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        List<TechStackResponse> response = techStackService.getMyTechStacks(appuserId);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+
+
 }
