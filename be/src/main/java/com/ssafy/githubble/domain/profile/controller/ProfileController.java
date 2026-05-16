@@ -3,6 +3,7 @@ package com.ssafy.githubble.domain.profile.controller;
 import com.ssafy.githubble.domain.profile.dto.ContributionCalendarResponse;
 import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.dto.TechStackResponse;
+import com.ssafy.githubble.domain.profile.dto.UpdateMyTechStacksRequest;
 import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
 import com.ssafy.githubble.domain.profile.service.ProfileService;
 import com.ssafy.githubble.domain.profile.service.TechStackService;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -76,5 +78,19 @@ public class ProfileController {
     public ResponseEntity<ApiResult<List<TechStackResponse>>> getAllTechStacks() {
         List<TechStackResponse> response = techStackService.getAllTechStacks();
         return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "나의 기술스택 수정",
+            description = "로그인한 사용자의 프로필 기술스택 목록을 수정합니다."
+    )
+    @PutMapping("/me/tech-stacks")
+    public ResponseEntity<ApiResult<Void>> updateMyTechStacks(
+            HttpServletRequest request,
+            @Valid @RequestBody UpdateMyTechStacksRequest updateTechStackRequest
+    ) {
+        Long appuserId = (Long) request.getAttribute("appuserId");
+        techStackService.updateMyTechStacks(appuserId, updateTechStackRequest);
+        return ApiResult.success(SuccessCode.UPDATED);
     }
 }
