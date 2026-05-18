@@ -11,6 +11,8 @@ import { Analyzer } from '../features/explorer/components/hud/Analyzer'
 import { useGithubDiagram } from '../features/explorer/hooks/useGithubDiagram'
 import { Logbook } from '../features/explorer/components/logbook/Logbook'
 import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
+import { useLogbookDiagram } from '../features/explorer/hooks/useLogbookData'
+import { toast } from 'sonner'
 
 import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
@@ -20,9 +22,9 @@ export default function ExplorerPage() {
   const navigate = useNavigate()
   const urlQuery = owner && repo ? `${owner}/${repo}` : ''
 
-  const { data: repos, loading } = useGithubData(urlQuery)
-  const { diagram } = useGithubDiagram(urlQuery)
-  const initialCached = !!urlQuery && !loading && !!repos && repos.length > 0;
+  const { data: repos, loading, error } = useGithubData(urlQuery)
+  const { diagramReady } = useGithubDiagram(urlQuery)
+  const initialCached = !!urlQuery && !loading && !error && !!repos && repos.length > 0;
 
   const [searchQuery, setSearchQuery] = useState(urlQuery)
   const [hasSearched, setHasSearched] = useState(!!urlQuery)
@@ -30,16 +32,35 @@ export default function ExplorerPage() {
   const [isWarping, setIsWarping] = useState(false)
   const [isReturning, setIsReturning] = useState(false)
   const [selectedPart, setSelectedPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
-  const [hudSearchQuery, setHudSearchQuery] = useState('')
   const [activeRepoIdx, setActiveRepoIdx] = useState(0)
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [isLogbookOpen, setIsLogbookOpen] = useState(false)
 
+  const { data: diagram, isLoading: diagramLoading, isError: diagramFailed, refetch: refetchDiagram } = useLogbookDiagram(
+    owner,
+    repo,
+    diagramReady && isLogbookOpen
+  )
+
   // Sync URL changes to local state
   useEffect(() => {
     if (urlQuery && urlQuery !== searchQuery) {
+      const wasOnSearchScreen = searchQuery === '';
       setSearchQuery(urlQuery)
       setHasSearched(true)
+      
+      // Synchronously check if the repo is already cached in sessionStorage
+      let isCached = false;
+      try {
+        isCached = !!sessionStorage.getItem(`github-repo-cache-${urlQuery}`);
+      } catch (e) {
+        console.error('Session cache check error', e);
+      }
+
+      if (isCached && !wasOnSearchScreen) {
+        setSceneVisible(true)
+        setIsWarping(false)
+      }
     } else if (!urlQuery && hasSearched) {
       // User pressed back to go to /explorer
       setSceneVisible(false)
@@ -50,6 +71,24 @@ export default function ExplorerPage() {
       setActiveRepoIdx(0)
     }
   }, [urlQuery, searchQuery, hasSearched])
+
+  // Handle failed repository searches (e.g. non-existent repos)
+  useEffect(() => {
+    if (error) {
+      const errorMsg = error instanceof Error ? error.message : '존재하지 않거나 분석할 수 없는 레포지토리입니다.';
+      toast.error(errorMsg);
+
+      // Return to search screen immediately
+      setSceneVisible(false);
+      setHasSearched(false);
+      setSearchQuery('');
+      setIsWarping(false);
+      setIsReturning(false);
+      setSelectedPart(null);
+      setActiveRepoIdx(0);
+      navigate('/explorer');
+    }
+  }, [error, navigate]);
 
   useKey('l', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
   useKey('L', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
@@ -95,7 +134,7 @@ export default function ExplorerPage() {
 
       {/* R3F Scene */}
       <GithubSpaceScene
-        repos={repos}
+        repos={repos || []}
         activeRepoIdx={activeRepoIdx}
         isSearchMode={!sceneVisible}
         isSceneVisible={sceneVisible}
@@ -110,22 +149,10 @@ export default function ExplorerPage() {
       {sceneVisible && !isReturning && repos && repos.length > 0 && (
         <>
           <TopHUD
-            repo={repos[activeRepoIdx] || repos[0]}
-            repos={repos}
-            activeIdx={activeRepoIdx}
-            onWarp={setActiveRepoIdx}
-            selectedPart={selectedPart}
-            searchQuery={hudSearchQuery}
-            onSearchChange={setHudSearchQuery}
-            onExecuteSearch={(q) => {
-              handleSearch(q);
-              setHudSearchQuery('');
-            }}
             onReturn={() => {
               setIsReturning(true);
               setSelectedPart(null);
             }}
-            isWarping={isWarping}
           />
 
           <Minimap
@@ -162,6 +189,10 @@ export default function ExplorerPage() {
             onClose={() => setIsLogbookOpen(false)}
             repo={repos[activeRepoIdx] || repos[0]}
             diagram={diagram || ''}
+            diagramReady={diagramReady}
+            diagramLoading={diagramLoading}
+            diagramFailed={diagramFailed}
+            fetchDiagram={() => refetchDiagram()}
           />
         </>
       )}

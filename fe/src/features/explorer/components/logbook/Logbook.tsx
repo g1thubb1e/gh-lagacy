@@ -34,16 +34,20 @@ interface BookProps {
   onSelectFile: (file: string) => void;
   repo: RepoData;
   diagram: string;
+  diagramReady: boolean;
+  diagramLoading: boolean;
+  diagramFailed: boolean;
+  fetchDiagram: (force?: boolean) => void;
 }
 
-function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram }: BookProps) {
+function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram }: BookProps) {
   // Sheets are memoized WITHOUT `flipped` to avoid re-creating all content during flip animation.
   // The `active` prop is always `true` here — the components themselves handle visibility.
   const sheets = useMemo(() => [
     { front: <Cover repo={repo} />, back: <SummaryPage repo={repo} /> },
-    { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} selected={selectedFile} onSelect={onSelectFile} active /> },
+    { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} diagramReady={diagramReady} diagramLoading={diagramLoading} diagramFailed={diagramFailed} fetchDiagram={fetchDiagram} selected={selectedFile} onSelect={onSelectFile} active /> },
     { front: <FileDetailPage repo={repo} filePath={selectedFile} active />, back: <BackCover repo={repo} /> },
-  ], [repo, diagram, selectedFile, onSelectFile]);
+  ], [repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selectedFile, onSelectFile]);
 
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
   const prevFlipped = useRef(flipped);
@@ -107,9 +111,13 @@ interface LogbookProps {
   onClose: () => void;
   repo: RepoData;
   diagram: string;
+  diagramReady: boolean;
+  diagramLoading: boolean;
+  diagramFailed: boolean;
+  fetchDiagram: (force?: boolean) => void;
 }
 
-export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
+export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram }: LogbookProps) {
   const [flipped, setFlipped] = useState(0);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [scale, setScale] = useState(1);
@@ -125,6 +133,8 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
       setSelectedFile(null);
     }
   }, [open]);
+
+
 
   useEffect(() => {
     const fit = () => {
@@ -171,6 +181,10 @@ export function Logbook({ open, onClose, repo, diagram }: LogbookProps) {
           onSelectFile={handleSelectFile}
           repo={repo}
           diagram={diagram}
+          diagramReady={diagramReady}
+          diagramLoading={diagramLoading}
+          diagramFailed={diagramFailed}
+          fetchDiagram={fetchDiagram}
         />
       </div>
 

@@ -7,7 +7,8 @@ mermaid.initialize({
   startOnLoad: false,
   theme: 'base',
   themeVariables: {
-    fontFamily: '"Space Grotesk", sans-serif',
+    fontFamily: 'Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    fontSize: '14.5px',
     primaryColor: '#c5ed3a',
     primaryTextColor: '#14110d',
     primaryBorderColor: '#6b6357',
@@ -21,7 +22,7 @@ mermaid.initialize({
   securityLevel: 'loose',
 });
 
-function ZoomableMermaid({ code, selected, active, onSelect }: { code: string, selected: string | null, active: boolean, onSelect: (path: string) => void }) {
+function ZoomableMermaid({ code, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selected, active, onSelect }: { code: string, diagramReady: boolean, diagramLoading: boolean, diagramFailed: boolean, fetchDiagram: (force?: boolean) => void, selected: string | null, active: boolean, onSelect: (path: string) => void }) {
   const innerRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const [svg, setSvg] = useState('');
@@ -77,9 +78,30 @@ function ZoomableMermaid({ code, selected, active, onSelect }: { code: string, s
     e.preventDefault();
     e.stopPropagation();
 
-    const labelEl = node.querySelector('.nodeLabel, foreignObject span, foreignObject div, foreignObject p, .label, text');
-    let text = labelEl?.textContent?.replace(/\s+/g, ' ').trim() || node.textContent?.trim() || "";
-    text = text.replace(/^["'](.*)["']$/, '$1');
+    // 1. URL 앵커 태그가 있다면 최우선적으로 리포지토리 상대 경로 추출 (ex: src/App.tsx)
+    const anchorEl = node.closest('a') || node.querySelector('a');
+    const href = anchorEl?.getAttribute('href') || anchorEl?.getAttribute('xlink:href');
+    
+    let text = "";
+    if (href) {
+      const blobMatch = href.match(/\/blob\/[^/]+\/(.+)$/);
+      if (blobMatch) {
+        text = decodeURIComponent(blobMatch[1]);
+      }
+    }
+
+    // 2. 앵커 태그가 없거나 매칭 실패 시 텍스트 파싱 폴백
+    if (!text) {
+      const labelEl = node.querySelector('.nodeLabel, foreignObject span, foreignObject div, foreignObject p, .label, text');
+      text = labelEl?.textContent?.replace(/\s+/g, ' ').trim() || node.textContent?.trim() || "";
+      text = text.replace(/^["'](.*)["']$/, '$1');
+
+      // 대괄호 안에 들어있는 파일명만 추출 시도 (ex: AppOrchestrator [App.tsx] -> App.tsx)
+      const bracketMatch = text.match(/\[([^\]]+)\]/);
+      if (bracketMatch) {
+        text = bracketMatch[1].trim();
+      }
+    }
 
     if (text) {
       onSelect(text);
@@ -119,6 +141,17 @@ function ZoomableMermaid({ code, selected, active, onSelect }: { code: string, s
     innerRef.current.querySelectorAll(".node, .mermaid-node, g[id^='flowchart-']").forEach(n => n.classList.remove("selected"));
     if (!selected) return;
     const target = Array.from(innerRef.current.querySelectorAll(".node, .mermaid-node, g[id^='flowchart-']")).find(n => {
+      // 1. 앵커 태그의 URL 경로가 selected와 일치하는지 먼저 검사
+      const anchorEl = n.closest('a') || n.querySelector('a');
+      const href = anchorEl?.getAttribute('href') || anchorEl?.getAttribute('xlink:href');
+      if (href) {
+        const blobMatch = href.match(/\/blob\/[^/]+\/(.+)$/);
+        if (blobMatch && decodeURIComponent(blobMatch[1]) === selected) {
+          return true;
+        }
+      }
+
+      // 2. 텍스트 라벨 매칭 폴백
       const lbl = n.querySelector(".nodeLabel, foreignObject span, foreignObject div, foreignObject p, .label, text");
       const text = lbl?.textContent?.replace(/\s+/g, ' ').trim() || n.textContent?.trim() || "";
       return text === selected || selected.endsWith(text) || text.endsWith(selected);
@@ -201,7 +234,7 @@ function ZoomableMermaid({ code, selected, active, onSelect }: { code: string, s
       <div className="diagram-hint">
         <span className="key">drag</span> pan · <span className="key">wheel</span> zoom · <span className="key">click</span> select
       </div>
-      {active ? (
+      {svg ? (
         <>
           <div
             className="diagram-inner"
@@ -216,16 +249,67 @@ function ZoomableMermaid({ code, selected, active, onSelect }: { code: string, s
             <button onClick={reset} title="fit" style={{ borderLeft: "1px solid var(--rule)" }}>⊕</button>
           </div>
         </>
+      ) : diagramFailed ? (
+        <div className="diagram-loading" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-fade)', textAlign: 'center', padding: '0 20px' }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.8 }}>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span style={{ font: '600 10.5px/1.4 "JetBrains Mono", monospace', letterSpacing: '0.18em', textTransform: 'uppercase', color: '#ef4444' }}>
+            다이어그램 로딩 실패
+          </span>
+          <p style={{ font: '400 11px/1.4 "Space Grotesk", sans-serif', color: 'var(--ink-fade)', margin: 0, maxWidth: '280px' }}>
+            다이어그램 데이터를 불러오지 못했습니다.
+          </p>
+          <button 
+            onClick={() => fetchDiagram(true)} 
+            style={{ 
+              marginTop: '8px', 
+              padding: '6px 14px', 
+              font: '600 10px "JetBrains Mono", monospace', 
+              letterSpacing: '0.08em', 
+              textTransform: 'uppercase', 
+              border: '1px solid var(--ink-soft)', 
+              borderRadius: '4px', 
+              background: 'transparent', 
+              color: 'var(--ink-soft)', 
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+            }}
+            onMouseOver={(e) => { e.currentTarget.style.background = 'var(--ink-soft)'; e.currentTarget.style.color = '#14110d'; }}
+            onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ink-soft)'; }}
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : !diagramReady ? (
+        <div className="diagram-loading" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-fade)', textAlign: 'center', padding: '0 20px' }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink-fade)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}>
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span style={{ font: '500 10.5px/1.4 "JetBrains Mono", monospace', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
+            아키텍처 분석이 완료되지 않았습니다.
+          </span>
+          <p style={{ font: '400 11px/1.4 "Space Grotesk", sans-serif', color: 'var(--ink-fade)', margin: 0, maxWidth: '280px' }}>
+            백엔드에서 분석을 진행하고 있습니다. 분석 완료 시 알림이 전송됩니다.
+          </p>
+        </div>
       ) : (
-        <div className="diagram-loading" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-fade)' }}>
-          Rendering Architecture...
+        <div className="diagram-loading" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: '14px', alignItems: 'center', justifyContent: 'center', color: 'var(--ink-fade)' }}>
+          <div className="diagram-spinner" />
+          <span style={{ font: '500 10.5px/1 "JetBrains Mono", monospace', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'var(--ink-soft)' }}>
+            {diagramLoading ? "다이어그램 로딩 중..." : "다이어그램 대기 중..."}
+          </span>
         </div>
       )}
     </div>
   );
 }
 
-export const ExplorePage = React.memo(({ repo, diagram, selected, onSelect, active }: { repo: RepoData, diagram: string, selected: string | null, onSelect: (path: string) => void, active: boolean }) => {
+export const ExplorePage = React.memo(({ repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selected, onSelect, active }: { repo: RepoData, diagram: string, diagramReady: boolean, diagramLoading: boolean, diagramFailed: boolean, fetchDiagram: (force?: boolean) => void, selected: string | null, onSelect: (path: string) => void, active: boolean }) => {
   const [q, setQ] = useState("");
   const [triggerQ, setTriggerQ] = useState("");
   const [focused, setFocused] = useState(false);
@@ -300,7 +384,7 @@ export const ExplorePage = React.memo(({ repo, diagram, selected, onSelect, acti
         </div>
 
         <div className="diagram-wrap">
-          <ZoomableMermaid code={diagram} selected={selected} active={active} onSelect={onSelect} />
+          <ZoomableMermaid code={diagram} diagramReady={diagramReady} diagramLoading={diagramLoading} diagramFailed={diagramFailed} fetchDiagram={fetchDiagram} selected={selected} active={active} onSelect={onSelect} />
         </div>
 
         <footer className="page-footer">

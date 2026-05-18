@@ -48,13 +48,20 @@ export function useGithubData(searchQuery: string, useMock = false) {
           throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
         }
 
-        const response = await parseGithubRepo({ owner, repo });
+        try {
+          const response = await parseGithubRepo({ owner, repo });
 
-        if (response.status === 'FAILURE') {
-          throw new Error(response.message || '저장소 분석에 실패했습니다.');
+          if (response.status === 'FAILURE') {
+            throw new Error('존재하지 않는 레포지토리입니다.');
+          }
+
+          result = [mapToRepoData(response.data)];
+        } catch (e: any) {
+          const msg = e.message?.includes('404') || e.message?.includes('FAILURE') || e.message?.includes('400')
+            ? '존재하지 않는 레포지토리입니다.'
+            : '존재하지 않는 레포지토리입니다.';
+          throw new Error(msg);
         }
-
-        result = [mapToRepoData(response.data)];
       }
 
       try {
@@ -77,6 +84,8 @@ export function useGithubData(searchQuery: string, useMock = false) {
       }
       return undefined;
     },
+    // Limit retries to 1 (total 2 attempts: 1 try + 1 retry) so it fails fast
+    retry: 1,
     // 검색어가 유효할 때만(슬래시 포함) 요청 실행
     enabled: !!searchQuery && searchQuery.includes('/'),
     staleTime: 1000 * 60 * 5, // 5 minutes
