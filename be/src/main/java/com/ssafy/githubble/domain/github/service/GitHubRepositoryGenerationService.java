@@ -84,15 +84,15 @@ public class GitHubRepositoryGenerationService {
                 String commitSha = getDefaultBranchLatestCommitSha(appuserId, owner, repo);
                 String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
                 runSequential(appuserId, owner, repo, commitSha, jobId, githubAccessToken);
-            } catch (Exception e) {
-                Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
-                log.error("repository generation failed for {}/{}: {}", owner, repo, cause.getMessage(), cause);
-                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURRED, "작업 중 오류가 발생했습니다.\n" + cause.getMessage());
-            } finally {
                 if(jobManager.completeCheck(jobId)){
                     jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
                     jobManager.complete(jobId);
                 }
+            } catch (Exception e) {
+                Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
+                log.error("repository generation failed for {}/{}: {}", owner, repo, cause.getMessage(), cause);
+                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURRED, "작업 중 오류가 발생하여 비정상 종료합니다.\n" + cause.getMessage());
+                jobManager.complete(jobId);
             }
         });
     }
