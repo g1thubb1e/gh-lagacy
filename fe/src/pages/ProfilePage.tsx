@@ -137,10 +137,10 @@ export default function ProfilePage() {
   });
 
   const repoListDev = useDevControls('RepoListZone', {
-    posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
+    posX: { value: 3.0, min: -10, max: 10, step: 0.1 },
     posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
     posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
-    sizeX: { value: 2, min: 0.5, max: 8, step: 0.1 },
+    sizeX: { value: 2.2, min: 0.5, max: 8, step: 0.1 },
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
     sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
   });
