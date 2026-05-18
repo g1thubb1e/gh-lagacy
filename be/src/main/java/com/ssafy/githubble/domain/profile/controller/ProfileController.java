@@ -4,7 +4,6 @@ import com.ssafy.githubble.domain.profile.dto.ContributionCalendarResponse;
 import com.ssafy.githubble.domain.profile.dto.ProfileResponse;
 import com.ssafy.githubble.domain.profile.dto.TechStackResponse;
 import com.ssafy.githubble.domain.profile.dto.UpdateMyTechStacksRequest;
-import com.ssafy.githubble.domain.profile.dto.TechStackResponse;
 import com.ssafy.githubble.domain.profile.service.ProfileContributionService;
 import com.ssafy.githubble.domain.profile.dto.RepoPageResponse;
 import com.ssafy.githubble.domain.profile.dto.RepoResponse;
@@ -40,7 +39,6 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final ProfileContributionService profileContributionService;
-    private final TechStackService techStackService;
     private final MyGithubRepositoryService myGithubRepositoryService;
     private final PopularRepositoryService popularRepositoryService;
     private final TechStackService techStackService;
@@ -121,13 +119,6 @@ public class ProfileController {
     ) {
         Long appuserId = (Long) request.getAttribute("appuserId");
         ContributionCalendarResponse response = profileContributionService.getMyContributionCalendar(appuserId);
-        return ApiResult.success(SuccessCode.SUCCESS, response);
-    }
-
-    @Operation(summary = "전체 기술스택 조회")
-    @GetMapping
-    public ResponseEntity<ApiResult<List<TechStackResponse>>> getAllTechStacks() {
-        List<TechStackResponse> response = techStackService.getAllTechStacks();
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
