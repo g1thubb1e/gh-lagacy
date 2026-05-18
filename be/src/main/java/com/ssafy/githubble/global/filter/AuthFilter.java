@@ -54,6 +54,7 @@ public class AuthFilter extends OncePerRequestFilter {
             "/v1/agent/route",
             "/swagger",
             "/v3/api-docs",
+            "/actuator/health",
             "/actuator/prometheus"
     );
 

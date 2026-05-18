@@ -59,4 +59,20 @@ class AuthFilterTest {
 
         assertThat(authFilter.shouldNotFilter(request)).isFalse();
     }
+
+    @Test
+    @DisplayName("Health actuator endpoint는 인증 필터를 건너뛴다")
+    void actuatorHealthSkipsAuthFilter() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/actuator/health");
+
+        assertThat(authFilter.shouldNotFilter(request)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Prometheus actuator endpoint는 인증 필터를 건너뛴다")
+    void actuatorPrometheusSkipsAuthFilter() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/actuator/prometheus");
+
+        assertThat(authFilter.shouldNotFilter(request)).isTrue();
+    }
 }
