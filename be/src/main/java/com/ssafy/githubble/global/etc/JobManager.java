@@ -26,8 +26,8 @@ public class JobManager {
             GenerationJobStep.DIAGRAM,
             GenerationJobStep.PARSING,
             GenerationJobStep.EXPLANATION,
-            GenerationJobStep.RAG
-            //, GenerationJobStep.TECH_STACK
+            GenerationJobStep.RAG,
+            GenerationJobStep.TECH_STACK
     );
 
     private void saveJobStatus(String jobId, GenerationJobStep completedJob){
