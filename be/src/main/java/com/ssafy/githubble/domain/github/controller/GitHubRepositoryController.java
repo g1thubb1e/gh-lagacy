@@ -1,11 +1,7 @@
 package com.ssafy.githubble.domain.github.controller;
 
 import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseRequest;
-import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
-import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
-import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
-import com.ssafy.githubble.domain.github.dto.response.GitHubRepoSummaryResponse;
-import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
+import com.ssafy.githubble.domain.github.dto.response.*;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryGenerationService;
@@ -26,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -89,6 +87,19 @@ public class GitHubRepositoryController {
             @PathVariable String repo
     ) {
         GitHubRepoSummaryResponse response = gitHubRepositoryService.getSummary(owner, repo);
+        return ApiResult.success(SuccessCode.SUCCESS, response);
+    }
+
+    @Operation(
+            summary = "레포지토리 테크 스택 정보를 조회합니다.",
+            description = "레포 테크 스택을 반환합니다."
+    )
+    @GetMapping("/{owner}/{repo}/tech-stack")
+    public ResponseEntity<ApiResult<List<GithubRepoTechStackResponse>>> getRepositoryTechStack(
+            @PathVariable String owner,
+            @PathVariable String repo
+    ) {
+        List<GithubRepoTechStackResponse> response = gitHubRepositoryService.getTechStack(owner, repo);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
