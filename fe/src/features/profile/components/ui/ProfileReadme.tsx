@@ -1,8 +1,9 @@
 import './ProfileReadme.css';
-import type { UserProfile, TechStackItem } from '../../types/profileMockData';
+import type { TechStackItem } from '../../types/profileMockData';
+import type { MyProfile } from '../../types/profile';
 
 interface ProfileReadmeProps {
-  user: UserProfile;
+  user: MyProfile;
   techStack: TechStackItem[];
   isFirstOpen: boolean;
 }
@@ -43,7 +44,7 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
       <div className="font-mono-code text-[11px] leading-[1.85] text-space-text">
         {/* 라인 1: 명령어 */}
         <div className={lineClass(1)}>
-          <span className="text-green-neon">~/{user.login}</span>
+          <span className="text-green-neon">~/{user.username}</span>
           <span className="text-space-text/40"> $ </span>
           <span className="text-space-text/70">cat README.md</span>
         </div>
@@ -74,7 +75,7 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
               <span className="font-sans text-space-text">{user.location}</span>
             </div>
           )}
-          {user.blog && (
+          {user.blog && user.blog.length > 0 && (
             <div>
               <span className="text-cyan-neon">- </span>
               <span className="inline-block min-w-[80px] text-space-muted/85">
@@ -114,7 +115,7 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
             // 명령어로 편집 가능
           </div>
           <div className="flex items-center gap-[5px] flex-wrap font-mono-code">
-            <span className="text-green-neon">~/{user.login}</span>
+            <span className="text-green-neon">~/{user.username}</span>
             <span className="text-space-text/40">$</span>
             <span className="text-space-text/50 italic">tech </span>
             <span
