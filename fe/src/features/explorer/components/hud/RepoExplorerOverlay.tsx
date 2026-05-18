@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../../constants/ui';
 
@@ -15,6 +16,7 @@ interface RepoExplorerOverlayProps {
 }
 
 export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching, initialHidden = false }: RepoExplorerOverlayProps) {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>(initialHidden ? 'hidden' : 'search');
   const [loadingName, setLoadingName] = useState('');
@@ -68,14 +70,32 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
       setUiState('wiping-in'); // First cover the screen
 
       // After wipe in, we switch to loading state so the spinner shows
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         setUiState('loading');
       }, WIPE_IN_DURATION);
-    } else if (!isSearching && !externalSearchQuery && uiState === 'hidden') {
-      // Force reset to search state if we navigate back to /explorer via browser history
+      return () => clearTimeout(timer);
+    } else if (!isSearching && externalSearchQuery && uiState === 'search') {
+      // If we navigate to a repository that is already cached/loaded, immediately trigger reveal wipe
+      const timer = setTimeout(() => {
+        setLoadingName(externalSearchQuery);
+        setUiState('wiping-in');
+
+        setTimeout(() => {
+          onReveal();
+          setUiState('wiping-out');
+
+          setTimeout(() => {
+            setUiState('hidden');
+          }, WIPE_OUT_DURATION);
+        }, WIPE_IN_DURATION);
+      }, 0);
+
+      return () => clearTimeout(timer);
+    } else if (!isSearching && !externalSearchQuery && (uiState === 'hidden' || uiState === 'loading')) {
+      // Force reset to search state if we navigate back to /explorer via browser history or search fails
       setUiState('search');
     }
-  }, [isSearching, uiState, externalSearchQuery]);
+  }, [isSearching, uiState, externalSearchQuery, onReveal]);
 
   const returnSequenceRef = useRef(false);
 
@@ -125,6 +145,20 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
       {/* Search Scene */}
       <div className={`ui-scene transition-opacity duration-300 ${!isSearchVisible ? 'opacity-0 pointer-events-none' : 'pointer-events-auto'}`}>
+        {/* Back to Profile button */}
+        <div className="absolute top-[18px] right-6 z-30 pointer-events-auto">
+          <button
+            className="flex items-center gap-2.5 h-11 px-4 whitespace-nowrap bg-linear-to-br from-[rgba(35,38,71,0.5)] to-[rgba(18,19,42,0.5)] backdrop-blur-md rounded-xl text-(--text-dim) cursor-pointer border-none font-mono-jb text-[11px] tracking-[0.15em] transition-colors hover:text-(--accent) shadow-(--shadow-tile)"
+            onClick={() => navigate('/profile')}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            프로필로 돌아가기
+          </button>
+        </div>
+
         <div className="w-[min(620px,90vw)] flex flex-col items-center gap-8 py-10">
 
           {/* Brand */}
