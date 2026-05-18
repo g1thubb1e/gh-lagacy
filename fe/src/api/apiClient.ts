@@ -21,16 +21,7 @@ async function refreshAccessToken(): Promise<void> {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  // Mock Interceptor for Logbook Testing
-  if (path.includes('/summary')) {
-    return mocks.MOCK_LOGBOOK_SUMMARY as T;
-  }
-  if (path.includes('/files/search')) {
-    return mocks.MOCK_LOGBOOK_SEARCH as T;
-  }
-  if (path.includes('/contents')) {
-    return mocks.MOCK_LOGBOOK_CONTENT as T;
-  }
+
 
   const doFetch = () =>
     fetch(`${API_BASE}${path}`, {
@@ -78,7 +69,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
 
   const contentType = res.headers.get('content-type');
   const text = await res.text();
-  
+
   if (contentType && !contentType.includes('application/json')) {
     if (text.trim().startsWith('<!doctype') || text.trim().startsWith('<html')) {
       throw new Error(`Expected JSON but received HTML from ${path}. Check if the API endpoint exists.`);

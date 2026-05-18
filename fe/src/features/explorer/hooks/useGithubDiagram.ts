@@ -34,7 +34,7 @@ export function useGithubDiagram(searchQuery: string) {
           const data = JSON.parse(event.data);
           // Snapshot 수신 시 이미 완료된 작업 목록 확인
           if (Array.isArray(data) && data.includes('DIAGRAM')) {
-             // 이미 완료되었다면 처리
+            // 이미 완료되었다면 처리
           }
         } catch (e) {
           console.error('Failed to parse SSE snapshot', e);
@@ -73,11 +73,11 @@ export function useGithubDiagram(searchQuery: string) {
         const genRes = await fetch(`${API_BASE}/api/v1/github/${owner}/${repo}/generation`, {
           method: 'POST',
           headers: {
-             'Content-Type': 'application/json',
+            'Content-Type': 'application/json',
           },
           credentials: 'include',
         });
-        
+
         const contentType = genRes.headers.get('content-type');
         const isHtml = contentType && contentType.includes('text/html');
 

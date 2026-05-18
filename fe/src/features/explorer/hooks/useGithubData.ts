@@ -29,7 +29,7 @@ const mapToRepoData = (data: GithubRepoParseData): RepoData => ({
  * @param searchQuery 검색할 "owner/repo" 형식의 문자열
  * @param useMock true일 경우 백엔드 호출 대신 Mock 데이터를 반환
  */
-export function useGithubData(searchQuery: string, useMock = true) {
+export function useGithubData(searchQuery: string, useMock = false) {
   const { data, isLoading, error } = useQuery({
     queryKey: ['github-repos', searchQuery, useMock],
     queryFn: async () => {
@@ -48,20 +48,20 @@ export function useGithubData(searchQuery: string, useMock = true) {
         }
 
         const response = await parseGithubRepo({ owner, repo });
-        
+
         if (response.status === 'FAILURE') {
           throw new Error(response.message || '저장소 분석에 실패했습니다.');
         }
 
         result = [mapToRepoData(response.data)];
       }
-      
+
       try {
         sessionStorage.setItem(`github-repo-cache-${searchQuery}`, JSON.stringify(result));
       } catch (e) {
         console.error('Failed to save repo data to sessionStorage', e);
       }
-      
+
       return result;
     },
     initialData: () => {
@@ -83,9 +83,9 @@ export function useGithubData(searchQuery: string, useMock = true) {
     refetchOnWindowFocus: false,
   });
 
-  return { 
-    data: data || [], 
+  return {
+    data: data || [],
     loading: isLoading,
-    error 
+    error
   };
 }
