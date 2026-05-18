@@ -13,6 +13,7 @@ import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
 import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
+import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
@@ -21,6 +22,7 @@ import Airboard from '../features/profile/components/airboard/Airboard';
 import { MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
+import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
@@ -43,21 +45,24 @@ function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
 }
 
 function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
-  const mode = useStarInteractionStore((s) => s.mode);
+  const starMode = useStarInteractionStore((s) => s.mode);
+  const repoMode = useRepoListInteractionStore((s) => s.mode);
+  const isCloseup = starMode === 'closeup' || repoMode === 'closeup';
   return (
     <OrbitControls
       ref={orbitRef}
-      enabled={mode !== 'closeup'}
-      enableRotate={mode !== 'closeup'}
-      enableZoom={mode !== 'closeup'}
-      enablePan={mode !== 'closeup'}
+      enabled={!isCloseup}
+      enableRotate={!isCloseup}
+      enableZoom={!isCloseup}
+      enablePan={!isCloseup}
     />
   );
 }
 
 function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile }) {
-  const mode = useStarInteractionStore((s) => s.mode);
-  if (!showReadme || mode === 'closeup') return null;
+  const starMode = useStarInteractionStore((s) => s.mode);
+  const repoMode = useRepoListInteractionStore((s) => s.mode);
+  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup') return null;
   return <ProfileReadme user={user} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
 }
 
@@ -100,12 +105,14 @@ export default function ProfilePage() {
     setViewMode((prev) => (prev === 'overhead' ? 'shoulder' : 'overhead'));
   };
 
-
-
   useInteractionKeys();
-  // store 액션
+
+  // Star store 액션
   const enterZone = useStarInteractionStore((s) => s.enterZone);
   const exitZone = useStarInteractionStore((s) => s.exitZone);
+
+  const enterRepoListZone = useRepoListInteractionStore((s) => s.enterZone);
+  const exitRepoListZone = useRepoListInteractionStore((s) => s.exitZone);
 
   const isMoving = useIsMoving();
 
@@ -142,6 +149,14 @@ export default function ProfilePage() {
     sizeZ: { value: 1.5, min: 0.5, max: 8, step: 0.1 },
   });
 
+  const repoListDev = useDevControls('RepoListZone', {
+    posX: { value: 3.0, min: -10, max: 10, step: 0.1 },
+    posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
+    posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
+    sizeX: { value: 2.2, min: 0.5, max: 8, step: 0.1 },
+    sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
+    sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
+  });
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
@@ -151,6 +166,7 @@ export default function ProfilePage() {
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
   const [telescopeMeshes, setTelescopeMeshes] = useState<THREE.Mesh[]>([]);
+
   if (!profile) {
     return <div className="w-screen h-screen relative bg-[#0a0e1f]" />;
   }
@@ -237,6 +253,7 @@ export default function ProfilePage() {
 
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
+
             {/* 하단 좌측 (-x, +z): 별 */}
             {topRepo && <StarObject characterRef={characterRef} repo={topRepo} />}
 
@@ -249,7 +266,19 @@ export default function ProfilePage() {
               debug={false}
             />
 
+            <HitboxZone
+              position={[repoListDev.posX, repoListDev.posY, repoListDev.posZ]}
+              size={[repoListDev.sizeX, repoListDev.sizeY, repoListDev.sizeZ]}
+              characterRef={characterRef}
+              onEnter={enterRepoListZone}
+              onExit={exitRepoListZone}
+              debug={false}
+            />
+
             <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
+
+            {/* 우측 후방 (+x, -z): 레포 리스트 */}
+            <RepoListObject />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
@@ -257,6 +286,7 @@ export default function ProfilePage() {
         </Suspense>
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
         <StarCloseupController />
+        <RepoListCloseupController />
         <EffectComposer multisampling={0} autoClear={false}>
           <Bloom
             intensity={1.0}

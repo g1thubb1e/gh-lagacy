@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { useStarInteractionStore } from '../stores/starInteractionStore';
 import { useTelescopeInteractionStore } from '../stores/telescopeInteractionStore';
+import { useRepoListInteractionStore } from '../stores/repoListInteractionStore';
 // 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
 
 export function useInteractionKeys() {
@@ -32,7 +33,7 @@ export function useInteractionKeys() {
       const star = useStarInteractionStore.getState();
       if (key === 'e' && star.mode === 'inZone') {
         star.enterCloseup();
-        return; // 다른 핸들러로 안 떨어지게
+        return;
       }
       if (e.key === 'Escape' && star.mode === 'closeup') {
         star.exitCloseup();
@@ -42,6 +43,22 @@ export function useInteractionKeys() {
         star.exitCloseup();
         return;
       }
+
+      // === RepoList ===
+      const repoList = useRepoListInteractionStore.getState();
+      if (key === 'e' && repoList.mode === 'inZone') {
+        repoList.enterCloseup();
+        return;
+      }
+      if (e.key === 'Escape' && repoList.mode === 'closeup') {
+        repoList.exitCloseup();
+        return;
+      }
+      if (key === 'e' && repoList.mode === 'closeup') {
+        repoList.exitCloseup();
+        return;
+      }
+
       // === ProjectBox (예시) ===
       // const box = useProjectBoxStore.getState();
       // if (key === 'e' && box.mode === 'inZone') {
