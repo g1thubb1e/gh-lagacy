@@ -12,7 +12,9 @@ import {
   type MeshScales,
   pickBearCells,
   DECORATION_PROBABILITIES,
+  setUserSeed,
 } from './decorationMap';
+import { useMyProfile } from '../../hooks/useProfile';
 
 // multi-mesh GLB: InstancedMesh 대신 scene 전체를 primitive clone 방식으로 렌더링
 const MULTI_MESH_PATHS = new Set<string>([
@@ -177,6 +179,12 @@ export default function CellDecoration({
     ),
   }) as unknown as MeshScales;
 
+  const { data: profile } = useMyProfile();
+
+  useEffect(() => {
+    setUserSeed(profile?.username);
+  }, [profile?.username]);
+
   const bearCells = useMemo(() => {
     const rows = dataMatrix.length;
     const cols = dataMatrix[0]?.length ?? 0;
@@ -204,7 +212,7 @@ export default function CellDecoration({
     });
 
     return groups;
-  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells]);
+  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username]);
 
   const multiMeshEntries: Array<[string, InstanceData[]]> = [];
   const regularEntries: Array<[string, InstanceData[]]> = [];
