@@ -11,6 +11,8 @@ public enum QueryIntent {
     NODE_LIST,
 
     HUB_NODES,
+    NODE_FALLBACK,
+
     FALLBACK
 
 

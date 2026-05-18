@@ -1,7 +1,6 @@
 package com.ssafy.githubble.domain.ai.dto.response;
 
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
-import com.ssafy.githubble.domain.ai.dto.SourceRef;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,7 +12,6 @@ import java.util.UUID;
 public class QueryResponse {
     private final String answer;
     private final QueryIntent intent;
-    private final List<SourceRef> sources;
     private final String topNode;
     private final List<String> keyNodes;
     private final boolean truncated;

@@ -10,6 +10,10 @@ import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
 import com.ssafy.githubble.domain.ai.component.SourceTool;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
+import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
+import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.service.AiServices;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -60,9 +64,10 @@ public class QueryService {
     private final GraphRetriever graphRetriever;
     private final VectorRetriever vectorRetriever;
     private final HybridRetriever hybridRetriever;
-    private final GraphRagAssistant assistant;
+    private final ChatModel chatLanguageModel;
     private final StreamingChatModel streamingChatModel;
     private final RagJudgeAssistant ragJudgeAssistant;
+    private final GraphRagAssistant graphRagAssistant;
     private final QaEvalRepository qaEvalRepository;
     private final ArchitectureRepository architectureRepository;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
@@ -84,26 +89,26 @@ public class QueryService {
     private final String TEST_ANSWER = """
             ### AI Agent 답변
             Graph Structure Logic은 AI 모델이 뽑아낸 초기 그래프 결과를 **정규화된 DiagramGraph 형태로 구조화**하고, 저장소 파일트리/참조 무결성 관점에서 **그래프 자체의 검증(노드·그룹·엣지·path 정합성)**을 수행한 뒤, 최종적으로 **Mermaid 다이어그램 문자열로 컴파일**하는 핵심 서비스입니다. 또한 생성된 Mermaid는 별도의 Mermaid 검증 컴포넌트로 전달되어 문법 검증을 받는 흐름으로 연결됩니다.
-
+            
             ---
-
+            
             ### 1️⃣ 핵심 요소 (최대 3개)
-
+            
             | 그룹 | 핵심 요소 | 위치 | 핵심 역할 |
-            |------|---------|------|
+            |------|---------|------|---------|
             | - | Graph Structure Logic | `backend/app/services/graph_service.py` | AI 출력 그래프를 검증·정규화하고 Mermaid로 컴파일하는 핵심 로직 |
-
+            
             ---
-
+            
             ### 2️⃣ 핵심 흐름 (최대 3개)
-
+            
             | 핵심 흐름 | 설명 |
             |---------|------|
             | [ai_model_provider] --Raw Output Data--> [Graph Structure Logic] | AI가 생성한 초기 구조(JSON/Mermaid 등)를 받아 최종 그래프 표현으로 구조화/정리 |
             | [Graph Structure Logic] --Code Validation--> [mermaid_validator] | 컴파일된 Mermaid 문법을 외부 검증기로 보내 유효성 검사를 수행 |
-
+            
             ---
-
+            
             ### 3️⃣ 소스코드 분석
             **참고한 소스 파일**: `backend/app/services/graph_service.py` \s
             소스 기준으로 Graph Structure Logic은 `validate_diagram_graph()`에서 **ID 중복, groupId 존재 여부, 엣지 from/to 참조 무결성, 노드 path가 실제 파일트리(lookup)와 일치하는지** 등을 검증합니다. 이후 `compile_diagram_graph()`가 **그룹별 subgraph 구성, 노드/엣지 렌더링, (path가 있으면) GitHub URL 클릭 링크 추가**까지 포함해 최종 Mermaid flowchart 문자열을 생성합니다. Mermaid 검증기 호출 자체는 이 파일에 직접 구현돼 있지 않고, 검증 피드백 문자열을 만들기 위한 포맷팅(`format_graph_validation_feedback()`) 중심으로 구성되어 있습니다.
@@ -117,7 +122,7 @@ public class QueryService {
         NodeMetaResult meta = extractNodeMeta(answer);
         try {
             if (!testMode) {
-                answer = assistant.ask(prepared.wrappedContext(), request.getQuestion());
+                answer = graphRagAssistant.ask(prepared.wrappedContext(), request.getQuestion());
                 meta = extractNodeMeta(answer);
             }
             conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, meta.answer(), null);
@@ -139,7 +144,6 @@ public class QueryService {
         return QueryResponse.builder()
                 .answer(meta.answer())
                 .intent(prepared.intent())
-                .sources(prepared.context().sources())
                 .topNode(meta.topNode())
                 .keyNodes(meta.keyNodes())
                 .truncated(prepared.truncated())
@@ -162,13 +166,26 @@ public class QueryService {
         log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
                 intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String rawAnswer = testMode ? TEST_ANSWER : assistant.ask(wrappedContext, question);
+        String rawAnswer;
+        if (testMode) {
+            rawAnswer = TEST_ANSWER;
+        } else {
+            String[] parts = resolvedArchId.split("__", 2);
+            String owner = parts[0];
+            String repo = parts.length > 1 ? parts[1] : "";
+            SourceTool sourceTool = new SourceTool(1L, owner, repo,
+                    gitHubRepositoryParseService, sourceAnalysisAssistant);
+            GraphRagAssistant toolAssistant = AiServices.builder(GraphRagAssistant.class)
+                    .chatModel(chatLanguageModel)
+                    .tools(sourceTool)
+                    .build();
+            rawAnswer = toolAssistant.ask(wrappedContext, question);
+        }
         NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
                 .answer(meta.answer())
                 .intent(intent)
-                .sources(ctx.sources())
                 .topNode(meta.topNode())
                 .keyNodes(meta.keyNodes())
                 .truncated(truncated)
@@ -193,13 +210,21 @@ public class QueryService {
         log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
                 intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String rawAnswer = assistant.ask(wrappedContext, question);
+        String[] parts = resolvedArchId.split("__", 2);
+        String owner = parts[0];
+        String repo = parts.length > 1 ? parts[1] : "";
+        SourceTool sourceTool = new SourceTool(1L, owner, repo,
+                gitHubRepositoryParseService, sourceAnalysisAssistant);
+        GraphRagAssistant toolAssistant = AiServices.builder(GraphRagAssistant.class)
+                .chatModel(chatLanguageModel)
+                .tools(sourceTool)
+                .build();
+        String rawAnswer = toolAssistant.ask(wrappedContext, question);
         NodeMetaResult meta = extractNodeMeta(rawAnswer);
 
         return QueryResponse.builder()
                 .answer(meta.answer())
                 .intent(intent)
-                .sources(ctx.sources())
                 .topNode(meta.topNode())
                 .keyNodes(meta.keyNodes())
                 .truncated(truncated)
@@ -217,7 +242,6 @@ public class QueryService {
         return QueryResponse.builder()
                 .answer(ctx.rawContext())
                 .intent(intent)
-                .sources(ctx.sources())
                 .topNode(null)
                 .keyNodes(List.of())
                 .truncated(false)
@@ -298,7 +322,7 @@ public class QueryService {
         String owner = parts[0];
         String repo = parts.length > 1 ? parts[1] : "";
 
-        SourceTool sourceTool = new SourceTool(appuserId, owner, repo,
+        SourceTool sourceTool = new SourceTool(1L, owner, repo,
                 gitHubRepositoryParseService, sourceAnalysisAssistant);
 
         StreamingGraphRagAssistant toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
@@ -543,7 +567,7 @@ public class QueryService {
 
     private ContextResult buildContext(QueryIntent intent, String archId, String question) {
         return switch (intent) {
-            case NODE_DESCRIBE, EDGE_DESCRIBE, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT -> {
+            case NODE_DESCRIBE, EDGE_DESCRIBE, NODE_LIST, GROUP_DESCRIBE, ARCH_COUNTS, GROUP_NODE_COUNT, NODE_FALLBACK -> {
                 List<GraphResult> hits = graphRetriever.graphRetrieve(intent, archId, question);
                 yield buildFromGraphHits(hits);
             }
@@ -643,6 +667,7 @@ public class QueryService {
                         "type",        node.nodeType() != null ? node.nodeType() : "",
                         "label",       node.label(),
                         "description", truncateDescription(node.description()),
+                        "degree",      (int) node.degree(),
                         "path",        node.path() != null ? node.path() : "",
                         "groupId",     node.groupId() != null ? node.groupId() : "",
                         "hub",         node.hub()
@@ -747,16 +772,12 @@ public class QueryService {
     // ── LLM-as-a-Judge ───────────────────────────────────────────────────────
 
     @Transactional
-    public void evalAndSave(String question, String archId) {
+    public void evalAndSave(String question, String archId, String graphAnswer, String vectorAnswer) {
         try {
             String resolvedArchId = resolveArchId(archId);
 
-            QueryIntent graphIntent = routingService.classify(question);
-            String graphContext = buildContext(graphIntent, resolvedArchId, question).rawContext();
-            String vectorContext = buildContext(QueryIntent.FALLBACK, resolvedArchId, question).rawContext();
-
-            String rawGraph = ragJudgeAssistant.judge(question, graphContext);
-            String rawVector = ragJudgeAssistant.judge(question, vectorContext);
+            String rawGraph = ragJudgeAssistant.judge(question, extractJudgeTarget(graphAnswer));
+            String rawVector = ragJudgeAssistant.judge(question, extractJudgeTarget(vectorAnswer));
 
             Integer graphScore = parseScore(rawGraph);
             Integer vectorScore = parseScore(rawVector);
@@ -779,6 +800,55 @@ public class QueryService {
             log.info("QA eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
         } catch (Exception e) {
             log.warn("QA eval 저장 실패: {}", e.getMessage());
+        }
+    }
+
+    private String extractJudgeTarget(String answer) {
+        if (answer == null) return "";
+        String header = "### AI Agent 답변";
+        int headerIdx = answer.indexOf(header);
+        if (headerIdx < 0) return answer;
+        String afterHeader = answer.substring(headerIdx + header.length());
+        int sepIdx = afterHeader.indexOf("---");
+        if (sepIdx < 0) return afterHeader.strip();
+        String result = afterHeader.substring(0, sepIdx).strip();
+        log.info("Judge 대상 추출: judgeTarget='{}'", result);
+        return result;
+    }
+
+    @Transactional
+    public void evalAndSaveRAG(String question, String archId) {
+        try {
+            String resolvedArchId = resolveArchId(archId);
+
+            QueryIntent graphIntent = routingService.classify(question);
+            String graphContext = buildContext(graphIntent, resolvedArchId, question).rawContext();
+            String vectorContext = buildContext(QueryIntent.FALLBACK, resolvedArchId, question).rawContext();
+
+            String rawGraph = ragJudgeAssistant.judgeContext(question, graphContext);
+            String rawVector = ragJudgeAssistant.judgeContext(question, vectorContext);
+
+            Integer graphScore = parseScore(rawGraph);
+            Integer vectorScore = parseScore(rawVector);
+            if (graphScore < 1) {
+                log.warn("graph RAG judge 점수 파싱 실패 - raw='{}'", rawGraph);
+                graphScore = null;
+            }
+            if (vectorScore < 1) {
+                log.warn("vector RAG judge 점수 파싱 실패 - raw='{}'", rawVector);
+                vectorScore = null;
+            }
+            qaEvalRepository.save(
+                    QaEvalEntity.builder()
+                            .archId(resolvedArchId)
+                            .question("[RAG] " + question)
+                            .graphScore(graphScore)
+                            .vectorScore(vectorScore)
+                            .build()
+            );
+            log.info("RAG eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
+        } catch (Exception e) {
+            log.warn("RAG eval 저장 실패: {}", e.getMessage());
         }
     }
 

@@ -4,6 +4,7 @@ import com.ssafy.githubble.domain.ai.component.QueryIntent;
 import com.ssafy.githubble.domain.ai.dto.request.QueryRequest;
 import com.ssafy.githubble.domain.ai.dto.response.QueryResponse;
 import com.ssafy.githubble.domain.ai.service.QueryService;
+import com.ssafy.githubble.domain.ai.service.RoutingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -22,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 public class AgentQueryController {
 
     private final QueryService queryService;
+    private final RoutingService routingService;
 
     @Operation(
             summary = "AI 답변 A/B 비교 생성",
@@ -29,15 +31,18 @@ public class AgentQueryController {
     )
     @PostMapping("/qa-answer")
     public QaResponse queryQaAnswer(@Valid @RequestBody QueryRequest request) {
-        QueryIntent route = queryService.route(request.getQuestion());
+        QueryIntent route = routingService.classify(request.getQuestion());
         QueryResponse answerA = queryService.answer(request.getQuestion(), request.getArchId(), false);
         QueryResponse answerB = queryService.answerVector(request.getQuestion(), request.getArchId());
 
+        String answerAText = answerA.getAnswer();
+        String answerBText = answerB.getAnswer();
+//        CompletableFuture.runAsync(() ->
+//                queryService.evalAndSave(request.getQuestion(), request.archId(), answerAText, answerBText));
         CompletableFuture.runAsync(() ->
-                queryService.evalAndSave(request.getQuestion(), request.getArchId()));
+                queryService.evalAndSaveRAG(request.getQuestion(), request.getArchId()));
 
         return new QaResponse(answerA, answerB, route);
-        //return new QaResponse(null, null, route);
     }
 
     @Operation(

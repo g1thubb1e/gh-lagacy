@@ -5,6 +5,7 @@ import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
 import com.ssafy.githubble.domain.ai.component.RuleBasedQueryClassifier;
 import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
+import dev.langchain4j.model.chat.ChatModel;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -54,9 +55,10 @@ class QueryServiceTest {
                 mock(GraphRetriever.class),
                 mock(VectorRetriever.class),
                 mock(HybridRetriever.class),
-                mock(GraphRagAssistant.class),
+                mock(ChatModel.class),
                 mock(StreamingChatModel.class),
                 mock(RagJudgeAssistant.class),
+                mock(GraphRagAssistant.class),
                 mock(QaEvalRepository.class),
                 mock(ArchitectureRepository.class),
                 gitHubRepositoryRepository,
