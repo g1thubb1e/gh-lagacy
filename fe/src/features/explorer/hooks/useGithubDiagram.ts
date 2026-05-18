@@ -25,7 +25,7 @@ export function useGithubDiagram(searchQuery: string) {
       setDiagram(null);
 
       // 1. Subscribe to SSE
-      const sseUrl = `${API_BASE}/api/v1/github/${owner}/${repo}/sse`;
+      const sseUrl = `${API_BASE}/v1/github/${owner}/${repo}/sse`;
       eventSource = new EventSource(sseUrl, { withCredentials: true });
 
       eventSource.addEventListener('SNAPSHOT', (event) => {
@@ -70,7 +70,7 @@ export function useGithubDiagram(searchQuery: string) {
 
       // 2. Trigger generation
       try {
-        const genRes = await fetch(`${API_BASE}/api/v1/github/${owner}/${repo}/generation`, {
+        const genRes = await fetch(`${API_BASE}/v1/github/${owner}/${repo}/generation`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

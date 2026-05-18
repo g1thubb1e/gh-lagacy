@@ -39,6 +39,7 @@ export interface GithubRepoParseData {
   configFiles: ConfigFile[];
   warnings: string[];
   parsedAt: string;
+  totalLineCount?: number;
 }
 
 export interface ApiResponse<T> {
@@ -60,4 +61,5 @@ export interface RepoData {
   contributors_count: number;
   prs_count?: number;
   parseData?: GithubRepoParseData;
+  total_lines?: number;
 }

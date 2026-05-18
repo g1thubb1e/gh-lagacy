@@ -9,14 +9,14 @@ interface ScannerTooltipProps {
 const PART_DATA = {
   planet: {
     title: 'PLANET CORE',
-    label: 'Stars & Forks',
+    label: 'Lines of Code',
     color: 'text-[#64c8ff]',
     borderColor: 'border-[#64c8ff]/30',
     icon: '◈'
   },
   commits: {
     title: 'ORBITAL RINGS',
-    label: 'Commits',
+    label: 'Popularity',
     color: 'text-white',
     borderColor: 'border-white/30',
     icon: '◎'
@@ -26,14 +26,14 @@ const PART_DATA = {
     label: 'Pull Requests',
     color: 'text-[#aaffaa]',
     borderColor: 'border-[#aaffaa]/30',
-    icon: '☄'
+    icon: '⚹'
   },
   issues: {
-    title: 'OUTER BELT',
+    title: 'SILVER COMETS',
     label: 'Open Issues',
-    color: 'text-[#ff5555]',
-    borderColor: 'border-[#ff5555]/30',
-    icon: '◐'
+    color: 'text-[#e0f2fe]',
+    borderColor: 'border-[#e0f2fe]/30',
+    icon: '☄'
   }
 };
 
