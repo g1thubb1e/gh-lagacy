@@ -67,7 +67,7 @@ function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; i
 }
 
 export default function ProfilePage() {
-  const { data: profile, isLoading } = useMyProfile();
+  const { data: profile } = useMyProfile();
   const { data: topRepo } = useMyMostPopularRepository();
   const username = profile?.username ?? '';
 

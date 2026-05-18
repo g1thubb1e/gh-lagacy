@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Html } from '@react-three/drei';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import { useDevControls } from '../../../../hooks/useDevControls';
@@ -62,9 +61,8 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
       style={{ pointerEvents: visible ? 'auto' : 'none' }}
     >
       <div
-        className={`relative bg-black/80 border-[3px] border-cyan-400 px-6 py-5 font-pixel text-cyan-300 transition-all duration-300 ease-out flex flex-col ${
-          visible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
-        }`}
+        className={`relative bg-black/80 border-[3px] border-cyan-400 px-6 py-5 font-pixel text-cyan-300 transition-all duration-300 ease-out flex flex-col ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-50'
+          }`}
         style={{
           width: '440px',
           height: '600px',

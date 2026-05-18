@@ -1,5 +1,4 @@
 import { SessionExpiredError } from './errors';
-import * as mocks from './mocks';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
