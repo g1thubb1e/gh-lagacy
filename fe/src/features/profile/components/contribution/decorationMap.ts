@@ -202,6 +202,18 @@ function seededRandom(x: number, z: number, level: number): number {
   return (h >>> 0) / 0x100000000;
 }
 
+export function pickBearCells(rows: number, cols: number, bearRate: number): Set<string> {
+  const cells = new Set<string>();
+  for (let z = 0; z < rows; z++) {
+    for (let x = 0; x < cols; x++) {
+      if (Math.random() < bearRate) {
+        cells.add(`${x},${z}`);
+      }
+    }
+  }
+  return cells;
+}
+
 function pick(entries: WeightedEntry[], rng: number): WeightedEntry {
   let acc = 0;
   for (const entry of entries) {
@@ -366,10 +378,10 @@ export function getDecorationsForCell(
   level: number,
   isWinter = false,
   meshScales?: MeshScales,
+  bearCells?: Set<string>,
 ): DecorationChoice[] {
-  // 글로벌 곰 분기 — 레벨 무관, 독립 시드로 1% 확률
-  const bearRoll = seededRandom(x + 999, z + 999, 7);
-  if (bearRoll < DECORATION_PROBABILITIES.globalBearRate) {
+  // 글로벌 곰 분기 — 세션별 랜덤 좌표
+  if (bearCells?.has(`${x},${z}`)) {
     const file = 'character_bear.gltf';
     return [{
       path: `${BASE}${file}`,
