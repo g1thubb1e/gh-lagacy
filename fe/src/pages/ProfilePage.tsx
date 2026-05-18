@@ -26,7 +26,7 @@ import { useRepoListInteractionStore } from '../features/profile/stores/repoList
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
-import { useMyProfile, useMyMostPopularRepository } from '../features/profile/hooks/useProfile';
+import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
 import type { MyProfile } from '../features/profile/types/profile';
 
 function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
@@ -69,6 +69,7 @@ function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; i
 export default function ProfilePage() {
   const { data: profile, isLoading } = useMyProfile();
   const { data: topRepo } = useMyMostPopularRepository();
+  const { data: repoPage } = useMyRepositories(0, 100);
   const username = profile?.username ?? '';
 
   // 마운트 1회만 캡처 (이후 markLoggedIn 호출 영향 받지 않음)
@@ -278,7 +279,7 @@ export default function ProfilePage() {
             <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
 
             {/* 우측 후방 (+x, -z): 레포 리스트 */}
-            <RepoListObject />
+            <RepoListObject repos={repoPage?.content} />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />

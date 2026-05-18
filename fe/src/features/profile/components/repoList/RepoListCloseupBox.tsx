@@ -3,18 +3,10 @@ import { Html } from '@react-three/drei';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import { useDevControls } from '../../../../hooks/useDevControls';
 
-interface Repo {
-  name: string;
-  description: string;
-  url: string;
-  language: string;
-  stars: number;
-  lastCommitAt: string;
-  createdAt: string;
-}
+import type { Repository } from '../../types/profile';
 
 interface RepoListCloseupBoxProps {
-  repos: Repo[];
+  repos: Repository[];
   isContentLoaded: boolean;
 }
 
@@ -103,14 +95,14 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
         >
           {repos.map((repo) => (
             <div
-              key={repo.name}
-              onClick={() => window.open(repo.url, '_blank')}
+              key={repo.githubRepoId}
+              onClick={() => window.open(repo.htmlUrl, '_blank')}
               className="p-3 border border-cyan-400/20 hover:border-cyan-400/70 hover:bg-cyan-400/5 cursor-pointer transition-all duration-200 group"
             >
               <div className="flex items-start justify-between gap-2 mb-1.5">
-                <div className="text-[13px] text-cyan-200 group-hover:text-cyan-100 truncate">{repo.name}</div>
+                <div className="text-[13px] text-cyan-200 group-hover:text-cyan-100 truncate">{repo.repoName}</div>
                 <div className="text-[10px] opacity-50 whitespace-nowrap shrink-0">
-                  {formatRelative(repo.lastCommitAt)}
+                  {formatRelative(repo.updatedAt)}
                 </div>
               </div>
 
@@ -128,7 +120,7 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
                     {repo.language}
                   </span>
                 )}
-                <span>★ {repo.stars.toLocaleString()}</span>
+                <span>★ {repo.stargazerCnt.toLocaleString()}</span>
               </div>
             </div>
           ))}
