@@ -30,7 +30,6 @@ export default function ExplorerPage() {
   const [isWarping, setIsWarping] = useState(false)
   const [isReturning, setIsReturning] = useState(false)
   const [selectedPart, setSelectedPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
-  const [hudSearchQuery, setHudSearchQuery] = useState('')
   const [activeRepoIdx, setActiveRepoIdx] = useState(0)
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [isLogbookOpen, setIsLogbookOpen] = useState(false)
@@ -110,22 +109,10 @@ export default function ExplorerPage() {
       {sceneVisible && !isReturning && repos && repos.length > 0 && (
         <>
           <TopHUD
-            repo={repos[activeRepoIdx] || repos[0]}
-            repos={repos}
-            activeIdx={activeRepoIdx}
-            onWarp={setActiveRepoIdx}
-            selectedPart={selectedPart}
-            searchQuery={hudSearchQuery}
-            onSearchChange={setHudSearchQuery}
-            onExecuteSearch={(q) => {
-              handleSearch(q);
-              setHudSearchQuery('');
-            }}
             onReturn={() => {
               setIsReturning(true);
               setSelectedPart(null);
             }}
-            isWarping={isWarping}
           />
 
           <Minimap
