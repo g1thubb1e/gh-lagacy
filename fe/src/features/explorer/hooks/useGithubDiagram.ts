@@ -68,14 +68,18 @@ export function useGithubDiagram(searchQuery: string) {
         if (isCancelled) return;
         try {
           const data = JSON.parse(event.data);
-          // 영문/한글 메시지 및 객체 구조 모두 완벽 대응
+          let message = '';
+          if (typeof data === 'string') {
+            message = data;
+          } else if (data && typeof data.message === 'string') {
+            message = data.message;
+          }
+
           const isDiagramCompleted = 
-            data === '다이어그램 생성 작업 완료' ||
-            data === 'DIAGRAM' ||
-            (data && (
-              data.message === 'DIAGRAM' ||
-              data.message === '다이어그램 생성 작업 완료'
-            ));
+            message === 'DIAGRAM' ||
+            message === '다이어그램 생성 작업 완료' ||
+            message.includes('DIAGRAM') ||
+            message.includes('다이어그램');
 
           if (isDiagramCompleted) {
             setDiagramReady(true);
@@ -87,7 +91,7 @@ export function useGithubDiagram(searchQuery: string) {
         } catch (e) {
           // JSON 파싱이 되지 않는 평문 문자열일 경우 직접 매칭 체크
           const raw = event.data;
-          if (raw && (raw.includes('DIAGRAM') || raw.includes('다이어그램 생성 작업 완료'))) {
+          if (raw && (raw.includes('DIAGRAM') || raw.includes('다이어그램'))) {
             setDiagramReady(true);
             toast.success('아키텍처 다이어그램이 준비되었습니다.');
             if (eventSource) eventSource.close();

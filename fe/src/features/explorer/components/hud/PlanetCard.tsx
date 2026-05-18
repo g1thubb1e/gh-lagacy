@@ -32,8 +32,8 @@ export function PlanetCard({
     onSelectPart(null);
   }, isExpanded);
 
-  const owner = repo.full_name?.split('/')[0] || "nova";
-  const name = repo.name || "renderer";
+  const owner = repo.full_name?.split('/')[0] || "";
+  const name = repo.name || "";
 
   const formatNum = (num: number) => num > 1000 ? (num / 1000).toFixed(1) + 'k' : String(num || 0);
 

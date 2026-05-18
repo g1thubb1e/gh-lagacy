@@ -196,7 +196,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
             <input
               type="text"
               className="flex-1 bg-transparent border-none outline-none font-inherit text-[16px] text-(--text) py-3.5 px-1 tracking-[0.01em] placeholder:text-(--text-muted) focus:ring-0"
-              placeholder="탐험할 레포를 검색하세요   예) nova/renderer"
+              placeholder="탐험할 레포를 검색하세요"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               disabled={!isSearchVisible}
@@ -218,7 +218,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
           {/* Suggestions */}
           <div className="flex flex-wrap gap-2.5 justify-center max-w-[560px]">
-            {['nova/renderer', 'lumen/grid-engine', 'kite/orbit-db', 'solace/hyperline'].map((repo) => (
+            {[].map((repo) => (
               <button
                 key={repo}
                 type="button"
