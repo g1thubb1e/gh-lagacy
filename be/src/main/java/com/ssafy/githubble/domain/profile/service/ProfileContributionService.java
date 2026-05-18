@@ -35,7 +35,7 @@ public class ProfileContributionService {
     @Qualifier("jpaTransactionTemplate")
     private final TransactionTemplate transactionTemplate;
 
-    // 나의 잔디 조회 (최근 3개월, updatedAt 기반 + upsert)
+    // 나의 잔디 조회 (최근 6개월, updatedAt 기반 + upsert)
     public ContributionCalendarResponse getMyContributionCalendar(Long appuserId) {
         User me = userRepository.findById(appuserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
@@ -52,9 +52,9 @@ public class ProfileContributionService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "프로필이 없습니다."));
 
         OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        OffsetDateTime rangeStart = now.minusMonths(3).withHour(0).withMinute(0).withSecond(0).withNano(0);
+        OffsetDateTime rangeStart = now.minusMonths(6).withHour(0).withMinute(0).withSecond(0).withNano(0);
 
-        // 마지막 동기화 기준 시각(updatedAt) 조회 -> 3개월 이전이라면 rangeStart
+        // 마지막 동기화 기준 시각(updatedAt) 조회 -> 6개월 이전이라면 rangeStart
         OffsetDateTime from = contributionCalendarRepository
                 .findTopByProfileOrderByUpdatedAtDesc(profile)
                 .map(GithubContributionCalendar::getUpdatedAt)
@@ -93,7 +93,7 @@ public class ProfileContributionService {
             });
         }
 
-        // 응답은 최근 3개월만
+        // 응답은 최근 6개월만
         List<ContributionCalendarResponse.ContributionDay> days = contributionCalendarRepository
                 .findAllByProfileAndContributionDateBetweenOrderByContributionDateAsc(
                         profile, rangeStart.toLocalDate(), now.toLocalDate()
