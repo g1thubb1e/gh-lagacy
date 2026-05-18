@@ -10,7 +10,11 @@ import {
   DECORATION_PRELOAD_PATHS,
   MESH_META,
   type MeshScales,
+  pickBearCells,
+  DECORATION_PROBABILITIES,
+  setUserSeed,
 } from './decorationMap';
+import { useMyProfile } from '../../hooks/useProfile';
 
 // multi-mesh GLB: InstancedMesh 대신 scene 전체를 primitive clone 방식으로 렌더링
 const MULTI_MESH_PATHS = new Set<string>([
@@ -175,12 +179,24 @@ export default function CellDecoration({
     ),
   }) as unknown as MeshScales;
 
+  const { data: profile } = useMyProfile();
+
+  useEffect(() => {
+    setUserSeed(profile?.username);
+  }, [profile?.username]);
+
+  const bearCells = useMemo(() => {
+    const rows = dataMatrix.length;
+    const cols = dataMatrix[0]?.length ?? 0;
+    return pickBearCells(rows, cols, DECORATION_PROBABILITIES.globalBearRate);
+  }, [dataMatrix.length, dataMatrix[0]?.length]);
+
   const groupedByPath = useMemo(() => {
     const groups = new Map<string, InstanceData[]>();
 
     dataMatrix.forEach((row, zIndex) => {
       row.forEach((level, xIndex) => {
-        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales);
+        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales, bearCells);
         const rotation = getRotationForCell(xIndex, zIndex, level);
 
         choices.forEach((choice) => {
@@ -196,7 +212,7 @@ export default function CellDecoration({
     });
 
     return groups;
-  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales]);
+  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username]);
 
   const multiMeshEntries: Array<[string, InstanceData[]]> = [];
   const regularEntries: Array<[string, InstanceData[]]> = [];

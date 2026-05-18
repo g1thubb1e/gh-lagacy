@@ -21,7 +21,7 @@ export const DECORATION_PROBABILITIES = {
     subRate: 0.5, // 서브 메쉬 추가 확률 (tile-tree-quad 제외)
     twoSubRate: 0.5, // 서브가 있을 때 2개 확률
   },
-  globalBearRate: 0.01, // 레벨 무관 곰 등장 확률 (전체 셀의 1%)
+  globalBearRate: 0.003, // 평균 0.5마리, 가끔 등장하는 이스터에그
 } as const;
 
 // ============================================================
@@ -153,25 +153,25 @@ interface WeightedEntry {
 
 const LEVEL_MAPS: Record<number, WeightedEntry[]> = {
   0: [
-    { file: 'rocks.glb',             weight: 0.55 },
-    { file: 'stones.glb',            weight: 0.28 },
+    { file: 'rocks.glb', weight: 0.55 },
+    { file: 'stones.glb', weight: 0.28 },
     { file: 'detail-dirt-large.glb', weight: 0.17 },
   ],
   1: [
-    { file: 'grass.glb',         weight: 0.27 },
-    { file: 'plantB_forest.glb', weight: 0.20 },
-    { file: 'flowers.glb',       weight: 0.18 },
-    { file: 'flowers-tall.glb',  weight: 0.15 },
-    { file: 'rocksB_forest.glb', weight: 0.20 },
+    { file: 'grass.glb', weight: 0.27 },
+    { file: 'plantB_forest.glb', weight: 0.2 },
+    { file: 'flowers.glb', weight: 0.18 },
+    { file: 'flowers-tall.glb', weight: 0.15 },
+    { file: 'rocksB_forest.glb', weight: 0.2 },
   ],
   2: [
-    { file: 'plant.glb',                weight: 0.20 },
-    { file: 'plantA_forest.glb',        weight: 0.18 },
-    { file: 'detail-rocks-large.glb',   weight: 0.15 },
-    { file: 'flowers.glb',              weight: 0.12 },
-    { file: 'flowers-tall.glb',         weight: 0.10 },
-    { file: 'tree_forest.glb',          weight: 0.13 },
-    { file: 'detail-tree.glb',          weight: 0.10 },
+    { file: 'plant.glb', weight: 0.2 },
+    { file: 'plantA_forest.glb', weight: 0.18 },
+    { file: 'detail-rocks-large.glb', weight: 0.15 },
+    { file: 'flowers.glb', weight: 0.12 },
+    { file: 'flowers-tall.glb', weight: 0.1 },
+    { file: 'tree_forest.glb', weight: 0.13 },
+    { file: 'detail-tree.glb', weight: 0.1 },
     { file: 'detail-crystal-large.glb', weight: 0.07 },
   ],
   3: [
@@ -194,12 +194,49 @@ const LEVEL_MAPS: Record<number, WeightedEntry[]> = {
 // ============================================================
 // 공용 유틸
 // ============================================================
+let userSeed = 0;
+
+/**
+ * username을 32비트 FNV-1a 해시로 변환해 모듈 시드로 등록.
+ * CellDecoration이 profile 로드 후 useEffect로 호출.
+ * 호출 안 하면 userSeed=0 (기존과 동일한 결정적 동작).
+ */
+export function setUserSeed(username: string | undefined | null): void {
+  if (!username) {
+    userSeed = 0;
+    return;
+  }
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < username.length; i++) {
+    h ^= username.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  userSeed = h >>> 0;
+}
+
 function seededRandom(x: number, z: number, level: number): number {
   let h = 2166136261 >>> 0;
   h = Math.imul(h ^ (x & 0xff), 16777619) >>> 0;
   h = Math.imul(h ^ (z & 0xff), 16777619) >>> 0;
   h = Math.imul(h ^ (level & 0xff), 16777619) >>> 0;
+  // username 시드 혼합 — 4바이트 모두 섞기
+  h = Math.imul(h ^ (userSeed & 0xff), 16777619) >>> 0;
+  h = Math.imul(h ^ ((userSeed >>> 8) & 0xff), 16777619) >>> 0;
+  h = Math.imul(h ^ ((userSeed >>> 16) & 0xff), 16777619) >>> 0;
+  h = Math.imul(h ^ ((userSeed >>> 24) & 0xff), 16777619) >>> 0;
   return (h >>> 0) / 0x100000000;
+}
+
+export function pickBearCells(rows: number, cols: number, bearRate: number): Set<string> {
+  const cells = new Set<string>();
+  for (let z = 0; z < rows; z++) {
+    for (let x = 0; x < cols; x++) {
+      if (Math.random() < bearRate) {
+        cells.add(`${x},${z}`);
+      }
+    }
+  }
+  return cells;
 }
 
 function pick(entries: WeightedEntry[], rng: number): WeightedEntry {
@@ -366,17 +403,19 @@ export function getDecorationsForCell(
   level: number,
   isWinter = false,
   meshScales?: MeshScales,
+  bearCells?: Set<string>,
 ): DecorationChoice[] {
-  // 글로벌 곰 분기 — 레벨 무관, 독립 시드로 1% 확률
-  const bearRoll = seededRandom(x + 999, z + 999, 7);
-  if (bearRoll < DECORATION_PROBABILITIES.globalBearRate) {
+  // 글로벌 곰 분기 — 세션별 랜덤 좌표
+  if (bearCells?.has(`${x},${z}`)) {
     const file = 'character_bear.gltf';
-    return [{
-      path: `${BASE}${file}`,
-      scale: resolveScale(file, meshScales),
-      yOffset: MESH_META[file]?.yOffset ?? 0,
-      localOffset: { x: 0, z: 0 },
-    }];
+    return [
+      {
+        path: `${BASE}${file}`,
+        scale: resolveScale(file, meshScales),
+        yOffset: MESH_META[file]?.yOffset ?? 0,
+        localOffset: { x: 0, z: 0 },
+      },
+    ];
   }
 
   if (level === 0) {

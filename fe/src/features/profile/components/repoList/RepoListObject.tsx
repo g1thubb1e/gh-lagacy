@@ -9,95 +9,12 @@ import RepoListLabel from './RepoListLabel';
 import RepoListCloseupBox from './RepoListCloseupBox';
 import BoardProp from './BoardProp';
 
-interface Repo {
-  name: string;
-  description: string;
-  url: string;
-  language: string;
-  stars: number;
-  lastCommitAt: string;
-  createdAt: string;
-}
+import type { Repository } from '../../types/profile';
 
 interface RepoListObjectProps {
   position?: [number, number, number];
-  repos?: Repo[];
+  repos?: Repository[];
 }
-
-const MOCK_REPOS: Repo[] = [
-  {
-    name: 'awesome-3d-portfolio',
-    description: 'Interactive 3D GitHub profile visualization with space theme',
-    url: 'https://github.com',
-    language: 'TypeScript',
-    stars: 312,
-    lastCommitAt: '2026-04-28T14:32:00Z',
-    createdAt: '2024-01-15T09:00:00Z',
-  },
-  {
-    name: 'react-cosmos',
-    description: 'A sandbox for developing React components in isolation',
-    url: 'https://github.com',
-    language: 'TypeScript',
-    stars: 128,
-    lastCommitAt: '2026-03-15T10:20:00Z',
-    createdAt: '2023-06-20T08:00:00Z',
-  },
-  {
-    name: 'algorithm-solutions',
-    description: 'Collection of algorithm problems and solutions in multiple languages',
-    url: 'https://github.com',
-    language: 'Python',
-    stars: 84,
-    lastCommitAt: '2026-05-01T09:00:00Z',
-    createdAt: '2022-09-10T12:00:00Z',
-  },
-  {
-    name: 'spring-boot-api-starter',
-    description: 'Production-ready Spring Boot REST API template with JWT auth',
-    url: 'https://github.com',
-    language: 'Java',
-    stars: 67,
-    lastCommitAt: '2025-12-20T16:45:00Z',
-    createdAt: '2023-02-01T11:00:00Z',
-  },
-  {
-    name: 'pixel-ui-kit',
-    description: 'Pixel art-inspired UI component library for React',
-    url: 'https://github.com',
-    language: 'TypeScript',
-    stars: 53,
-    lastCommitAt: '2026-02-10T08:30:00Z',
-    createdAt: '2024-04-05T14:00:00Z',
-  },
-  {
-    name: 'go-websocket-chat',
-    description: 'Real-time chat application built with Go and WebSockets',
-    url: 'https://github.com',
-    language: 'Go',
-    stars: 41,
-    lastCommitAt: '2025-11-05T13:10:00Z',
-    createdAt: '2023-08-15T10:00:00Z',
-  },
-  {
-    name: 'devlog',
-    description: 'Personal technical blog built with Next.js and MDX',
-    url: 'https://github.com',
-    language: 'JavaScript',
-    stars: 29,
-    lastCommitAt: '2026-04-10T20:00:00Z',
-    createdAt: '2024-07-20T09:00:00Z',
-  },
-  {
-    name: 'dotfiles',
-    description: 'My personal dotfiles and shell configuration',
-    url: 'https://github.com',
-    language: 'CSS',
-    stars: 18,
-    lastCommitAt: '2026-05-10T11:00:00Z',
-    createdAt: '2022-01-01T00:00:00Z',
-  },
-];
 
 const PANEL_W = 1.1;
 const PANEL_H = 1.5;
@@ -106,7 +23,7 @@ const CYAN = '#00ffff';
 
 export default function RepoListObject({
   position,
-  repos = MOCK_REPOS,
+  repos,
 }: RepoListObjectProps) {
   const dev = useDevControls('RepoListObject', {
     posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
@@ -244,7 +161,7 @@ export default function RepoListObject({
         <RepoListLabel position={[0, 0, 0]} labelName="내 레포 목록" active={showLabel} showPressE={isInZone} />
       </group>
 
-      {mode === 'closeup' && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
+      {mode === 'closeup' && repos && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
     </group>
   );
 }
