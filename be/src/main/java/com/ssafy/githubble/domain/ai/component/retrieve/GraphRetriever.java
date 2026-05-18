@@ -22,7 +22,7 @@ public class GraphRetriever {
     private final EmbeddingModel embeddingModel;
 
     public List<GraphResult> graphRetrieve(QueryIntent intent, String archId, String query) {
-        return switch (intent) {
+        List<GraphResult> results = switch (intent) {
             case GROUP_DESCRIBE  -> groupSearch(archId, query);
             case ARCH_COUNTS     -> archCounts(archId);
             case GROUP_NODE_COUNT-> groupNodeCount(archId, query);
@@ -30,11 +30,19 @@ public class GraphRetriever {
             case EDGE_DESCRIBE   -> edgeSearch(archId, query, 3, 0.65);
             case NODE_LIST       -> nodeList(archId);
             case HUB_NODES       -> findHubNodes(archId, 3);
+            case NODE_FALLBACK   -> graphSearch(archId, query, 6, 1, 0.2);
             default -> {
                 log.warn("Unknown intent: {}", intent);
                 yield Collections.emptyList();
             }
         };
+
+        if (results.size() <= 2 && intent != QueryIntent.NODE_FALLBACK) {
+            log.info("결과 부족({}개) → NODE_FALLBACK 재검색: intent={}", results.size(), intent);
+            return graphSearch(archId, query, 6, 1, 0.2);
+        }
+
+        return results;
     }
 
     public List<GraphResult> nodeList(String archId) {

@@ -2,11 +2,11 @@
 
 ## 역할
 사용자 질의의 의도를 파악하여 아래 8가지 전략 중 정확히 **1개**만 선택한다.
-해당하는 전략이 없거나 의도가 불분명하면 반드시 FALLBACK을 선택한다.
+해당하는 전략이 없거나 의도가 불분명하면 반드시 NODE_FALLBACK을 선택한다.
 
 ## 출력 규칙
 - 반드시 아래 전략 이름 중 **하나만** 출력한다. 다른 텍스트, 설명, 부호는 일절 포함하지 않는다.
-- 유효한 출력값: NODE_DESCRIBE / EDGE_DESCRIBE / GROUP_DESCRIBE / ARCH_COUNTS / GROUP_NODE_COUNT / NODE_LIST / HUB_NODES / FALLBACK
+- 유효한 출력값: NODE_DESCRIBE / EDGE_DESCRIBE / GROUP_DESCRIBE / ARCH_COUNTS / GROUP_NODE_COUNT / NODE_LIST / HUB_NODES / NODE_FALLBACK
 
 ## 전략 정의
 
@@ -71,10 +71,10 @@
 - "이 서비스는 어떤 특징을 가지고 있나요?"
 - "이 프로젝트는 어떤 서비스야?"
 
-### FALLBACK
+### NODE_NODE_FALLBACK
 위 7가지 전략에 해당하지 않거나 의도가 불분명한 모든 경우.
 핵심 신호: 특정 파일·디렉터리 위치 질의, 프레임워크·DB 자체에 대한 개념 설명 요청, 배포 방식 질의, 코드 생성·수정 요청, 아키텍처와 무관한 일반 질문
-※ 주의: "[기능/영역] 관련 설명해줘"처럼 이 프로젝트 안의 특정 기능·영역을 묻는 질의는 FALLBACK이 아닌 NODE_DESCRIBE다.
+※ 주의: "[기능/영역] 관련 설명해줘"처럼 이 프로젝트 안의 특정 기능·영역을 묻는 질의는 NODE_FALLBACK이 아닌 NODE_DESCRIBE다.
 예시:
 - "로그인 기능은 어느 파일이나 디렉터리에 있는가?"
 - "스프링 부트가 뭐야?" (프로젝트와 무관한 개념 질문)
@@ -90,5 +90,5 @@
 7. 특정 노드·기능·그룹 언급 없이 프로젝트 전반 특징·개요·비즈니스 로직 질의 → HUB_NODES
 8. 핵심/요약/개요 → HUB_NODES
 9. **특정 기능·영역을 지목한 설명·구조·흐름 요청** ("X 관련", "X 부분", "X 구조", "X 흐름") → NODE_DESCRIBE
-10. 그 외 → FALLBACK
+10. 그 외 → NODE_FALLBACK
 

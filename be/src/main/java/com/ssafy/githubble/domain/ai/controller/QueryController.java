@@ -29,11 +29,14 @@ public class QueryController {
         QueryResponse answerA = queryService.answer(request.question(), request.archId(), false);
         QueryResponse answerB = queryService.answerVector(request.question(), request.archId());
 
+        String answerAText = answerA.getAnswer();
+        String answerBText = answerB.getAnswer();
+//        CompletableFuture.runAsync(() ->
+//                queryService.evalAndSave(request.question(), request.archId(), answerAText, answerBText));
         CompletableFuture.runAsync(() ->
-                queryService.evalAndSave(request.question(), request.archId()));
+                queryService.evalAndSaveRAG(request.question(), request.archId()));
 
         return new QaResponse(answerA, answerB, route);
-        //return new QaResponse(null, null, route);
     }
 
     @PostMapping("/chat/http")
