@@ -26,8 +26,8 @@ public class JobManager {
             GenerationJobStep.DIAGRAM,
             GenerationJobStep.PARSING,
             GenerationJobStep.EXPLANATION,
-            GenerationJobStep.RAG
-            //, GenerationJobStep.TECH_STACK
+            GenerationJobStep.RAG,
+            GenerationJobStep.TECH_STACK
     );
 
     private void saveJobStatus(String jobId, GenerationJobStep completedJob){
@@ -69,9 +69,9 @@ public class JobManager {
         }
     }
 
-    public void jobCompleted(String jobId, GenerationJobEvent event, GenerationJobStep step, String message){
+    public void jobCompleted(String jobId, GenerationJobEvent event, GenerationJobStep step){
         saveJobStatus(jobId, step);
-        send(jobId, event, message);
+        send(jobId, event, step.toString());
     }
 
     public void send(String jobId, GenerationJobEvent event, String message) {

@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.github.domain;
 
+import com.ssafy.githubble.domain.profile.domain.TechStack;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -28,12 +29,13 @@ public class GitHubRepositoryTechStackMapping {
     @JoinColumn(name = "repo_id", nullable = false)
     private GitHubRepositoryEntity repository;
 
-    @Column(name = "techstack_id", nullable = false)
-    private Long techStackId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "techstack_id", nullable = false)
+    private TechStack techStack;
 
     @Builder
-    public GitHubRepositoryTechStackMapping(GitHubRepositoryEntity repository, Long techStackId) {
+    public GitHubRepositoryTechStackMapping(GitHubRepositoryEntity repository, TechStack techStack) {
         this.repository = repository;
-        this.techStackId = techStackId;
+        this.techStack = techStack;
     }
 }

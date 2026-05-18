@@ -5,10 +5,15 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositorySummary;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTechStackMapping;
 import com.ssafy.githubble.domain.github.dto.response.GitDiagramResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubRepoSummaryResponse;
+import com.ssafy.githubble.domain.github.dto.response.GithubRepoTechStackResponse;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositorySummaryRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTechStackMappingRepository;
+import com.ssafy.githubble.domain.profile.domain.TechStack;
+import com.ssafy.githubble.domain.profile.service.S3PresignedUrlService;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import com.ssafy.githubble.global.properties.S3Properties;
@@ -22,6 +27,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +38,8 @@ public class GitHubRepositoryService {
     private final ObjectMapper objectMapper;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubRepositorySummaryRepository gitHubRepositorySummaryRepository;
+    private final GitHubRepositoryTechStackMappingRepository gitHubRepositoryTechStackMappingRepository;
+    private final S3PresignedUrlService s3PresignedUrlService;
 
     public GitDiagramResponse getDiagram(String owner, String repo) {
         String key = s3Properties.getArtifactPrefix() + "/" + owner + "/" + repo + ".json";
@@ -67,5 +75,23 @@ public class GitHubRepositoryService {
                 repository.getRepoName(),
                 summary.getExplanation()
         );
+    }
+
+    public List<GithubRepoTechStackResponse> getTechStack(String owner, String repo) {
+        GitHubRepositoryEntity repository = gitHubRepositoryRepository
+                .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
+
+        return gitHubRepositoryTechStackMappingRepository.findByRepositoryRepoId(repository.getRepoId())
+                .stream()
+                .map(GitHubRepositoryTechStackMapping::getTechStack)
+                .map(this::toTechStackResponse)
+                .toList();
+    }
+
+    private GithubRepoTechStackResponse toTechStackResponse(TechStack techStack) {
+        String icon = techStack.getIcon();
+        String iconUrl = (icon == null) ? null : s3PresignedUrlService.createGetUrl(icon);
+        return GithubRepoTechStackResponse.from(techStack, iconUrl);
     }
 }
