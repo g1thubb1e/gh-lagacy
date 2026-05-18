@@ -34,15 +34,14 @@ export function PlanetCard({
 
   const owner = repo.full_name?.split('/')[0] || "nova";
   const name = repo.name || "renderer";
-  const tagline = repo.description || "설명이 없습니다.";
 
   const formatNum = (num: number) => num > 1000 ? (num / 1000).toFixed(1) + 'k' : String(num || 0);
 
   const parts = [
-    { id: 'planet', label: 'Core', value: formatNum(repo.stargazers_count), icon: '◈', desc: '행성 코어 (Stars / Forks)' },
-    { id: 'commits', label: 'Commits', value: formatNum(repo.commits_count), icon: '◎', desc: '토성의 고리 (Commits)' },
-    { id: 'prs', label: 'Pull Requests', value: formatNum(repo.prs_count || 0), icon: '☄', desc: '소행성대 (Pull Requests)' },
-    { id: 'issues', label: 'Issues', value: formatNum(repo.open_issues_count), icon: '◐', desc: '붉은 소행성 (Issues)' },
+    { id: 'planet', label: 'Core', value: formatNum(repo.total_lines || 0), icon: '◈', desc: '행성 코어 (Lines of Code)' },
+    { id: 'commits', label: 'Rings', value: formatNum(repo.commits_count), icon: '◎', desc: '토성의 고리 (Popularity)' },
+    { id: 'prs', label: 'Pull Requests', value: formatNum(repo.prs_count || 0), icon: '⚹', desc: '소행성대 (Pull Requests)' },
+    { id: 'issues', label: 'Issues', value: formatNum(repo.open_issues_count), icon: '☄', desc: '은빛 혜성 (Issues)' },
   ] as const;
 
   const renderDetail = () => {
@@ -52,8 +51,8 @@ export function PlanetCard({
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-mono-jb mb-2">◈ 코어 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              이 행성의 중심핵은 {formatNum(repo.stargazers_count)}개의 별과 {formatNum(repo.forks_count)}번의 분기로 구성되어 있습니다.
-              주 사용 언어는 {repo.language || '알 수 없음'}이며, {repo.parseData?.defaultBranch || 'main'} 브랜치가 표준 궤도를 유지하고 있습니다.
+              이 행성의 중심핵은 총 {formatNum(repo.total_lines || 0)}줄의 코드로 이루어져 있습니다.
+              주 사용 언어는 {repo.language || '알 수 없음'}이며, {repo.parseData?.defaultBranch || 'main'} 브랜치가 코어의 안정성을 지탱하고 있습니다.
             </p>
           </div>
         );
@@ -62,28 +61,28 @@ export function PlanetCard({
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-mono-jb mb-2">◎ 고리 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              행성을 둘러싼 거대한 고리는 {formatNum(repo.commits_count)}번의 커밋 기록이 쌓여 형성되었습니다.
-              {repo.parseData?.parsedAt ? `${new Date(repo.parseData.parsedAt).toLocaleDateString()} 기준` : '최근'} 관측된 지층입니다.
+              행성을 둘러싼 거대한 고리는 관심과 성원이 모여 형성된 인기도 고리입니다.
+              총 {formatNum(repo.commits_count)}개의 별(Stars)과 분기(Forks)의 중력이 고리의 궤적을 유지하고 있습니다.
             </p>
           </div>
         );
       case 'prs':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-accent text-sm font-mono-jb mb-2">☄ 소행성대 분석</h3>
+            <h3 className="text-accent text-sm font-mono-jb mb-2">⚹ 소행성대 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              {formatNum(repo.prs_count || 0)}개의 Pull Request들이 소행성대를 이루며 공전하고 있습니다.
-              이 중 일부는 {repo.parseData?.owner}의 검토를 기다리고 있습니다.
+              {formatNum(repo.prs_count || 0)}개의 Pull Request 소행성들이 고리 바깥쪽에서 벨트를 이루며 돌고 있습니다.
+              이 소행성들이 차례로 코어에 융합되면서 행성이 더욱 거대해집니다.
             </p>
           </div>
         );
       case 'issues':
         return (
-          <div className="mt-4 p-4 bg-[rgba(255,50,50,0.05)] rounded-2xl border border-[rgba(255,50,50,0.2)] animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-[#ff5555] text-sm font-mono-jb mb-2">◐ 붉은 소행성 군락</h3>
+          <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
+            <h3 className="text-accent text-sm font-mono-jb mb-2">☄ 은빛 혜성 군락</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              {formatNum(repo.open_issues_count)}개의 미해결 Issue들이 붉은 빛을 내며 궤도를 돌고 있습니다.
-              행성 {repo.name}의 안정성을 위해 정밀한 수리가 필요합니다.
+              {formatNum(repo.open_issues_count)}개의 미해결 Issue들이 행성 외곽을 돌고 있습니다.
+              행성 {repo.name}의 완벽한 안정성을 확보하기 위해 이 은빛 혜성들의 정밀한 수정과 정리가 필요합니다.
             </p>
           </div>
         );
@@ -152,9 +151,6 @@ export function PlanetCard({
                 <span className="text-text-muted"> / </span>
                 <span className="font-medium">{name}</span>
               </h2>
-              <p className="text-[13px] text-text-dim leading-relaxed m-0">
-                {tagline}
-              </p>
             </div>
 
             {/* Stats Grid - 2x2 */}
@@ -175,7 +171,7 @@ export function PlanetCard({
                       }`}
                   >
                     <div className={`font-mono-jb text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
-                      <span className={p.id === 'issues' ? 'text-[#ff5555]' : 'text-accent'}>{p.icon}</span> {p.label}
+                      <span className="text-accent">{p.icon}</span> {p.label}
                     </div>
                     <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
                   </div>

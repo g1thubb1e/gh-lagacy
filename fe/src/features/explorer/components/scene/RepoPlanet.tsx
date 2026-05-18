@@ -138,9 +138,9 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
   const planetColorHex = useMemo(() => repo.language ? LANGUAGE_COLORS[repo.language] : '#888888', [repo.language]);
   const planetTexture = useMemo(() => makePlanetTexture(planetColorHex), [planetColorHex]);
 
-  const totalPopularity = repo.stargazers_count + repo.forks_count
+  const totalLines = repo.total_lines || 0
   const planetScale = Math.min(
-    PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER),
+    PLANET_BASE_SCALE + (totalLines / PLANET_POPULARITY_DIVIDER),
     MAX_PLANET_SCALE
   )
 

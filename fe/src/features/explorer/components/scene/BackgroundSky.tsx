@@ -1,6 +1,6 @@
-import { useGLTF } from '@react-three/drei'
+import { useTexture } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef, useMemo } from 'react'
+import { useRef } from 'react'
 import * as THREE from 'three'
 
 interface BackgroundSkyProps {
@@ -8,21 +8,9 @@ interface BackgroundSkyProps {
 }
 
 export function BackgroundSky({ intensity }: BackgroundSkyProps) {
-  // Use the reliable smaller version for texture extraction
-  const { scene } = useGLTF('/models/night_sky_4k.glb')
+  // Load the direct texture image instead of massive GLB
+  const texture = useTexture('/models/night_sky_4k.jpg')
   const groupRef = useRef<THREE.Group>(null)
-
-  // Extract the main nebula texture from the model
-  const texture = useMemo(() => {
-    let tex: THREE.Texture | null = null
-    scene.traverse((node) => {
-      if (!tex && (node as THREE.Mesh).isMesh) {
-        const mat = (node as THREE.Mesh).material as THREE.MeshStandardMaterial
-        tex = mat.map || mat.emissiveMap
-      }
-    })
-    return tex
-  }, [scene])
 
   // Calculate dynamic brightness
   const brightness = 4.0 + intensity * 1.5
@@ -42,7 +30,7 @@ export function BackgroundSky({ intensity }: BackgroundSkyProps) {
         {/* Use the exact geometry size that worked in debug */}
         <sphereGeometry args={[150, 32, 32]} />
         <meshBasicMaterial
-          map={texture}
+          map={texture || undefined}
           color={new THREE.Color(brightness, brightness, brightness)}
           side={THREE.BackSide}
           depthWrite={false}
@@ -55,7 +43,7 @@ export function BackgroundSky({ intensity }: BackgroundSkyProps) {
   )
 }
 
-useGLTF.preload('/models/night_sky_4k.glb')
+useTexture.preload('/models/night_sky_4k.jpg')
 
 
 

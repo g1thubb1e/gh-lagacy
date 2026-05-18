@@ -16,11 +16,11 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
       if ((child as THREE.Mesh).isMesh && !geo) {
         geo = (child as THREE.Mesh).geometry
         mat = ((child as THREE.Mesh).material as THREE.MeshStandardMaterial).clone()
-        // Make it red emissive
+        // Make it silver-blue emissive comet like
         const stdMat = mat as THREE.MeshStandardMaterial;
-        stdMat.color = new THREE.Color('#330000')
-        stdMat.emissive = new THREE.Color('#f1f1f1')
-        stdMat.emissiveIntensity = 2.0
+        stdMat.color = new THREE.Color('#aaaaaa')
+        stdMat.emissive = new THREE.Color('#e0f2fe')
+        stdMat.emissiveIntensity = 2.5
       }
     })
     return { geometry: geo, material: mat }
