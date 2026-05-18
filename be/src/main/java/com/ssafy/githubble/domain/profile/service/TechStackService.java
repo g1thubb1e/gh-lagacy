@@ -106,7 +106,8 @@ public class TechStackService {
     }
 
     private TechStackResponse toResponse(TechStack techStack) {
-        String iconUrl = s3PresignedUrlService.createGetUrl(techStack.getIcon());
+        String icon = techStack.getIcon();
+        String iconUrl = (icon == null) ? null : s3PresignedUrlService.createGetUrl(icon);
         return TechStackResponse.from(techStack, iconUrl);
     }
 }
