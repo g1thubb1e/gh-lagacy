@@ -8,9 +8,9 @@ import com.ssafy.githubble.domain.github.dto.external.GitHubTreeApiResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileContentResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
-import com.ssafy.githubble.domain.github.entity.GitHubFileContentCache;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryTreeCache;
+import com.ssafy.githubble.domain.github.domain.GitHubFileContentCache;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
@@ -41,7 +41,7 @@ import static org.mockito.Mockito.when;
 class GitHubRepositoryParseServiceTest {
 
     private static final Long APPUSER_ID = 1L;
-    private static final String GITHUB_ACCESS_TOKEN="test-g...oken";
+    private static final String GITHUB_ACCESS_TOKEN = "test-github-access-token";
 
     private GitHubApiClient gitHubApiClient;
     private GithubAccessTokenProvider githubAccessTokenProvider;

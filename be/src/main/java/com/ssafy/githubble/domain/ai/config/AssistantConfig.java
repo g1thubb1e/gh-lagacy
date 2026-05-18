@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.config;
 
+import com.ssafy.githubble.domain.ai.component.GraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.RagJudgeAssistant;
 import com.ssafy.githubble.domain.ai.component.RoutingAssistant;
 import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
@@ -15,6 +16,13 @@ import org.springframework.context.annotation.Configuration;
 public class AssistantConfig {
 
     private final ChatModel chatLanguageModel;
+
+    @Bean
+    public GraphRagAssistant graphRagAssistant() {
+        return AiServices.builder(GraphRagAssistant.class)
+                .chatModel(chatLanguageModel)
+                .build();
+    }
 
     @Bean
     public SourceAnalysisAssistant sourceAnalysisAssistant() {

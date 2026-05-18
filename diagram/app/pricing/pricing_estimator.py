@@ -18,7 +18,6 @@ async def _count_prompt_input_tokens(
     model: str,
     system_prompt: str,
     data: dict[str, str | None],
-    api_key: str | None = None,
     reasoning_effort: str | None = None,
     prefer_exact_input_token_count: bool = True,
 ) -> tuple[int, bool]:
@@ -31,7 +30,6 @@ async def _count_prompt_input_tokens(
             model=model,
             system_prompt=system_prompt,
             data=data,
-            api_key=api_key,
             reasoning_effort=reasoning_effort,
         )
         return count, False
@@ -46,7 +44,6 @@ async def estimate_generation_cost(
     readme: str,
     username: str,
     repo: str,
-    api_key: str | None = None,
     prefer_exact_input_token_count: bool = True,
 ) -> dict[str, object]:
     explanation_count, explanation_used_fallback = await _count_prompt_input_tokens(
@@ -56,7 +53,6 @@ async def estimate_generation_cost(
             "file_tree": file_tree,
             "readme": readme,
         },
-        api_key=api_key,
         reasoning_effort="medium",
         prefer_exact_input_token_count=prefer_exact_input_token_count,
     )
@@ -71,7 +67,6 @@ async def estimate_generation_cost(
             "previous_graph": "",
             "validation_feedback": "",
         },
-        api_key=api_key,
         reasoning_effort="low",
         prefer_exact_input_token_count=prefer_exact_input_token_count,
     )

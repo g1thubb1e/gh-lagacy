@@ -12,15 +12,16 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.GitHubReadmeInfo;
 import com.ssafy.githubble.domain.github.dto.response.GitHubTreeFile;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
-import com.ssafy.githubble.domain.github.entity.GitHubFileContentCache;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryEntity;
-import com.ssafy.githubble.domain.github.entity.GitHubRepositoryTreeCache;
+import com.ssafy.githubble.domain.github.domain.GitHubFileContentCache;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+@Slf4j
 @Service
 public class GitHubRepositoryParseService {
 
@@ -71,21 +73,44 @@ public class GitHubRepositoryParseService {
 
     @Transactional(transactionManager = "jpaTransactionManager")
     public ParsedRepositoryResponse parse(Long appuserId, String owner, String repo) {
+        log.info("repository parse started for {}/{}", owner, repo);
         validate(owner, repo);
+        log.info("loading github access token for {}/{}", owner, repo);
         String githubAccessToken = getGithubAccessToken(appuserId);
 
+        log.info("requesting repository metadata for {}/{}", owner, repo);
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        log.info("repository metadata loaded for {}/{}: defaultBranch={}", owner, repo, repository.defaultBranch());
         validatePublicRepository(repository);
+        log.info("upserting repository entity for {}/{}", owner, repo);
         GitHubRepositoryEntity repositoryEntity = upsertRepository(owner, repo, repository);
+        log.info("repository entity upserted for {}/{}: repoId={}", owner, repo, repositoryEntity.getRepoId());
+
+        log.info("requesting language statistics for {}/{}", owner, repo);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
+        log.info("language statistics loaded for {}/{}: languageCount={}", owner, repo,
+                languages == null ? 0 : languages.size());
+
+        log.info("loading repository tree for {}/{} on ref={}", owner, repo, repository.defaultBranch());
         GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, repository.defaultBranch());
+        log.info("repository tree loaded for {}/{}: truncated={}", owner, repo, tree != null && tree.truncated());
 
         List<String> warnings = new ArrayList<>();
+        log.info("loading readme for {}/{}", owner, repo);
         GitHubReadmeInfo readme = parseReadme(githubAccessToken, owner, repo, warnings);
+        log.info("readme processed for {}/{}: exists={}, warnings={}", owner, repo, readme != null, warnings.size());
+
+        log.info("parsing tree files for {}/{}", owner, repo);
         List<GitHubTreeFile> treeFiles = parseTreeFiles(tree);
+        log.info("tree files parsed for {}/{}: fileCount={}", owner, repo, treeFiles.size());
+
+        log.info("extracting config files for {}/{}", owner, repo);
         List<GitHubConfigFile> configFiles = parseConfigFiles(treeFiles);
+        log.info("config files extracted for {}/{}: configCount={}", owner, repo, configFiles.size());
+        log.info("repository parse completed for {}/{}", owner, repo);
 
         return new ParsedRepositoryResponse(
+                repositoryEntity.getRepoUuid(),
                 owner,
                 repo,
                 repository.fullName(),

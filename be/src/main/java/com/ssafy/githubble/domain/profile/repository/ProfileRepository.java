@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface ProfileRepository extends JpaRepository<GithubProfile, Long> {
 
     Optional<GithubProfile> findByUsername(String username);
+    Optional<GithubProfile> findByAppuserId(Long appuserId);
+
 }

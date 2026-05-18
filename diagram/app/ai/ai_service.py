@@ -21,15 +21,10 @@ class OpenAIService:
         self.default_openai_api_key = os.getenv("OPENAI_API_KEY")
         self.openai_base_url = (os.getenv("OPENAI_BASE_URL") or "").strip() or None
 
-    def _resolve_api_key(
-        self,
-        override_api_key: str | None = None,
-    ) -> str:
-        api_key = (override_api_key or self.default_openai_api_key or "").strip()
+    def _resolve_api_key(self) -> str:
+        api_key = (self.default_openai_api_key or "").strip()
         if not api_key:
-            raise ValueError(
-                "Missing OpenAI API key. Set OPENAI_API_KEY or provide api_key in request."
-            )
+            raise ValueError("Missing OpenAI API key. Set OPENAI_API_KEY.")
         return api_key
 
     @staticmethod
@@ -84,12 +79,11 @@ class OpenAIService:
         model: str,
         system_prompt: str,
         data: dict[str, str | None],
-        api_key: str | None = None,
         reasoning_effort: ReasoningEffort | None = None,
         max_output_tokens: int | None = None,
     ) -> tuple[AsyncGenerator[str, None], asyncio.Future[GenerationTokenUsage | None]]:
         user_prompt = format_user_message(data)
-        resolved_api_key = self._resolve_api_key(api_key)
+        resolved_api_key = self._resolve_api_key()
         payload: dict = {
             "model": model,
             "stream": True,
@@ -180,11 +174,10 @@ class OpenAIService:
         model: str,
         system_prompt: str,
         data: dict[str, str | None],
-        api_key: str | None = None,
         reasoning_effort: ReasoningEffort | None = None,
     ) -> int:
         user_prompt = format_user_message(data)
-        resolved_api_key = self._resolve_api_key(api_key)
+        resolved_api_key = self._resolve_api_key()
         payload: dict = {
             "model": model,
             "input": self._build_input(system_prompt, user_prompt),
@@ -209,12 +202,11 @@ class OpenAIService:
         system_prompt: str,
         data: dict[str, str | None],
         text_format: type[StructuredOutputModel],
-        api_key: str | None = None,
         reasoning_effort: ReasoningEffort | None = None,
         max_output_tokens: int | None = None,
     ) -> tuple[StructuredOutputModel, str, GenerationTokenUsage | None]:
         user_prompt = format_user_message(data)
-        resolved_api_key = self._resolve_api_key(api_key)
+        resolved_api_key = self._resolve_api_key()
         payload: dict = {
             "model": model,
             "input": self._build_input(system_prompt, user_prompt),

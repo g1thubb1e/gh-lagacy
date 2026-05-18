@@ -45,11 +45,13 @@ public class AuthFilter extends OncePerRequestFilter {
     }
 
     private static final List<String> WHITE_LIST = List.of(
-            "/v1/agent",
             "/v1/auth",
             "/v1/ingest",
             "/v1/feedback",
             "/v1/admin",
+            "/sse",
+            "/v1/agent/qa-answer",
+            "/v1/agent/route",
             "/swagger",
             "/v3/api-docs",
             "/actuator/prometheus"
