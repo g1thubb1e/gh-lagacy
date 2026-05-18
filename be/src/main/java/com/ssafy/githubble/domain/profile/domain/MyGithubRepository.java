@@ -7,7 +7,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -15,7 +14,7 @@ import java.util.UUID;
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_profile_github_repo_id",
-                        columnNames = {"profile_id", "github_repo_id"}
+                        columnNames = {"profile_id", "repo_name"}
                 )
         }
 )
@@ -31,9 +30,6 @@ public class MyGithubRepository {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "profile_id", nullable = false)
     private GithubProfile profile;
-
-    @Column(name = "github_repo_id", nullable = false)
-    private Long githubRepoId;
 
     @Column(name = "username", nullable = false, length = 255)
     private String username;
@@ -72,7 +68,6 @@ public class MyGithubRepository {
     @Builder
     public MyGithubRepository(
             GithubProfile profile,
-            Long githubRepoId,
             String username,
             String repoName,
             String description,
@@ -83,7 +78,6 @@ public class MyGithubRepository {
             OffsetDateTime createdAt
     ) {
         this.profile = profile;
-        this.githubRepoId = githubRepoId;
         this.username = username;
         this.repoName = repoName;
         this.description = description;

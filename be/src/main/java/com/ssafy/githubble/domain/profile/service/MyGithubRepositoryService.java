@@ -12,10 +12,8 @@ import com.ssafy.githubble.domain.profile.repository.MyGithubRepositoryRepositor
 import com.ssafy.githubble.domain.profile.repository.ProfileRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -54,7 +52,7 @@ public class MyGithubRepositoryService {
 
     // /api/v1/profiles/me/repositories 조회
     // 프로필에 저장해 둔 레포목록 조회 최신일보다 이후에 업데이트가 발생한 레포들의 목록만 조회
-    public Page<RepoResponse> getMyRepositoryList(Long appuserId, int page, int size) {
+    public Page<RepoResponse> getMyRepositoryList(Long appuserId, Pageable pageable) {
         User me = userRepository.findById(appuserId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "다시 로그인해주세요."));
 
@@ -97,9 +95,8 @@ public class MyGithubRepositoryService {
         profile.updateRepoUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
         profileRepository.save(profile);
 
-        Pageable pageable = PageRequest.of(page, size);
         return myGithubRepositoryRepository
-                .findByProfileOrderByUpdatedAtDesc(profile, pageable)
+                .findByProfile(profile, pageable)
                 .map(this::toResponse);
     }
 
@@ -107,7 +104,7 @@ public class MyGithubRepositoryService {
     private void syncRepos(GithubProfile profile, List<GithubRepoResponse> repos) {
         transactionTemplate.executeWithoutResult(status -> {
             for (GithubRepoResponse repo : repos) {
-                myGithubRepositoryRepository.findByProfileAndGithubRepoId(profile, repo.githubRepoId())
+                myGithubRepositoryRepository.findByProfileAndRepoName(profile, repo.name())
                         .ifPresentOrElse(
                                 existing -> existing.updateFromGithub(
                                                 repo.name(),
@@ -121,7 +118,6 @@ public class MyGithubRepositoryService {
                                 () -> myGithubRepositoryRepository.save(
                                         MyGithubRepository.builder()
                                                 .profile(profile)
-                                                .githubRepoId(repo.githubRepoId())
                                                 .username(repo.owner() == null ? profile.getUsername() : repo.owner().login())
                                                 .repoName(repo.name())
                                                 .description(repo.description())
@@ -140,7 +136,6 @@ public class MyGithubRepositoryService {
     // 프론트 응답 주기
     private RepoResponse toResponse(MyGithubRepository repo) {
         return new RepoResponse(
-                repo.getGithubRepoId(),
                 repo.getUsername(),
                 repo.getRepoName(),
                 repo.getDescription(),

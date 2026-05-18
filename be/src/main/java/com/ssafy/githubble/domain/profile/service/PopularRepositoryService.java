@@ -40,7 +40,6 @@ public class PopularRepositoryService {
         );
 
         return new RepoResponse(
-                repo.githubRepoId(),
                 repo.owner() == null ? me.getUsername() : repo.owner().login(),
                 repo.name(),
                 repo.description(),
