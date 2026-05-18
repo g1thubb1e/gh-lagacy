@@ -3,19 +3,11 @@ import { useEffect, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 
-interface Repo {
-  name: string;
-  description: string;
-  url: string;
-  language: string;
-  stars: number;
-  lastCommitAt: string;
-  createdAt: string;
-}
+import type { Repository } from '../../types/profile';
 
 interface StarCloseupBoxProps {
   position: [number, number, number]; // 별 기준 상대 위치
-  repo: Repo;
+  repo: Repository;
 }
 
 function formatDate(iso: string): string {
@@ -68,23 +60,23 @@ export default function StarCloseupBox({ position, repo }: StarCloseupBoxProps) 
 
         {/* STAR NAME */}
         <div className="text-[11px] tracking-wider opacity-80 mb-1">STAR NAME:</div>
-        <div className="text-[22px] mb-5 break-all">{repo.name}</div>
+        <div className="text-[22px] mb-5 break-all">{repo.repoName}</div>
 
         {/* 구분선 */}
         <div className="border-t border-yellow-300/30 mb-4" />
 
         {/* 설명 */}
-        <div className="text-[11px] leading-[1.6] opacity-90 mb-4">{repo.description}</div>
+        <div className="text-[11px] leading-[1.6] opacity-90 mb-4">{repo.description ?? ''}</div>
 
         {/* 메타 정보 그리드 */}
         <div className="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[10px] mb-5">
           <div>
             <div className="opacity-60 mb-0.5">LANGUAGE</div>
-            <div>{repo.language}</div>
+            <div>{repo.language ?? '-'}</div>
           </div>
           <div>
             <div className="opacity-60 mb-0.5">STARS</div>
-            <div>★ {repo.stars.toLocaleString()}</div>
+            <div>★ {repo.stargazerCnt.toLocaleString()}</div>
           </div>
           <div>
             <div className="opacity-60 mb-0.5">CREATED</div>
@@ -92,14 +84,14 @@ export default function StarCloseupBox({ position, repo }: StarCloseupBoxProps) 
           </div>
           <div>
             <div className="opacity-60 mb-0.5">LAST COMMIT</div>
-            <div>{formatRelative(repo.lastCommitAt)}</div>
+            <div>{formatRelative(repo.updatedAt)}</div>
           </div>
         </div>
 
         {/* GitHub 링크 */}
 
         <a
-          href={repo.url}
+          href={repo.htmlUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full text-center py-2.5 border-2 border-yellow-300 text-[11px] tracking-wider hover:bg-yellow-300 hover:text-black transition cursor-pointer"

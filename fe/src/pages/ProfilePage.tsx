@@ -18,12 +18,14 @@ import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { MOCK_USER_PROFILE, MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
+import { MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
+import { useMyProfile, useMyMostPopularRepository } from '../features/profile/hooks/useProfile';
+import type { MyProfile } from '../features/profile/types/profile';
 
 function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
   const teleMode = useTelescopeInteractionStore((s) => s.mode);
@@ -53,17 +55,28 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   );
 }
 
-function ReadmePanel({ showReadme, isFirstOpen }: { showReadme: boolean; isFirstOpen: boolean }) {
+function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile }) {
   const mode = useStarInteractionStore((s) => s.mode);
   if (!showReadme || mode === 'closeup') return null;
-  return <ProfileReadme user={MOCK_USER_PROFILE} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
+  return <ProfileReadme user={user} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
 }
 
 export default function ProfilePage() {
-  const username = MOCK_USER_PROFILE.login;
+  const { data: profile, isLoading } = useMyProfile();
+  const { data: topRepo } = useMyMostPopularRepository();
+  const username = profile?.username ?? '';
 
   // 마운트 1회만 캡처 (이후 markLoggedIn 호출 영향 받지 않음)
-  const [isFirstLogin] = useState(() => !hasLoggedInBefore(username));
+  // username이 로딩 전(빈 값)일 수 있으므로 effect에서 처리
+  const [isFirstLogin, setIsFirstLogin] = useState(false);
+  const [hasCheckedLogin, setHasCheckedLogin] = useState(false);
+
+  useEffect(() => {
+    if (username && !hasCheckedLogin) {
+      setIsFirstLogin(!hasLoggedInBefore(username));
+      setHasCheckedLogin(true);
+    }
+  }, [username, hasCheckedLogin]);
 
   const [sceneReady, setSceneReady] = useState(false);
 
@@ -76,10 +89,10 @@ export default function ProfilePage() {
   const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
   useEffect(() => {
-    if (!sceneReady) return;
+    if (!sceneReady || !hasCheckedLogin) return;
     if (isFirstLogin) setShowIntro(true);
     else setShowReturnToast(true);
-  }, [sceneReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sceneReady, hasCheckedLogin, isFirstLogin]);
 
   const [viewMode, setViewMode] = useState<'overhead' | 'shoulder'>('overhead');
 
@@ -138,12 +151,16 @@ export default function ProfilePage() {
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
   const [telescopeMeshes, setTelescopeMeshes] = useState<THREE.Mesh[]>([]);
+  if (!profile) {
+    return <div className="w-screen h-screen relative bg-[#0a0e1f]" />;
+  }
+
   return (
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
-        <PlayerCard user={MOCK_USER_PROFILE} />
-        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} />
+        <PlayerCard user={profile} />
+        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} />
       </div>
       {/* 우상단 — CameraCard (KeyHints 포함) */}
       <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
@@ -221,7 +238,7 @@ export default function ProfilePage() {
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
-            <StarObject characterRef={characterRef} />
+            {topRepo && <StarObject characterRef={characterRef} repo={topRepo} />}
 
             <HitboxZone
               position={[dev.posX, dev.posY, dev.posZ]}

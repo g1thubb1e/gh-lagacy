@@ -7,35 +7,17 @@ import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import StarLabel from './StarLabel';
 import StarCloseupBox from './StarCloseupBox';
 
+import type { Repository } from '../../types/profile';
+
 interface StarObjectProps {
   position?: [number, number, number];
-  repo?: Repo;
+  repo?: Repository;
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
-interface Repo {
-  name: string;
-  description: string;
-  url: string;
-  language: string;
-  stars: number;
-  lastCommitAt: string; // ISO
-  createdAt: string; // ISO
-}
-
-const MOCK_TOP_REPO: Repo = {
-  name: 'awesome-project',
-  description: 'A 3D interactive GitHub profile visualization with space theme',
-  url: 'https://github.com',
-  language: 'TypeScript',
-  stars: 312,
-  lastCommitAt: '2026-04-28T14:32:00Z',
-  createdAt: '2024-01-15T09:00:00Z',
-};
-
 useGLTF.preload('/models/profile/star.glb');
 
-export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRef: _characterRef }: StarObjectProps) {
+export default function StarObject({ position, repo, characterRef: _characterRef }: StarObjectProps) {
   const dev = useDevControls('StarObject', {
     posX: { value: -7.5, min: -10, max: 10, step: 0.1 },
     posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
@@ -107,12 +89,12 @@ export default function StarObject({ position, repo = MOCK_TOP_REPO, characterRe
       <group visible={showLabel}>
         <StarLabel
           starPosition={[0, 0, 0]}
-          repoName={repo.name}
+          repoName={repo?.repoName ?? ''}
           active={showLabel}
           showPressE={isInZone} // ✅ closeup일 땐 press E 숨김
         />
       </group>
-      {mode === 'closeup' && (
+      {mode === 'closeup' && repo && (
         <StarCloseupBox position={[closeupDev.boxX, closeupDev.boxY, closeupDev.boxZ]} repo={repo} />
       )}
     </group>
