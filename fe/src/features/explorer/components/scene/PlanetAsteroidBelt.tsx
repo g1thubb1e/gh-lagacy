@@ -50,13 +50,16 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
       }
     }
     meshRef.current.instanceMatrix.needsUpdate = true
+    meshRef.current.computeBoundingSphere()
   }, [count, radius, geometry])
+
 
   if (!geometry) return null
 
   return (
     <>
       <instancedMesh
+        key={count}
         ref={meshRef}
         args={[geometry, material || undefined, count]}
         frustumCulled={false}
@@ -64,9 +67,15 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
           e.stopPropagation();
           onCardClick?.();
         }}
-        onPointerOver={() => {}}
-        onPointerOut={() => {}}
+        onPointerOver={() => {
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = 'auto';
+        }}
       />
+
+
       {repPos && (
         <group position={repPos} name="pr-tracker">
         </group>

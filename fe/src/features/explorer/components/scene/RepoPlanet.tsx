@@ -3,10 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import type { RepoData } from '../../../../types/github'
-import { SaturnRing } from './SaturnRingProps'
-
-type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
-
+import { SaturnRing, SaturnAtmosphere } from './SaturnRing'
 import { LANGUAGE_COLORS } from '../../constants/colors';
 import {
   PLANET_BASE_SCALE,
@@ -18,9 +15,14 @@ import {
   ISSUE_BELT_RADIUS,
   ISSUE_ASTEROIDS_MIN,
   ISSUE_ASTEROIDS_MAX,
-  ISSUE_DIVIDER
+  ISSUE_DIVIDER,
+  MAX_PLANET_SCALE
 } from '../../constants/scene';
+import { RingSystem } from './RingSystem';
+import { PlanetAsteroidBelt } from './PlanetAsteroidBelt';
+import { IssueAsteroids } from './IssueAsteroids';
 
+type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues';
 
 interface RepoPlanetProps {
   repo: RepoData;
@@ -34,20 +36,69 @@ interface RepoPlanetProps {
   onHoverPart?: (part: SelectedPart | null) => void;
 }
 
-import { RingSystem } from './RingSystem';
-import { PlanetAsteroidBelt } from './PlanetAsteroidBelt';
-import { IssueAsteroids } from './IssueAsteroids';
+// ─────────────────────────────────────────────────────────────────────────────
+// Procedural Planet Texture Generator
+// ─────────────────────────────────────────────────────────────────────────────
+function makePlanetTexture(baseColorHex: string): THREE.CanvasTexture {
+  const w = 1024, h = 512;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d')!;
 
+  const baseColor = new THREE.Color(baseColorHex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  baseColor.getHSL(hsl);
 
+  // Vertical gradient base (pole to equator)
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  const c1 = new THREE.Color().setHSL(hsl.h, hsl.s * 0.8, hsl.l * 0.8).getStyle();
+  const c2 = new THREE.Color().setHSL(hsl.h, hsl.s, hsl.l).getStyle();
+  const c3 = new THREE.Color().setHSL(hsl.h, hsl.s * 1.2, hsl.l * 1.1).getStyle();
+
+  grad.addColorStop(0.00, c1);
+  grad.addColorStop(0.20, c2);
+  grad.addColorStop(0.50, c3);
+  grad.addColorStop(0.80, c2);
+  grad.addColorStop(1.00, c1);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal banding — many fine cloud bands
+  for (let i = 0; i < 120; i++) {
+    const y = Math.random() * h;
+    const thickness = 1 + Math.random() * 4;
+    const a = 0.05 + Math.random() * 0.15;
+    const hueShift = (Math.random() - 0.5) * 0.1;
+    const lightnessShift = (Math.random() - 0.5) * 0.2;
+
+    ctx.fillStyle = `hsla(${hsl.h * 360 + hueShift * 360}, ${hsl.s * 100}%, ${hsl.l * 100 + lightnessShift * 100}%, ${a})`;
+    ctx.fillRect(0, y, w, thickness);
+  }
+
+  // Brighter highlight bands
+  for (let i = 0; i < 15; i++) {
+    const y = Math.random() * h;
+    const thickness = 2 + Math.random() * 6;
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.03 + Math.random() * 0.07})`;
+    ctx.fillRect(0, y, w, thickness);
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
 
 export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart, onHoverPart }: RepoPlanetProps) {
   const groupRef = useRef<THREE.Group>(null)
-
-  // Refs for tracking
   const planetRef = useRef<THREE.Group>(null)
   const prsRef = useRef<THREE.Group>(null)
   const commitsRef = useRef<THREE.Group>(null)
   const issuesRef = useRef<THREE.Group>(null)
+
+  // Sun position from SceneEffects ([-100, 30, 100])
+  const sunPos = useMemo(() => new THREE.Vector3(-100, 30, 100), []);
+  const sunDirection = useMemo(() => sunPos.toArray() as [number, number, number], [sunPos]);
 
   useEffect(() => {
     if (isActiveRepo && onTrackObject) {
@@ -58,7 +109,6 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
       } else if (selectedPart === 'commits') {
         onTrackObject(commitsRef.current);
       } else if (selectedPart === 'prs') {
-        // Find the inner tracker group if possible
         const tracker = prsRef.current?.getObjectByName('pr-tracker') || prsRef.current;
         onTrackObject(tracker || null);
       } else if (selectedPart === 'issues') {
@@ -85,55 +135,20 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
     onClickPart?.(part);
   };
 
-  const { scene: planetScene } = useGLTF('/models/purple_planet.glb')
-
-  const clonedPlanetScene = useMemo(() => {
-    const clone = planetScene.clone();
-    clone.traverse((obj) => {
-      if (obj instanceof THREE.Mesh && obj.material) {
-        const mat = obj.material.clone() as THREE.MeshStandardMaterial;
-
-        // Only boost emissive slightly if it already has one
-        if (mat.emissive && mat.emissive.getHex() !== 0) {
-          mat.emissiveIntensity = 1.5;
-        }
-
-        // Apply language-specific color
-        const langColorHex = repo.language ? LANGUAGE_COLORS[repo.language] : null;
-        if (langColorHex) {
-          const langColor = new THREE.Color(langColorHex);
-          mat.color = langColor.clone(); // base color takes full brightness
-
-          if (mat.emissive && mat.emissive.getHex() !== 0) {
-            mat.emissive = langColor.clone().multiplyScalar(0.5);
-          }
-        }
-        obj.material = mat;
-      }
-    });
-    return clone;
-  }, [planetScene, repo.language]);
-
-  // Clean up cloned materials on unmount
-  useEffect(() => {
-    return () => {
-      clonedPlanetScene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh && obj.material) {
-          obj.material.dispose();
-        }
-      });
-    };
-  }, [clonedPlanetScene]);
+  const planetColorHex = useMemo(() => repo.language ? LANGUAGE_COLORS[repo.language] : '#888888', [repo.language]);
+  const planetTexture = useMemo(() => makePlanetTexture(planetColorHex), [planetColorHex]);
 
   const totalPopularity = repo.stargazers_count + repo.forks_count
-  const planetScale = PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER)
+  const planetScale = Math.min(
+    PLANET_BASE_SCALE + (totalPopularity / PLANET_POPULARITY_DIVIDER),
+    MAX_PLANET_SCALE
+  )
 
-  // PR 수에 비례하여 소행성 개수 설정 (최소 5개, 최대 50개로 제한)
+  const scaleFactor = planetScale / PLANET_BASE_SCALE
+  const beltRadius = PR_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
+  const issueRadius = ISSUE_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
   const asteroidCount = Math.min(Math.max(Math.ceil((repo.prs_count || 0) / PR_DIVIDER), PR_ASTEROIDS_MIN), PR_ASTEROIDS_MAX)
-  const beltRadius = PR_BELT_RADIUS
-
   const issueAsteroidCount = Math.min(Math.max(Math.ceil(repo.open_issues_count / ISSUE_DIVIDER), ISSUE_ASTEROIDS_MIN), ISSUE_ASTEROIDS_MAX)
-  const issueRadius = ISSUE_BELT_RADIUS
 
   useFrame((_, delta) => {
     if (groupRef.current) {
@@ -160,8 +175,23 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
           onPointerOver={(e) => onPointerOverPart(e, 'planet')}
           onPointerOut={onPointerOutPart}
         >
-          <primitive object={clonedPlanetScene} scale={[planetScale, planetScale, planetScale]} />
+          {/* Procedural Planet Sphere */}
+          <mesh scale={[planetScale, planetScale, planetScale]}>
+            <sphereGeometry args={[1, 64, 64]} />
+            <meshStandardMaterial
+              map={planetTexture}
+              roughness={0.8}
+              metalness={0.1}
+            />
+          </mesh>
+
+          {/* Atmospheric Haze Effect */}
+          <SaturnAtmosphere
+            planetScale={planetScale}
+            sunDirection={sunDirection}
+          />
         </group>
+
         <RingSystem isVisible={isSceneVisible}>
           <group
             ref={prsRef}
@@ -182,7 +212,12 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
             onPointerOver={(e) => onPointerOverPart(e, 'commits')}
             onPointerOut={onPointerOutPart}
           >
-            <SaturnRing planetScale={planetScale} commitsCount={repo.commits_count} />
+            <SaturnRing
+              planetScale={planetScale}
+              commitsCount={repo.commits_count}
+              planetWorldPosition={position}
+              sunDirection={sunDirection}
+            />
           </group>
 
           {issueAsteroidCount > 0 && (
@@ -206,4 +241,3 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
 }
 
 useGLTF.preload('/models/asteroids_pack_rocky_version.glb')
-useGLTF.preload('/models/purple_planet.glb')

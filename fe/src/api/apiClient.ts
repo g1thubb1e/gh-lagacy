@@ -1,4 +1,5 @@
 import { SessionExpiredError } from './errors';
+import * as mocks from './mocks';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -20,6 +21,17 @@ async function refreshAccessToken(): Promise<void> {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  // Mock Interceptor for Logbook Testing
+  if (path.includes('/summary')) {
+    return mocks.MOCK_LOGBOOK_SUMMARY as T;
+  }
+  if (path.includes('/files/search')) {
+    return mocks.MOCK_LOGBOOK_SEARCH as T;
+  }
+  if (path.includes('/contents')) {
+    return mocks.MOCK_LOGBOOK_CONTENT as T;
+  }
+
   const doFetch = () =>
     fetch(`${API_BASE}${path}`, {
       ...init,
@@ -30,7 +42,13 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
       },
     });
 
-  let res = await doFetch();
+  let res;
+  try {
+    res = await doFetch();
+  } catch (e) {
+    console.error(`Network error when fetching ${path}:`, e);
+    throw e;
+  }
 
   // 401이고 재시도 가능한 경로일 때만 refresh 시도
   if (res.status === 401 && !NO_RETRY_PATHS.some((p) => path.startsWith(p))) {
@@ -51,13 +69,31 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   }
 
   if (!res.ok) {
-    throw new Error(`API ${res.status}: ${res.statusText}`);
+    const text = await res.text();
+    if (text.trim().startsWith('<!doctype') || text.trim().startsWith('<html')) {
+      throw new Error(`API ${res.status} error from ${path}: Received HTML instead of JSON. Check if backend is running.`);
+    }
+    throw new Error(`API ${res.status}: ${res.statusText} from ${path}`);
   }
 
+  const contentType = res.headers.get('content-type');
   const text = await res.text();
-  return text ? JSON.parse(text) : ({} as T);
+  
+  if (contentType && !contentType.includes('application/json')) {
+    if (text.trim().startsWith('<!doctype') || text.trim().startsWith('<html')) {
+      throw new Error(`Expected JSON but received HTML from ${path}. Check if the API endpoint exists.`);
+    }
+  }
+
+  try {
+    return text ? JSON.parse(text) : ({} as T);
+  } catch (e) {
+    console.error(`JSON parse error from ${path}. Text starts with: ${text.slice(0, 50)}`);
+    throw e;
+  }
 }
 
 export const __resetForTesting = () => {
   refreshPromise = null;
 };
+

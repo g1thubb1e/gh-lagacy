@@ -1,19 +1,20 @@
 export const LANGUAGE_COLORS: Record<string, string> = {
-  JavaScript: '#f1e05a',
-  TypeScript: '#3178c6',
-  Python: '#3572A5',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  C: '#555555',
-  'C#': '#178600',
-  Ruby: '#701516',
-  Go: '#00ADD8',
-  Rust: '#dea584',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  Vue: '#41b883',
-  PHP: '#4F5D95',
-  Swift: '#F05138',
-  Kotlin: '#A97BFF',
-  Dart: '#00B4AB',
+  JavaScript: '#FFD700', // Golden Sun
+  TypeScript: '#0099FF', // Electric Blue
+  Python: '#45D4FF',     // Sky Azure
+  Java: '#FFA500',       // Deep Orange
+  'C++': '#FF4081',      // Neon Pink
+  C: '#D1D1D1',          // Pearl Grey
+  'C#': '#32CD32',       // Lime Green
+  Ruby: '#FF3366',       // Crimson Spark
+  Go: '#00E5FF',         // Aqua Cyan
+  Rust: '#FF5722',       // Solar Flare
+  HTML: '#FF4E11',       // Plasma Red
+  CSS: '#B15BFF',        // Amethyst
+  Vue: '#42B883',        // Emerald
+  PHP: '#777BB4',        // Nebula Violet
+  Swift: '#FF5A00',      // Sunset Orange
+  Kotlin: '#C71585',     // Cosmic Berry
+  Dart: '#00B4AB',       // Teal Orbit
 };
+

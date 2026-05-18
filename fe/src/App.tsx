@@ -19,6 +19,7 @@ export default function App() {
           <Route path="/" element={<LoginPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/explorer" element={<ExplorerPage />} />
+          <Route path="/explorer/:owner/:repo" element={<ExplorerPage />} />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>

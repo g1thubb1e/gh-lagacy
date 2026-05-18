@@ -1,9 +1,9 @@
 import './PlayerCard.css';
-import type { UserProfile } from '../../types/profileMockData';
+import type { MyProfile } from '../../types/profile';
 import { LogoutButton } from './LogoutButton';
 
 interface PlayerCardProps {
-  user: UserProfile;
+  user: MyProfile;
 }
 
 const GAUGE_MAX = 3000;
@@ -40,19 +40,11 @@ export default function PlayerCard({ user }: PlayerCardProps) {
             boxShadow: 'inset 0 0 0 1px #0a0e1f, 0 0 10px rgba(0, 212, 255, 0.4)',
           }}
         >
-          {user.avatarUrl ? (
-            <img
-              src={user.avatarUrl}
-              alt={user.login}
-              className="w-full h-full object-cover [image-rendering:pixelated]"
-            />
-          ) : (
-            <img
-              src={'DefaultProfile.png'}
-              alt={user.login}
-              className="w-full h-full object-cover [image-rendering:pixelated]"
-            />
-          )}
+          <img
+            src={user.githubAvatarUrl}
+            alt={user.username}
+            className="w-full h-full object-cover [image-rendering:pixelated]"
+          />
         </div>
 
         {/* 우측 정보 영역 */}
@@ -60,16 +52,16 @@ export default function PlayerCard({ user }: PlayerCardProps) {
           {/* 이름 + since + 상태 도트 */}
           <div className="flex items-baseline gap-1.5">
             <span className="font-pixel font-bold text-[16px] text-white leading-none text-shadow-[1.5px_1.5px_0_#0a0e1f]">
-              {user.login}
+              {user.username}
             </span>
             <span className="font-pixel text-[11px] text-cyan-neon/40">·</span>
             <span className="font-pixel font-bold text-[11px] text-cyan-neon leading-none">
-              since {user.activeSince}
+              since {new Date(user.createdAt).getFullYear()}
             </span>
           </div>
 
           {/* 역할 라벨 */}
-          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">{user.bio}</div>
+          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">{user.bio ?? ''}</div>
 
           {/* 게이지 영역 */}
           <div>

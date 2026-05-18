@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useKey } from '../../../../hooks/useKeyboard';
 import type { RepoData } from '../../../../types/github';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
@@ -24,6 +25,12 @@ export function PlanetCard({
       setIsExpanded(true);
     }
   }, [selectedPart]);
+
+  // Handle ESC key to close/collapse the card
+  useKey('Escape', () => {
+    setIsExpanded(false);
+    onSelectPart(null);
+  }, isExpanded);
 
   const owner = repo.full_name?.split('/')[0] || "nova";
   const name = repo.name || "renderer";
