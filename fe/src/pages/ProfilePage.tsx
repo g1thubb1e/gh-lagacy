@@ -24,7 +24,7 @@ import { useStarInteractionStore } from '../features/profile/stores/starInteract
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
-import { useMyProfile } from '../features/profile/hooks/useProfile';
+import { useMyProfile, useMyMostPopularRepository } from '../features/profile/hooks/useProfile';
 import type { MyProfile } from '../features/profile/types/profile';
 
 function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
@@ -63,6 +63,7 @@ function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; i
 
 export default function ProfilePage() {
   const { data: profile, isLoading } = useMyProfile();
+  const { data: topRepo } = useMyMostPopularRepository();
   const username = profile?.username ?? '';
 
   // 마운트 1회만 캡처 (이후 markLoggedIn 호출 영향 받지 않음)
@@ -237,7 +238,7 @@ export default function ProfilePage() {
             {/* 우측 (+x): 프로젝트 박스 */}
             <ProjectBox position={[3.5, 0.15, 0]} count={5} />
             {/* 하단 좌측 (-x, +z): 별 */}
-            <StarObject characterRef={characterRef} />
+            {topRepo && <StarObject characterRef={characterRef} repo={topRepo} />}
 
             <HitboxZone
               position={[dev.posX, dev.posY, dev.posZ]}
