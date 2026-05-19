@@ -5,6 +5,7 @@ import { useAllTechStacks, useMyTechStacks, useUpdateMyTechStacks } from '../hoo
 import { TechStackPreview } from './TechStackPreview';
 import { TechStackPicker } from './TechStackPicker';
 import { TechStackPickerSkeleton } from './TechStackPickerSkeleton';
+import { useInputLockStore } from '../../../stores/inputLockStore';
 
 interface TechStackOnboardingModalProps {
   username: string;
@@ -18,6 +19,11 @@ export function TechStackOnboardingModal({ username, minSelectCount = 0, onClose
   const mutation = useUpdateMyTechStacks();
 
   const { selected, toggle, size, setInitial } = useTechStackSelection();
+
+  useEffect(() => {
+    useInputLockStore.getState().lock();
+    return () => useInputLockStore.getState().unlock();
+  }, []);
 
   useEffect(() => {
     if (myQuery.data) {
@@ -54,7 +60,7 @@ export function TechStackOnboardingModal({ username, minSelectCount = 0, onClose
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-auto">
       <div
-        className="w-full max-w-[620px] bg-bg-modal backdrop-blur-[14px] border border-border-purple rounded-[10px] p-5 shadow-[0_0_0_1px_rgba(127,119,221,0.06),0_24px_60px_-20px_rgb(0_0_0/0.7),0_0_80px_-30px_rgba(127,119,221,0.45)] relative"
+        className="w-full max-w-[620px] bg-bg-modal backdrop-blur-[14px] border border-border-purple rounded-[10px] p-5 shadow-[0_0_0_1px_rgba(127,119,221,0.06),0_24px_60px_-20px_rgb(0_0_0/0.7),0_0_80px_-30px_rgba(127,119,221,0.45)] relative animate-[modal-pop_180ms_cubic-bezier(0.34,1.56,0.64,1)_forwards]"
         role="dialog"
         aria-label="GitHubble onboarding — select tech stack"
       >

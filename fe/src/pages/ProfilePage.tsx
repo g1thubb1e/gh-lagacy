@@ -93,6 +93,11 @@ export default function ProfilePage() {
   const [showIntro, setShowIntro] = useState(false);
   const [showReturnToast, setShowReturnToast] = useState(false);
   const [showTechStackModal, setShowTechStackModal] = useState(false);
+  const [introZoomDone, setIntroZoomDone] = useState(false);
+
+  useEffect(() => {
+    if (introZoomDone && isFirstLogin) setShowTechStackModal(true);
+  }, [introZoomDone, isFirstLogin]);
 
   const [zoomStarted, setZoomStarted] = useState(false);
 
@@ -198,7 +203,6 @@ export default function ProfilePage() {
           onFinished={() => {
             setShowIntro(false);
             markLoggedIn(username);
-            setShowTechStackModal(true);
           }}
         />
       )}
@@ -302,7 +306,7 @@ export default function ProfilePage() {
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
           <Preload all />
         </Suspense>
-        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
+        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} onIntroTransitionEnd={() => setIntroZoomDone(true)} />
         <StarCloseupController />
         <RepoListCloseupController />
         <EffectComposer multisampling={0} autoClear={false}>

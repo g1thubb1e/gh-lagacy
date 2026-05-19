@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react';
+import { useInputLockStore } from '../features/profile/stores/inputLockStore';
 
 interface Keys {
   forward: boolean;
@@ -35,10 +36,15 @@ export function useKeyboard() {
     };
 
     const handleDown = (e: KeyboardEvent) => {
+      if (useInputLockStore.getState().locked) return;
       const action = keyMap[e.code];
       if (action) keys.current[action] = true;
     };
     const handleUp = (e: KeyboardEvent) => {
+      if (useInputLockStore.getState().locked) {
+        (Object.keys(keys.current) as (keyof Keys)[]).forEach((k) => { keys.current[k] = false; });
+        return;
+      }
       const action = keyMap[e.code];
       if (action) keys.current[action] = false;
     };

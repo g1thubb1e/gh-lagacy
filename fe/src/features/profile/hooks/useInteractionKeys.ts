@@ -3,11 +3,13 @@ import { useEffect } from 'react';
 import { useStarInteractionStore } from '../stores/starInteractionStore';
 import { useTelescopeInteractionStore } from '../stores/telescopeInteractionStore';
 import { useRepoListInteractionStore } from '../stores/repoListInteractionStore';
+import { useInputLockStore } from '../stores/inputLockStore';
 // 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
 
 export function useInteractionKeys() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (useInputLockStore.getState().locked) return;
       const key = e.key.toLowerCase();
 
       // === Telescope === (우주 씬 진입 — 우선순위 최상위)
