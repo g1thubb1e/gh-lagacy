@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -52,6 +53,7 @@ public class AgentConversationController {
             HttpServletRequest httpServletRequest,
             @Parameter(description = "조회할 저장소 UUID", required = true, example = "11111111-1111-1111-1111-111111111111")
             @RequestParam UUID repoUuid,
+            @ParameterObject
             @PageableDefault(size = 20, sort = "updatedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
