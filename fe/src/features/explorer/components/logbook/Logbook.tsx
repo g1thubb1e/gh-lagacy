@@ -95,12 +95,14 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
     return () => clearTimeout(t);
   }, [flipped]);
 
+  const isClosedFront = flipped === 0;
+  const isClosedBack = flipped === TOTAL_SHEETS;
   const canPrev = flipped > 0;
   const canNext = flipped < TOTAL_SHEETS;
 
   return (
     <div className="book-stage">
-      <div className={`book${open ? ' entering' : ''}`}>
+      <div className={`book${open ? ' entering' : ''}${isClosedFront ? ' closed-front' : ''}${isClosedBack ? ' closed-back' : ''}`}>
         <div className="book-shadow" />
         <div className="book-base-left" />
         <div className="book-base-right" />

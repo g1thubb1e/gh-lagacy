@@ -310,16 +310,19 @@ export const ExplorePage = React.memo(({ repo, diagram, diagramReady, diagramLoa
         <div className="explore-search">
           <div className="search-input-wrap">
             <span className="label">FIND</span>
-            <input
-              className="search-input"
-              placeholder="filename, path…"
-              value={q}
-              onChange={e => setQ(e.target.value)}
-              onKeyDown={handleKeyDown}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 180)}
-            />
-            <span className="search-blink"></span>
+            <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+              {!q && <span className="search-blink" style={{ position: 'absolute', left: 0, pointerEvents: 'none' }}></span>}
+              <input
+                className="search-input"
+                placeholder="filename, path…"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setTimeout(() => setFocused(false), 180)}
+                style={{ paddingLeft: !q ? '14px' : '0px' }}
+              />
+            </div>
           </div>
           {focused && triggerQ && !isLoading && matches.length > 0 && (
             <div className="search-results">
