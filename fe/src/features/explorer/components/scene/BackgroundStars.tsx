@@ -114,6 +114,25 @@ function WarpStars({ active }: { active: boolean }) {
 export function BackgroundStars({ count, isWarping = false }: BackgroundStarsProps) {
   const pointsRef = useRef<THREE.Points>(null)
 
+  const circleTexture = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const gradient = ctx.createRadialGradient(8, 8, 0, 8, 8, 8);
+      gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+      gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.8)');
+      gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(8, 8, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    return texture;
+  }, []);
+
   const [positions, colors] = useMemo(() => {
     const pos = new Float32Array(count * 3)
     const col = new Float32Array(count * 3)
@@ -163,12 +182,14 @@ export function BackgroundStars({ count, isWarping = false }: BackgroundStarsPro
           />
         </bufferGeometry>
         <pointsMaterial
-          size={0.15}
+          size={0.25}
           vertexColors
           transparent
           opacity={0.9}
           sizeAttenuation={true}
           fog={false}
+          map={circleTexture}
+          depthWrite={false}
         />
       </points>
       <WarpStars active={isWarping} />
