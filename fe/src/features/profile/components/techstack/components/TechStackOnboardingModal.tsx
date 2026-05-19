@@ -13,7 +13,7 @@ interface TechStackOnboardingModalProps {
 
 export function TechStackOnboardingModal({
   username,
-  minSelectCount = 1,
+  minSelectCount = 0,
   onClose,
 }: TechStackOnboardingModalProps) {
   const allQuery = useAllTechStacks();
@@ -58,23 +58,27 @@ export function TechStackOnboardingModal({
   };
 
   return (
-    <div
-      className="w-full max-w-[620px] bg-bg-modal backdrop-blur-[14px] border border-border-purple rounded-[10px] p-5 shadow-[0_0_0_1px_rgba(127,119,221,0.06),0_24px_60px_-20px_rgb(0_0_0/0.7),0_0_80px_-30px_rgba(127,119,221,0.45)] relative"
-      role="dialog"
-      aria-label="GitHubble onboarding — select tech stack"
-    >
-      <div className="absolute w-[14px] h-[14px] border-accent-purple opacity-55 pointer-events-none -top-[1px] -left-[1px] border-t border-l rounded-tl-[10px]" />
-      <div className="absolute w-[14px] h-[14px] border-accent-purple opacity-55 pointer-events-none -bottom-[1px] -right-[1px] border-b border-r rounded-br-[10px]" />
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-sm pointer-events-auto">
+      <div
+        className="w-full max-w-[620px] bg-bg-modal backdrop-blur-[14px] border border-border-purple rounded-[10px] p-5 shadow-[0_0_0_1px_rgba(127,119,221,0.06),0_24px_60px_-20px_rgb(0_0_0/0.7),0_0_80px_-30px_rgba(127,119,221,0.45)] relative"
+        role="dialog"
+        aria-label="GitHubble onboarding — select tech stack"
+      >
+        <div className="absolute w-[14px] h-[14px] border-accent-purple opacity-55 pointer-events-none -top-[1px] -left-[1px] border-t border-l rounded-tl-[10px]" />
+        <div className="absolute w-[14px] h-[14px] border-accent-purple opacity-55 pointer-events-none -bottom-[1px] -right-[1px] border-b border-r rounded-br-[10px]" />
 
-      <div className="flex items-center justify-between pb-3 border-b border-dashed border-[rgba(127,119,221,0.30)]">
-        <div className="font-mono text-accent-purple text-[12px] tracking-[0.08em] uppercase font-medium">
-          {"// initialize profile"}
+        <div className="flex items-center justify-between pb-3 border-b border-dashed border-[rgba(127,119,221,0.30)]">
+          <div className="font-mono text-accent-purple text-[12px] tracking-[0.08em] uppercase font-medium">
+            {"// initialize profile"}
+          </div>
+          <button
+            onClick={onClose}
+            className="text-text-muted hover:text-white transition-colors cursor-pointer text-[16px] leading-none mb-[2px]"
+            aria-label="Close"
+          >
+            ×
+          </button>
         </div>
-        <div className="font-mono text-accent-green text-[11px] tracking-[0.08em] inline-flex items-center gap-2">
-          <span className="w-[6px] h-[6px] rounded-full bg-accent-green shadow-[0_0_8px_var(--color-accent-green)]" />
-          STEP 1 / 2
-        </div>
-      </div>
 
       <div className="mt-4">
         <h1 className="m-0 text-[22px] font-medium text-text-primary tracking-[-0.01em]">
@@ -116,6 +120,7 @@ export function TechStackOnboardingModal({
             <span className="transition-transform duration-150 group-hover:not-disabled:translate-x-[3px]">▶</span>
           )}
         </button>
+      </div>
       </div>
     </div>
   );

@@ -1,10 +1,10 @@
 import './ProfileReadme.css';
-import type { TechStackItem } from '../../types/profileMockData';
+import type { Stack } from '../techstack/types/techStackTypes';
 import type { MyProfile } from '../../types/profile';
 
 interface ProfileReadmeProps {
   user: MyProfile;
-  techStack: TechStackItem[];
+  techStack: Stack[];
   isFirstOpen: boolean;
 }
 
@@ -95,14 +95,20 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
           <div className="flex flex-wrap gap-1 mt-[3px]">
             {techStack.map((item) => (
               <span
-                key={item.name}
-                className="text-[10px] py-px px-[5px] font-pixel-lg"
+                key={item.techStackUuid}
+                className="text-[10px] py-px px-[5px] font-pixel-lg inline-flex items-center gap-1"
                 style={{
                   background: hexToRgba(item.color, 0.1),
                   border: `1px solid ${hexToRgba(item.color, 0.4)}`,
                   color: item.color,
                 }}
               >
+                <img
+                  src={item.iconUrl}
+                  alt=""
+                  className="w-[10px] h-[10px] object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
                 {item.name}
               </span>
             ))}

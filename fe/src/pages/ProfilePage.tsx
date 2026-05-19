@@ -16,10 +16,11 @@ import { StarObject, HitboxZone, StarZone } from '../features/profile/components
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
+import { usePrefetchTechStacks, useMyTechStacks } from '../features/profile/components/techstack/hooks/useTechStackQueries';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useAiPanel } from '../features/aiChat/hooks/useAiPanel';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
@@ -29,6 +30,7 @@ import StarCloseupController from '../features/profile/components/star/StarClose
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
 import type { MyProfile } from '../features/profile/types/profile';
+import type { Stack } from '../features/profile/components/techstack/types/techStackTypes';
 
 function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
   const teleMode = useTelescopeInteractionStore((s) => s.mode);
@@ -60,11 +62,11 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   );
 }
 
-function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile }) {
+function ReadmePanel({ showReadme, isFirstOpen, user, techStack }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile; techStack: Stack[]; }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
   if (!showReadme || starMode === 'closeup' || repoMode === 'closeup') return null;
-  return <ProfileReadme user={user} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
+  return <ProfileReadme user={user} techStack={techStack} isFirstOpen={isFirstOpen} />;
 }
 
 export default function ProfilePage() {
@@ -90,6 +92,7 @@ export default function ProfilePage() {
   // 씬 준비 전에는 오버레이 모두 숨김 — sceneReady 후 useEffect에서 띄움
   const [showIntro, setShowIntro] = useState(false);
   const [showReturnToast, setShowReturnToast] = useState(false);
+  const [showTechStackModal, setShowTechStackModal] = useState(false);
 
   const [zoomStarted, setZoomStarted] = useState(false);
 
@@ -109,6 +112,9 @@ export default function ProfilePage() {
 
   useInteractionKeys();
   const { isOpen: isAiOpen } = useAiPanel();
+  
+  usePrefetchTechStacks(showIntro);
+  const { data: myStacks = [] } = useMyTechStacks();
 
   // Star store 액션
   const enterZone = useStarInteractionStore((s) => s.enterZone);
@@ -179,7 +185,7 @@ export default function ProfilePage() {
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={profile} />
-        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} />
+        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} techStack={myStacks} />
       </div>
       {/* 우상단 — CameraCard (KeyHints 포함) */}
       <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
@@ -192,6 +198,7 @@ export default function ProfilePage() {
           onFinished={() => {
             setShowIntro(false);
             markLoggedIn(username);
+            setShowTechStackModal(true);
           }}
         />
       )}
@@ -205,6 +212,13 @@ export default function ProfilePage() {
       {/* 망원경 진입 전환 오버레이 — Canvas 바깥(DOM) */}
       <TelescopeTransition />
       <TelescopeConfirmModal username={username} />
+
+      {showTechStackModal && (
+        <TechStackOnboardingModal
+          username={username}
+          onClose={() => setShowTechStackModal(false)}
+        />
+      )}
 
       <Canvas
         shadows="basic"

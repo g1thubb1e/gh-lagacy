@@ -40,9 +40,15 @@ export function TechStackPreview({ username, selectedStacks, disabled = true }: 
             return (
               <span
                 key={s.techStackUuid}
-                className="font-mono text-[11px] px-2 py-[2px] rounded-[3px] border leading-[1.45] whitespace-nowrap"
+                className="font-mono text-[11px] px-2 py-[2px] rounded-[3px] border leading-[1.45] whitespace-nowrap inline-flex items-center gap-[5px]"
                 style={{ color: fg, borderColor: border }}
               >
+                <img
+                  src={s.iconUrl}
+                  alt=""
+                  className="w-3 h-3 object-contain"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
                 {s.name}
               </span>
             );
