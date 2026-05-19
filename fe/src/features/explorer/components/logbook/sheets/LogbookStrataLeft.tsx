@@ -74,8 +74,8 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
         </div>
         
         <h1 className="headline">
-          <span className="italic">{countWord}</span>&nbsp;tongues,<br />
-          <span className="hl">{countWord.toLowerCase()} layers</span>.
+          개발 <span className="hl">언어</span><br />
+          <span className="hl">비율</span> 분석
           <span className="sub">LANG.BYTES · TOTAL {langTotal.toLocaleString()} B · {strataCountStr} STRATA</span>
         </h1>
 
