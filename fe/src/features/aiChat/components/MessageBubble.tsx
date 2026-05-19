@@ -1,7 +1,60 @@
-import type { ReactNode } from "react";
-import type { Message, MessagePart } from "../types/aiTypes";
-import { CodePathChip } from "./CodePathChip";
+import { useEffect, useState, type ReactNode } from 'react';
+import type { Message, MessagePart } from '../types/aiTypes';
+import { CodePathChip } from './CodePathChip';
 
+// ─────────────────────────────────────────────────────────────
+// RobotFace — AI 버블 좌측에 붙는 작은 이모티콘 얼굴
+//   idle      [◕‿◕]
+//   blink     [-‿-]
+//   speaking  [◕o◕] ↔ [◕‿◕]
+//   thinking  [◉_◉]
+type FaceState = 'idle' | 'blink' | 'speaking' | 'thinking';
+
+function RobotFace({ state = 'idle' }: { state?: FaceState }) {
+  const [blink, setBlink] = useState(false);
+  const [mouthOpen, setMouthOpen] = useState(false);
+
+  // idle 상태에서 가끔 깜빡임
+  useEffect(() => {
+    if (state !== 'idle') return;
+    let alive = true;
+    const tick = () => {
+      if (!alive) return;
+      setBlink(true);
+      setTimeout(() => alive && setBlink(false), 140);
+      setTimeout(tick, 2400 + Math.random() * 2200);
+    };
+    const t = setTimeout(tick, 1500 + Math.random() * 1500);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [state]);
+
+  // speaking 상태에서 입 열고 닫기
+  useEffect(() => {
+    if (state !== 'speaking') return;
+    const id = setInterval(() => setMouthOpen((v) => !v), 180);
+    return () => clearInterval(id);
+  }, [state]);
+
+  let face: string;
+  if (state === 'thinking') face = '[◉_◉]';
+  else if (state === 'speaking') face = mouthOpen ? '[◕o◕]' : '[◕‿◕]';
+  else face = blink ? '[-‿-]' : '[◕‿◕]';
+
+  return (
+    <div
+      aria-hidden="true"
+      className="font-mono text-[12px] leading-none text-term-ai select-none whitespace-nowrap shrink-0 self-end mr-1.5 mb-0.5 tracking-[0.02em]"
+    >
+      {face}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// 기존 renderParts 그대로 유지
 interface TypingProps {
   charLimit: number;
   isActive: boolean;
@@ -16,23 +69,21 @@ interface Props {
 function renderParts(
   parts: MessagePart[],
   limit: number | undefined,
-  onZoom: Props["onZoom"],
+  onZoom: Props['onZoom'],
   showCursor: boolean,
 ): ReactNode[] {
   let used = 0;
   const out: ReactNode[] = [];
-  const isLimited = typeof limit === "number";
+  const isLimited = typeof limit === 'number';
 
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
     if (isLimited && used >= limit) break;
 
-    if (p.type === "code") {
-      out.push(
-        <CodePathChip key={i} path={p.value} onZoom={() => onZoom?.(p.node ?? "")} />,
-      );
+    if (p.type === 'code') {
+      out.push(<CodePathChip key={i} path={p.value} onZoom={() => onZoom?.(p.node ?? '')} />);
       used += 1;
-    } else if (p.type === "br") {
+    } else if (p.type === 'br') {
       out.push(<br key={i} />);
       used += 1;
     } else {
@@ -40,12 +91,12 @@ function renderParts(
       const remaining = isLimited ? Math.max(0, limit - used) : v.length;
       const shown = remaining >= v.length ? v : v.slice(0, remaining);
       const className =
-        p.type === "em"
-          ? "text-term-code font-semibold"
-          : p.type === "dim"
-            ? "text-term-ink-dim italic"
-            : undefined;
-      out.push(<span key={i} className={className}>{shown}</span>);
+        p.type === 'em' ? 'text-term-code font-semibold' : p.type === 'dim' ? 'text-term-ink-dim italic' : undefined;
+      out.push(
+        <span key={i} className={className}>
+          {shown}
+        </span>,
+      );
       used += shown.length;
       if (isLimited && shown.length < v.length) break;
     }
@@ -64,30 +115,28 @@ function renderParts(
 }
 
 export function MessageBubble({ msg, onZoom, typing }: Props) {
-  const isUser = msg.role === "user";
+  const isUser = msg.role === 'user';
   const showCursor = typing?.isActive ?? false;
+  const faceState: FaceState = typing?.isActive ? 'speaking' : 'idle';
 
   return (
-    <div className={`flex items-end mb-3 ${isUser ? "flex-row-reverse" : "flex-row"}`}>
+    <div className={`flex items-end mb-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
+      {/* AI 버블 좌측에 얼굴 — 버블보다 먼저 렌더해서 좌측에 배치 */}
+      {!isUser && <RobotFace state={faceState} />}
+
       {/* 버블 */}
       <div className="relative bg-term-inset border border-term-line max-w-[82%] px-3 py-2.5">
-        {/* accent bar — AI 좌측 / User 우측, 상하 8px 인셋 */}
-        <div
-          className={`absolute top-2 bottom-2 w-0.5 ${
-            isUser ? "right-0 bg-term-user" : "left-0 bg-term-ai"
-          }`}
-        />
+        {/* accent bar */}
+        <div className={`absolute top-2 bottom-2 w-0.5 ${isUser ? 'right-0 bg-term-user' : 'left-0 bg-term-ai'}`} />
 
         {/* 헤더: ▸ ROLE · time */}
         <div
           className={`flex items-center gap-1.5 mb-1.5 font-mono text-[10px] tracking-[.10em] uppercase select-none ${
-            isUser ? "flex-row-reverse" : "flex-row"
+            isUser ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
-          <span className={isUser ? "text-term-user" : "text-term-ai"}>▸</span>
-          <span className={isUser ? "text-term-user" : "text-term-ai"}>
-            {isUser ? "YOU" : "DEV-UNIT"}
-          </span>
+          <span className={isUser ? 'text-term-user' : 'text-term-ai'}>▸</span>
+          <span className={isUser ? 'text-term-user' : 'text-term-ai'}>{isUser ? 'YOU' : 'DEV-UNIT'}</span>
           <span className="text-term-ink-dimmer">·</span>
           <span className="text-term-ink-dimmer tracking-[.06em]">{msg.time}</span>
         </div>
@@ -95,7 +144,7 @@ export function MessageBubble({ msg, onZoom, typing }: Props) {
         {/* 본문 */}
         <div
           className={`font-mono text-[13px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
-            isUser ? "text-right" : "text-left"
+            isUser ? 'text-right' : 'text-left'
           }`}
         >
           {renderParts(msg.parts, typing?.charLimit, onZoom, showCursor)}

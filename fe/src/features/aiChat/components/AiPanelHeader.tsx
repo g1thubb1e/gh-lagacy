@@ -1,4 +1,4 @@
-import { DevUnitAvatar } from "./DevUnitAvatar";
+import { DevUnitAvatar } from './DevUnitAvatar';
 
 interface Props {
   onClose: () => void;
@@ -18,9 +18,8 @@ export function AiPanelHeader({ onClose, thinking }: Props) {
           <span>v0.4</span>
         </div>
         <div className="flex items-baseline gap-1.5 font-mono text-[15px] font-semibold text-term-ink">
-          <span className="text-term-prompt">{">"}</span>
-          <span>도울 일이 있어?</span>
-          <span className="inline-block w-1.5 h-3 bg-term-ink ml-0.5 -mb-px animate-term-blink" />
+          <span className="text-term-prompt">{'>'}</span>
+          <span>궁금한게 있으신가요?</span>
         </div>
       </div>
       <div className="flex gap-1.5">
@@ -30,11 +29,11 @@ export function AiPanelHeader({ onClose, thinking }: Props) {
           aria-label="패널 닫기"
           title="닫기"
           className="
-            w-6 h-6 border border-term-line bg-transparent
-            text-term-ink-dim text-[13px] leading-none
+            p-1 bg-transparent
+            text-term-ink-dim text-[24px] leading-none
             flex items-center justify-center
             cursor-pointer transition-colors
-            hover:text-term-ink hover:border-term-ink-dim hover:bg-white/[.03]
+            hover:text-white
           "
         >
           ×
