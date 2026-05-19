@@ -1,30 +1,67 @@
-import { apiFetch } from "../../../api/apiClient";
-import type { AiChatRequest, AiChatResponse } from "../types/aiTypes";
+import { streamSse, type SseEvent } from '../../../api/sseClient';
 
-// TODO: 백엔드 엔드포인트 확정 시 아래 _realChat 으로 교체
-// const _realChat = (req: AiChatRequest) =>
-//   apiFetch<AiChatResponse>("/v1/ai/chat", {
-//     method: "POST",
-//     body: JSON.stringify(req),
-//   });
-
-void apiFetch; // 실제 연동 전까지 import 유지용 (교체 시 삭제)
-
-export const aiApi = {
-  /** AI 채팅 요청. 현재는 mock 응답 반환. */
-  chat: async (_req: AiChatRequest): Promise<AiChatResponse> => {
-    await new Promise<void>((r) => setTimeout(r, 1200 + Math.random() * 800));
-    return {
-      parts: [{ type: "text", value: "현재 백엔드 연동 준비 중이에요. 곧 돌아올게요!" }],
-    };
-  },
+export type DoneMeta = {
+  conversationUuid: string;
+  repoUuid: string;
+  intent?: string;
+  sources?: unknown[];
+  topNode?: string;
+  keyNodes?: string[];
 };
 
-/*
- * 사용 예시 (백엔드 연동 완료 후):
- *
- *   const { sendMessage } = useAiChat("acme-org/atlas-platform");
- *   sendMessage("로그인 방식은?");
- *   // → aiApi.chat({ repoId: "acme-org/atlas-platform", query: "로그인 방식은?" })
- *   // → POST /v1/ai/chat  →  AiChatResponse { parts: [...] }
- */
+export type StreamHandlers = {
+  onToken: (chunk: string) => void;
+  onDone: (meta: DoneMeta) => void;
+  onError?: (e: unknown) => void;
+  signal?: AbortSignal;
+};
+
+function isDoneMeta(v: unknown): v is DoneMeta {
+  return typeof v === 'object' && v !== null && 'conversationUuid' in v;
+}
+
+function makeEventHandler(handlers: StreamHandlers) {
+  return (e: SseEvent) => {
+    try {
+      const parsed = JSON.parse(e.data) as { data: unknown };
+      if (e.event === 'token') {
+        const inner = parsed.data as { content?: string };
+        if (inner?.content) handlers.onToken(inner.content);
+      } else if (e.event === 'done') {
+        if (isDoneMeta(parsed.data)) handlers.onDone(parsed.data);
+      }
+    } catch (err) {
+      console.error('[SSE] JSON parse error:', err);
+    }
+  };
+}
+
+export function streamNewChat(
+  args: { repoUuid: string; question: string },
+  handlers: StreamHandlers,
+): Promise<void> {
+  return streamSse(
+    '/v1/agent/conversations/query',
+    {
+      method: 'POST',
+      body: JSON.stringify({ repoUuid: args.repoUuid, question: args.question }),
+      signal: handlers.signal,
+    },
+    makeEventHandler(handlers),
+  );
+}
+
+export function streamContinueChat(
+  args: { conversationUuid: string; question: string },
+  handlers: StreamHandlers,
+): Promise<void> {
+  return streamSse(
+    `/v1/agent/conversations/${args.conversationUuid}/query`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ question: args.question }),
+      signal: handlers.signal,
+    },
+    makeEventHandler(handlers),
+  );
+}

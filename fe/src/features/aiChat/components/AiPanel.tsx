@@ -14,10 +14,11 @@ const FOCUSABLE_SEL =
 interface Props {
   onClose: () => void;
   repoName?: string;
+  repoUuid?: string;
 }
 
-export function AiPanel({ onClose, repoName }: Props) {
-  const { messages, thinking, typingIdx, typingChars, sendMessage: sendAiMessage } = useAiChat();
+export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
+  const { messages, thinking, typingIdx, typingChars, sendMessage: sendAiMessage } = useAiChat(repoUuid);
   const panelRef = useRef<HTMLElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
