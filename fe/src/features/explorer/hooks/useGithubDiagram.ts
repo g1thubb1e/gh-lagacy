@@ -36,18 +36,6 @@ export function useGithubDiagram(searchQuery: string) {
           });
         } catch (err: any) {
           console.error('Failed to trigger generation via apiFetch', err);
-          const msg = err instanceof Error ? err.message : String(err);
-          if (msg.includes('401')) {
-            toast.error('세션이 만료되었거나 권한이 없습니다. (401 Unauthorized)');
-          } else if (msg.includes('403')) {
-            toast.error('해당 레포지토리에 접근할 수 없습니다. (403 Forbidden)');
-          } else if (msg.includes('404')) {
-            toast.error('레포지토리를 찾을 수 없습니다. (404 Not Found)');
-          } else if (msg.includes('500')) {
-            toast.error('서버에서 파싱 중 오류가 발생했습니다. (500 Internal Server Error)');
-          } else {
-            toast.error(`데이터 생성 요청 실패: ${msg}`);
-          }
         }
       };
 

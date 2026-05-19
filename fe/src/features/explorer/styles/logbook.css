@@ -485,9 +485,22 @@ foreignObject div {
       var(--paper)      0px, var(--paper)      1px,
       var(--paper-deep) 1px, var(--paper-deep) 2px,
       var(--paper-edge) 2px, var(--paper-edge) 3px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
 }
-.edge.left  { left: -8px;  border-right: 1px solid oklch(0.78 0.012 85); }
-.edge.right { right: -8px; border-left:  1px solid oklch(0.78 0.012 85); }
+.edge.left  { left: -8px;  border-right: 1px solid oklch(0.78 0.012 85); transform-origin: right center; }
+.edge.right { right: -8px; border-left:  1px solid oklch(0.78 0.012 85); transform-origin: left center; }
+
+.book.closed-front .edge.left {
+  opacity: 0;
+  transform: translateX(6px) scaleX(0.5);
+  pointer-events: none;
+}
+
+.book.closed-back .edge.right {
+  opacity: 0;
+  transform: translateX(-6px) scaleX(0.5);
+  pointer-events: none;
+}
 
 /* Fake drop-shadow underneath the book (can't use CSS filter — flattens 3D). */
 .book-shadow {
