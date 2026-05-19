@@ -61,8 +61,6 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
     return () => clearTimeout(timer);
   }, [repo]);
 
-  const numberWords = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
-  const countWord = numberWords[languages.length] || languages.length.toString();
   const strataCountStr = languages.length.toString().padStart(2, '0');
 
   return (
@@ -72,7 +70,7 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
           <div>§ 02A — <b>STRATA</b> / SOURCE BYTES</div>
           <div className="pn">PAGE 004</div>
         </div>
-        
+
         <h1 className="headline">
           개발 <span className="hl">언어</span><br />
           <span className="hl">비율</span> 분석
@@ -88,14 +86,14 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
               const pct = langTotal > 0 ? (l.bytes / langTotal) * 100 : 0;
               const color = LANGUAGE_COLORS[l.name] || COLORS[i % COLORS.length];
               return (
-                <div 
-                  key={`seg-${l.name}`} 
-                  className="seg" 
-                  style={{ 
-                    flex: `${pct} 0 0`, 
+                <div
+                  key={`seg-${l.name}`}
+                  className="seg"
+                  style={{
+                    flex: `${pct} 0 0`,
                     background: color,
-                    display: pct > 0 ? 'block' : 'none' 
-                  }} 
+                    display: pct > 0 ? 'block' : 'none'
+                  }}
                   title={`${l.name} ${pct.toFixed(2)}%`}
                 />
               );
@@ -108,8 +106,8 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
               const barWidth = Math.max(1.2, pct);
               const color = LANGUAGE_COLORS[l.name] || COLORS[i % COLORS.length];
               return (
-                <div 
-                  key={l.name} 
+                <div
+                  key={l.name}
                   className={`stratum ${i === 0 ? 'major' : ''}`}
                   style={{ '--swatch': color } as React.CSSProperties}
                 >
@@ -118,8 +116,8 @@ export const LogbookStrataLeft = React.memo(({ repo }: { repo: RepoData }) => {
                     <span className="lang-name">{l.name}</span>
                   </div>
                   <div className="bar-cell">
-                    <div 
-                      className="pct-bar" 
+                    <div
+                      className="pct-bar"
                       data-w={barWidth}
                       style={{ width: animate ? `${barWidth}%` : '0%' }}
                     ></div>
