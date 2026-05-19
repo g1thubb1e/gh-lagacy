@@ -56,7 +56,7 @@ function highlight(line: string, ext: string) {
 }
 
 export const FileDetailPage = React.memo(({ repo, filePath, active }: { repo: RepoData, filePath: string | null, active: boolean }) => {
-  const { data: fileData, isLoading } = useLogbookContent(repo?.parseData?.owner, repo?.name, filePath || undefined);
+  const { data: fileData, isLoading, isError } = useLogbookContent(repo?.parseData?.owner, repo?.name, filePath || undefined);
 
   const parts = (filePath || "").split("/");
   const name = parts[parts.length - 1];
@@ -66,12 +66,13 @@ export const FileDetailPage = React.memo(({ repo, filePath, active }: { repo: Re
   const ext = dot > 0 ? name.slice(dot) : "";
 
   const content = useMemo(() => {
+    if (isError) return "";
     if (!fileData?.content) return isLoading ? "Loading..." : "";
     if (fileData.encoding === 'base64') {
       try { return atob(fileData.content); } catch { return fileData.content; }
     }
     return fileData.content;
-  }, [fileData, isLoading]);
+  }, [fileData, isLoading, isError]);
 
   const lines = useMemo(() => (content || "").split("\n"), [content]);
 
@@ -191,7 +192,11 @@ export const FileDetailPage = React.memo(({ repo, filePath, active }: { repo: Re
         <div className="file-code">
           <div className="file-code-inner">
             <pre>
-              {active ? (
+              {isError ? (
+                <div style={{ padding: '24px', color: 'var(--ink-fade)', textAlign: 'center', fontFamily: 'Pretendard, sans-serif', fontSize: '13.5px', letterSpacing: '0.02em' }}>
+                  존재하지 않는 파일이거나 디렉토리입니다.
+                </div>
+              ) : active ? (
                 highlightedLines
               ) : (
                 <div style={{ padding: '20px', color: 'var(--ink-fade)' }}>Loading code entry...</div>

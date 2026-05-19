@@ -1,10 +1,13 @@
 .logbook-root {
   --ink: #14110d;
+  --ink-mid: oklch(0.45 0.012 90);
   --ink-soft: #6b6357;
   --ink-fade: #a89e8a;
-  --paper: #e9e0cc;
-  --paper-light: #f1ead9;
-  --paper-shadow: #c9bea1;
+  --paper: oklch(0.965 0.006 92);
+  --paper-light: oklch(0.98 0.004 92);
+  --paper-shadow: oklch(0.89 0.010 88);
+  --paper-deep: oklch(0.93 0.008 88);
+  --paper-edge: oklch(0.86 0.012 86);
   --cover: #0a0a0a;
   --cover-fg: #f4ede0;
   --accent: oklch(0.88 0.22 125);
@@ -212,13 +215,47 @@ foreignObject div {
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: var(--modal-bg);
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 60%, oklch(0.17 0.01 90) 0%, var(--modal-bg) 70%),
+    var(--modal-bg);
   z-index: 9999;
   display: grid;
   place-items: center;
   overflow: hidden;
   contain: strict;
   /* Performance optimization: isolate modal from background layout */
+}
+
+/* Ticker Marquee */
+.ticker {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 72px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+}
+.ticker-track {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: marquee 70s linear infinite;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: oklch(0.55 0.01 90);
+}
+.ticker-track span {
+  padding: 0 28px;
+}
+.ticker-track .accent {
+  color: var(--accent);
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
 }
 
 @keyframes modalIn {
@@ -439,6 +476,19 @@ foreignObject div {
   z-index: 30; pointer-events: none;
 }
 
+/* edge stacks on left and right (paper depth) */
+.edge {
+  position: absolute; top: 0; bottom: 0; width: 8px; z-index: 0;
+  background:
+    repeating-linear-gradient(
+      to right,
+      var(--paper)      0px, var(--paper)      1px,
+      var(--paper-deep) 1px, var(--paper-deep) 2px,
+      var(--paper-edge) 2px, var(--paper-edge) 3px);
+}
+.edge.left  { left: -8px;  border-right: 1px solid oklch(0.78 0.012 85); }
+.edge.right { right: -8px; border-left:  1px solid oklch(0.78 0.012 85); }
+
 /* Fake drop-shadow underneath the book (can't use CSS filter — flattens 3D). */
 .book-shadow {
   position: absolute;
@@ -506,9 +556,18 @@ foreignObject div {
   /* Performance: Isolate layout, paint, and size during animations */
 }
 
+.sheet-face.front {
+  box-shadow:
+    inset 12px 0 24px oklch(0 0 0 / 0.10),
+    0 6px 24px oklch(0 0 0 / 0.18);
+}
+
 .sheet-face.back {
   transform: rotateY(180deg) translateZ(0);
   opacity: 0;
+  box-shadow:
+    inset -12px 0 24px oklch(0 0 0 / 0.10),
+    0 6px 24px oklch(0 0 0 / 0.18);
 }
 
 .sheet.flipped .sheet-face.front {
@@ -533,21 +592,19 @@ foreignObject div {
 }
 
 .page-paper::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  /* Removed heavy SVG filter */
-  background: rgba(0, 0, 0, 0.02);
-  pointer-events: none;
-  opacity: 0.5;
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 8;
+  background:
+    radial-gradient(ellipse at 0% 0%, oklch(0.92 0.008 85 / 0.25), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, oklch(0.92 0.008 85 / 0.18), transparent 60%);
+  mix-blend-mode: multiply;
+  opacity: 1;
 }
 
-.page-paper.is-left::after {
-  display: none;
-}
-
-.page-paper.is-right::after {
-  display: none;
+.page-paper::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 9;
+  background-image: radial-gradient(circle at 1px 1px, oklch(0 0 0 / 0.022) 1px, transparent 1.5px);
+  background-size: 4px 4px;
+  mix-blend-mode: multiply;
 }
 
 /* ===== COVER ===== */
@@ -1724,7 +1781,7 @@ foreignObject div {
 .corner-curl {
   position: absolute; right: 0; bottom: 0; width: 56px; height: 56px;
   cursor: pointer; z-index: 20;
-  background: linear-gradient(135deg, transparent 50%, var(--paper-shadow) 50%, #c1b595 100%);
+  background: linear-gradient(135deg, transparent 50%, var(--paper-deep) 50%, var(--paper-edge) 100%);
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   transition: width 0.4s ease, height 0.4s ease, filter 0.4s ease;
   filter: drop-shadow(-2px -2px 4px rgba(0,0,0,0.15));
@@ -1733,7 +1790,7 @@ foreignObject div {
 .corner-curl-l {
   position: absolute; left: 0; bottom: 0; width: 56px; height: 56px;
   cursor: pointer; z-index: 20;
-  background: linear-gradient(225deg, transparent 50%, var(--paper-shadow) 50%, #c1b595 100%);
+  background: linear-gradient(225deg, transparent 50%, var(--paper-deep) 50%, var(--paper-edge) 100%);
   clip-path: polygon(0 0, 100% 100%, 0 100%);
   transition: width 0.4s ease, height 0.4s ease;
   filter: drop-shadow(2px -2px 4px rgba(0,0,0,0.15));
@@ -1865,6 +1922,7 @@ foreignObject div {
   background: var(--accent); color: var(--ink);
   padding: 2px 10px 8px; line-height: 0.9;
   font-style: italic;
+  white-space: nowrap;
 }
 .stL .headline .sub {
   display: block;
@@ -1873,56 +1931,134 @@ foreignObject div {
   color: var(--ink-soft); margin-top: 16px;
 }
 
+/* ===== Strata (language chart) ===== */
+.strata-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.strata-totalbar {
+  display: flex;
+  height: 22px;
+  border: 1px solid var(--ink);
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+.strata-totalbar .seg {
+  height: 100%;
+  transition: flex-grow 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.strata-totalbar .seg + .seg {
+  border-left: 1px solid var(--paper);
+}
+.strata-axis {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-mid);
+  text-transform: uppercase;
+  padding-bottom: 4px;
+}
 .strata {
-  display: flex; flex-direction: column;
-  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  border-top: 1.5px solid var(--ink);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .stratum {
   position: relative;
-  display: grid; grid-template-columns: 1fr 200px;
-  border-bottom: 1px solid var(--rule);
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: 26px 140px 1fr 110px;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid oklch(0.82 0.012 85);
+  padding: 14px 4px;
+  flex-shrink: 0;
 }
-.stratum .bar-cell {
-  position: relative;
-  background: var(--paper-shadow);
-  overflow: hidden;
-}
-.stratum .pct-bar {
-  position: absolute; left: 0; top: 0; bottom: 0;
-  background: var(--ink);
-  transition: width 1.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.stratum:nth-child(1) .pct-bar { background: var(--ink); }
-.stratum:nth-child(2) .pct-bar { background: var(--accent); }
-.stratum:nth-child(3) .pct-bar { background: rgba(20, 17, 13, 0.6); }
-.stratum:nth-child(4) .pct-bar { background: rgba(20, 17, 13, 0.4); }
-.stratum:nth-child(5) .pct-bar { background: rgba(20, 17, 13, 0.2); }
-.stratum .pct-bar::after {
-  content: ''; position: absolute; inset: 0;
-  background-image: repeating-linear-gradient(45deg, transparent 0 4px, rgba(255,255,255,0.1) 4px 5px);
-}
-.stratum .meta {
-  padding: 14px 14px;
-  display: flex; flex-direction: column; gap: 2px;
-  background: var(--paper);
-  border-left: 1px solid var(--rule);
-  position: relative;
+.stratum.major { padding: 22px 4px; }
+.stratum .rank {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-mid);
 }
 .stratum .lang {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 24px; font-weight: 500; letter-spacing: -0.01em;
-  line-height: 1; color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
 }
-.stratum.major .lang { font-size: 36px; font-weight: 600; }
-.stratum .bytes {
-  font-family: 'JetBrains Mono', monospace; font-size: 10px;
-  color: var(--ink-soft); letter-spacing: 0.1em; text-transform: uppercase;
+.stratum .lang-name {
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+}
+.stratum .lang::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: var(--swatch, var(--ink));
+  border: 1px solid var(--ink);
+  flex: 0 0 auto;
+}
+.stratum.major .lang { font-size: 32px; }
+.stratum.major .lang::before { width: 16px; height: 16px; }
+.stratum .bar-cell {
+  position: relative;
+  height: 14px;
+  background: var(--paper-deep);
+  border: 1px solid oklch(0.78 0.012 85);
+  overflow: hidden;
+}
+.stratum.major .bar-cell { height: 22px; }
+.stratum .pct-bar {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  background: var(--swatch, var(--ink));
+  transition: width 1.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stratum .figures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
 }
 .stratum .pct {
-  font-family: 'JetBrains Mono', monospace; font-size: 11px;
-  color: var(--ink); font-weight: 500;
-  position: absolute; right: 14px; bottom: 12px; letter-spacing: 0.05em;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stratum.major .pct { font-size: 32px; }
+.stratum .pct .unit {
+  font-size: 0.55em;
+  font-weight: 500;
+  color: var(--ink-mid);
+  margin-left: 2px;
+}
+.stratum .bytes {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-mid);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
 }
 
 .stR {
@@ -1947,7 +2083,7 @@ foreignObject div {
   color: var(--ink-soft); margin-top: 16px;
 }
 
-.stack-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+.stack-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule); flex: 1; min-height: 0; overflow: hidden; }
 .instrument {
   display: grid;
   grid-template-columns: 30px 1fr auto;
@@ -1972,6 +2108,14 @@ foreignObject div {
 .instrument .hex {
   font-family: 'JetBrains Mono', monospace; font-size: 10px;
   color: var(--ink-soft); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.instrument .name .role {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: var(--ink-mid);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 400;
 }
 .instrument.featured {
   background: var(--ink); color: var(--paper);

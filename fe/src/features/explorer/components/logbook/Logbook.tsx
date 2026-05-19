@@ -75,6 +75,23 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
     setAnimatingIndex(idx);
     const t = setTimeout(() => setAnimatingIndex(null), FLIP_MS + 80);
     prevFlipped.current = flipped;
+
+    // Trigger bar animations on language strata when visible (flipped === 2)
+    if (flipped === 2) {
+      setTimeout(() => {
+        const strataNodes = document.querySelectorAll('.stratum .pct-bar');
+        strataNodes.forEach(n => {
+          const el = n as HTMLElement;
+          const target = el.dataset.w ? `${el.dataset.w}%` : '0%';
+          el.style.transition = 'none';
+          el.style.width = '0%';
+          void el.offsetWidth; // Force reflow
+          el.style.transition = 'width 1.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+          el.style.width = target;
+        });
+      }, 500);
+    }
+
     return () => clearTimeout(t);
   }, [flipped]);
 
@@ -87,6 +104,9 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
         <div className="book-shadow" />
         <div className="book-base-left" />
         <div className="book-base-right" />
+
+        <div className="edge left" />
+        <div className="edge right" />
 
         {sheets.map((s, i) => (
           <Sheet
