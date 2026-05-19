@@ -1,6 +1,5 @@
 package com.ssafy.githubble.domain.github.controller;
 
-import com.ssafy.githubble.domain.github.dto.request.GitHubRepositoryParseRequest;
 import com.ssafy.githubble.domain.github.dto.response.*;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
@@ -11,13 +10,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -104,16 +101,17 @@ public class GitHubRepositoryController {
     }
 
     @Operation(
-            summary = "GitHub 저장소 파싱",
-            description = "owner/repo를 입력받아 로그인 사용자의 GitHub access token으로 public 저장소 메타데이터, 언어, 트리, README, 설정 파일 목록을 수집합니다. 요청 필드: owner 필수, repo 필수."
+            summary = "GitHub 저장소 파싱 결과 조회(시연까지는 POST parse와 동일)",
+            description = "owner/repo를 입력받아 로그인 사용자의 GitHub access token으로 public 저장소 메타데이터, 언어, 트리, README, 설정 파일 목록을 수집합니다. 발표 전 FE 연동을 위한 임시 구현으로, 기존 POST parse와 동일한 파싱 로직을 재사용합니다."
     )
-    @PostMapping("/repositories/parse")
-    public ResponseEntity<ApiResult<ParsedRepositoryResponse>> parseRepository(
+    @GetMapping("/{owner}/{repo}/parse-result")
+    public ResponseEntity<ApiResult<ParsedRepositoryResponse>> getParsedRepository(
             HttpServletRequest httpServletRequest,
-            @Valid @RequestBody GitHubRepositoryParseRequest request
+            @PathVariable String owner,
+            @PathVariable String repo
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
-        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(appuserId, request.owner(), request.repo());
+        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(appuserId, owner, repo);
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 
