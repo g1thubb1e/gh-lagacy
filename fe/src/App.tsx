@@ -6,6 +6,7 @@ import { queryClient } from './lib/queryClient';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 import ExplorerPage from './pages/ExplorerPage';
+import { AiPanelPortal } from './features/aiChat/components/AiPanelPortal';
 
 const LEVA_ENABLED = import.meta.env.VITE_USE_LEVA === 'true';
 
@@ -21,6 +22,8 @@ export default function App() {
           <Route path="/explorer" element={<ExplorerPage />} />
           <Route path="/explorer/:owner/:repo" element={<ExplorerPage />} />
         </Routes>
+        {/* 어느 페이지에서든 ?ai=open 으로 AI 패널 열림 */}
+        <AiPanelPortal />
       </BrowserRouter>
     </QueryClientProvider>
   );

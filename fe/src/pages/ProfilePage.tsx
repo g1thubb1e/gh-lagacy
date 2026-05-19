@@ -21,6 +21,7 @@ import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
 import { MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
+import { useAiPanel } from '../features/aiChat/hooks/useAiPanel';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
@@ -107,6 +108,7 @@ export default function ProfilePage() {
   };
 
   useInteractionKeys();
+  const { isOpen: isAiOpen } = useAiPanel();
 
   // Star store 액션
   const enterZone = useStarInteractionStore((s) => s.enterZone);
@@ -206,7 +208,8 @@ export default function ProfilePage() {
 
       <Canvas
         shadows="basic"
-        dpr={[1, 1.5]}
+        dpr={isAiOpen ? [1, 1] : [1, 1.5]}
+        frameloop={isAiOpen ? "demand" : "always"}
         performance={{ min: 0.5 }}
         gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
