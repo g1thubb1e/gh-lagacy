@@ -65,6 +65,9 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
     { front: <FileDetailPage repo={repo} filePath={selectedFile} active />, back: <BackCover repo={repo} /> },
   ], [repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selectedFile, onSelectFile]);
 
+  const [leftScale, setLeftScale] = useState(flipped / TOTAL_SHEETS);
+  const [rightScale, setRightScale] = useState((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
   const prevFlipped = useRef(flipped);
 
@@ -92,7 +95,29 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
       }, 500);
     }
 
-    return () => clearTimeout(t);
+    let timerId: any;
+    if (flipped > prev) {
+      // Flipping forward (right to left):
+      // Right stack thickness decreases immediately
+      setRightScale((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+      // Left stack thickness increases only after the page lands
+      timerId = setTimeout(() => {
+        setLeftScale(flipped / TOTAL_SHEETS);
+      }, FLIP_MS);
+    } else {
+      // Flipping backward (left to right):
+      // Left stack thickness decreases immediately
+      setLeftScale(flipped / TOTAL_SHEETS);
+      // Right stack thickness increases only after the page lands
+      timerId = setTimeout(() => {
+        setRightScale((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+      }, FLIP_MS);
+    }
+
+    return () => {
+      clearTimeout(t);
+      if (timerId) clearTimeout(timerId);
+    };
   }, [flipped]);
 
   const isClosedFront = flipped === 0;
@@ -100,9 +125,22 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
   const canPrev = flipped > 0;
   const canNext = flipped < TOTAL_SHEETS;
 
+  const leftOpacity = leftScale === 0 ? 0 : 0.3 + 0.7 * leftScale;
+  const rightOpacity = rightScale === 0 ? 0 : 0.3 + 0.7 * rightScale;
+
+  const bookStyle = {
+    '--left-scale': leftScale,
+    '--left-opacity': leftOpacity,
+    '--right-scale': rightScale,
+    '--right-opacity': rightOpacity,
+  } as React.CSSProperties;
+
   return (
     <div className="book-stage">
-      <div className={`book${open ? ' entering' : ''}${isClosedFront ? ' closed-front' : ''}${isClosedBack ? ' closed-back' : ''}`}>
+      <div 
+        className={`book${open ? ' entering' : ''}${isClosedFront ? ' closed-front' : ''}${isClosedBack ? ' closed-back' : ''}`}
+        style={bookStyle}
+      >
         <div className="book-shadow" />
         <div className="book-base-left" />
         <div className="book-base-right" />

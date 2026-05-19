@@ -12,7 +12,8 @@ export function RingSystem({ isVisible, children }: { isVisible: boolean, childr
       // Early out: stop updating matrix when scale is already at target
       if (Math.abs(groupRef.current.scale.x - targetScale) > 0.005) {
         targetVec.set(targetScale, targetScale, targetScale)
-        groupRef.current.scale.lerp(targetVec, delta * 5)
+        const dt = Math.min(delta, 0.1)
+        groupRef.current.scale.lerp(targetVec, dt * 5)
       }
     }
   })
