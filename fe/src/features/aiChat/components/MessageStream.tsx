@@ -1,0 +1,60 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { Message } from "../types/aiTypes";
+import { totalCharCount } from "../hooks/useTypingEffect";
+import { MessageBubble } from "./MessageBubble";
+
+function AnalyzingDots() {
+  return (
+    <div className="flex items-center gap-2 pb-3 font-mono text-[11px] text-term-ink-dim tracking-[.08em]">
+      <span className="text-term-ai">DEV-UNIT</span>
+      <span>분석 중</span>
+      <span className="inline-block w-5">...</span>
+    </div>
+  );
+}
+
+interface Props {
+  messages: Message[];
+  thinking: boolean;
+  typingIdx: number;
+  typingChars: number;
+  onZoom?: (nodeId: string) => void;
+}
+
+export function MessageStream({ messages, thinking, typingIdx, typingChars, onZoom }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  };
+
+  useLayoutEffect(scrollToBottom, [messages.length, thinking]);
+  useEffect(() => {
+    const t = setTimeout(scrollToBottom, 50);
+    return () => clearTimeout(t);
+  }, [typingChars]);
+
+  return (
+    <div
+      ref={scrollRef}
+      className="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-term-line"
+    >
+      {messages.map((msg, i) => {
+        const isTypingThis = i === typingIdx;
+        const total = totalCharCount(msg.parts);
+        const isActive = isTypingThis && typingChars < total;
+        return (
+          <MessageBubble
+            key={msg.id}
+            msg={msg}
+            onZoom={onZoom}
+            typing={isTypingThis ? { charLimit: typingChars, isActive } : undefined}
+          />
+        );
+      })}
+      {thinking && <AnalyzingDots />}
+    </div>
+  );
+}

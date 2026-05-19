@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useAiPanel } from '../features/aiChat/hooks/useAiPanel'
 import { useParams, useNavigate } from 'react-router-dom'
 import { GithubSpaceScene } from '../features/explorer/components/scene/GithubSpaceScene'
 import { useGithubData } from '../features/explorer/hooks/useGithubData'
@@ -35,6 +36,7 @@ export default function ExplorerPage() {
   const [activeRepoIdx, setActiveRepoIdx] = useState(0)
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [isLogbookOpen, setIsLogbookOpen] = useState(false)
+  const { isOpen: isAiPanelOpen } = useAiPanel()
 
   const { data: diagram, isLoading: diagramLoading, isError: diagramFailed, refetch: refetchDiagram } = useLogbookDiagram(
     owner,
@@ -140,6 +142,7 @@ export default function ExplorerPage() {
         isSceneVisible={sceneVisible}
         isWarping={isWarping}
         isPaused={isLogbookOpen}
+        isAiPanelOpen={isAiPanelOpen}
         selectedPart={selectedPart}
         onSelectPart={setSelectedPart}
         onHoverPart={setHoveredPart}
