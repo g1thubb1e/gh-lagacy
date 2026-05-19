@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import mermaid from 'mermaid';
 import { useLogbookSearch } from '../../../hooks/useLogbookData';
+import { extractFilePathFromMermaidNode, isMermaidNodeMatchingPath } from '../../../../../utils/logbookParser';
 import type { RepoData } from '../../../../../types/github';
 
 mermaid.initialize({
@@ -78,31 +79,7 @@ function ZoomableMermaid({ code, diagramReady, diagramLoading, diagramFailed, fe
     e.preventDefault();
     e.stopPropagation();
 
-    // 1. URL 앵커 태그가 있다면 최우선적으로 리포지토리 상대 경로 추출 (ex: src/App.tsx)
-    const anchorEl = node.closest('a') || node.querySelector('a');
-    const href = anchorEl?.getAttribute('href') || anchorEl?.getAttribute('xlink:href');
-    
-    let text = "";
-    if (href) {
-      const blobMatch = href.match(/\/blob\/[^/]+\/(.+)$/);
-      if (blobMatch) {
-        text = decodeURIComponent(blobMatch[1]);
-      }
-    }
-
-    // 2. 앵커 태그가 없거나 매칭 실패 시 텍스트 파싱 폴백
-    if (!text) {
-      const labelEl = node.querySelector('.nodeLabel, foreignObject span, foreignObject div, foreignObject p, .label, text');
-      text = labelEl?.textContent?.replace(/\s+/g, ' ').trim() || node.textContent?.trim() || "";
-      text = text.replace(/^["'](.*)["']$/, '$1');
-
-      // 대괄호 안에 들어있는 파일명만 추출 시도 (ex: AppOrchestrator [App.tsx] -> App.tsx)
-      const bracketMatch = text.match(/\[([^\]]+)\]/);
-      if (bracketMatch) {
-        text = bracketMatch[1].trim();
-      }
-    }
-
+    const text = extractFilePathFromMermaidNode(node);
     if (text) {
       onSelect(text);
     }
@@ -141,20 +118,7 @@ function ZoomableMermaid({ code, diagramReady, diagramLoading, diagramFailed, fe
     innerRef.current.querySelectorAll(".node, .mermaid-node, g[id^='flowchart-']").forEach(n => n.classList.remove("selected"));
     if (!selected) return;
     const target = Array.from(innerRef.current.querySelectorAll(".node, .mermaid-node, g[id^='flowchart-']")).find(n => {
-      // 1. 앵커 태그의 URL 경로가 selected와 일치하는지 먼저 검사
-      const anchorEl = n.closest('a') || n.querySelector('a');
-      const href = anchorEl?.getAttribute('href') || anchorEl?.getAttribute('xlink:href');
-      if (href) {
-        const blobMatch = href.match(/\/blob\/[^/]+\/(.+)$/);
-        if (blobMatch && decodeURIComponent(blobMatch[1]) === selected) {
-          return true;
-        }
-      }
-
-      // 2. 텍스트 라벨 매칭 폴백
-      const lbl = n.querySelector(".nodeLabel, foreignObject span, foreignObject div, foreignObject p, .label, text");
-      const text = lbl?.textContent?.replace(/\s+/g, ' ').trim() || n.textContent?.trim() || "";
-      return text === selected || selected.endsWith(text) || text.endsWith(selected);
+      return isMermaidNodeMatchingPath(n, selected);
     });
     if (target) target.classList.add("selected");
   }, [selected, svg]);

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../../../api/apiClient';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 
 export function useGithubDiagram(searchQuery: string) {
   const [diagramReady, setDiagramReady] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!searchQuery || !searchQuery.includes('/')) {
@@ -44,6 +46,15 @@ export function useGithubDiagram(searchQuery: string) {
           const data = JSON.parse(event.data);
           // Snapshot 수신 시 완료된 작업 목록에 DIAGRAM이 포함되어 있는지 확인
           const hasDiagram = Array.isArray(data) && (data.includes('DIAGRAM') || data.includes('다이어그램 생성 작업 완료'));
+          const hasTechStack = Array.isArray(data) && (data.includes('TECH_STACK') || data.includes('테크 스택 작업 완료'));
+          const hasExplanation = Array.isArray(data) && (data.includes('EXPLANATION') || data.includes('AI 요약 작업 완료'));
+
+          if (hasTechStack) {
+            queryClient.invalidateQueries({ queryKey: ['logbook-tech-stack', owner, repo] });
+          }
+          if (hasExplanation) {
+            queryClient.invalidateQueries({ queryKey: ['logbook-summary', owner, repo] });
+          }
           
           if (hasDiagram) {
             // [최적화 완료]: 이미 다이어그램이 성공적으로 캐시되어 있으므로 generation POST를 건너뛰고 완료 처리!
@@ -81,6 +92,28 @@ export function useGithubDiagram(searchQuery: string) {
             message.includes('DIAGRAM') ||
             message.includes('다이어그램');
 
+          const isTechStackCompleted =
+            message === 'TECH_STACK' ||
+            message.includes('TECH_STACK') ||
+            message.includes('테크스택') ||
+            message.includes('테크 스택');
+
+          const isExplanationCompleted =
+            message === 'EXPLANATION' ||
+            message.includes('EXPLANATION') ||
+            message.includes('설명') ||
+            message.includes('요약');
+
+          if (isTechStackCompleted) {
+            queryClient.invalidateQueries({ queryKey: ['logbook-tech-stack', owner, repo] });
+            toast.success('테크 스택 분석이 완료되었습니다.');
+          }
+
+          if (isExplanationCompleted) {
+            queryClient.invalidateQueries({ queryKey: ['logbook-summary', owner, repo] });
+            toast.success('AI 요약 분석이 완료되었습니다.');
+          }
+
           if (isDiagramCompleted) {
             setDiagramReady(true);
             toast.success('아키텍처 다이어그램이 준비되었습니다.');
@@ -91,10 +124,20 @@ export function useGithubDiagram(searchQuery: string) {
         } catch (e) {
           // JSON 파싱이 되지 않는 평문 문자열일 경우 직접 매칭 체크
           const raw = event.data;
-          if (raw && (raw.includes('DIAGRAM') || raw.includes('다이어그램'))) {
-            setDiagramReady(true);
-            toast.success('아키텍처 다이어그램이 준비되었습니다.');
-            if (eventSource) eventSource.close();
+          if (raw) {
+            if (raw.includes('TECH_STACK') || raw.includes('테크스택') || raw.includes('테크 스택')) {
+              queryClient.invalidateQueries({ queryKey: ['logbook-tech-stack', owner, repo] });
+              toast.success('테크 스택 분석이 완료되었습니다.');
+            }
+            if (raw.includes('EXPLANATION') || raw.includes('설명') || raw.includes('요약')) {
+              queryClient.invalidateQueries({ queryKey: ['logbook-summary', owner, repo] });
+              toast.success('AI 요약 분석이 완료되었습니다.');
+            }
+            if (raw.includes('DIAGRAM') || raw.includes('다이어그램')) {
+              setDiagramReady(true);
+              toast.success('아키텍처 다이어그램이 준비되었습니다.');
+              if (eventSource) eventSource.close();
+            }
           }
         }
       });

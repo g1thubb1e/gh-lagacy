@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useKey } from '../../../../hooks/useKeyboard';
-import { Cover, SummaryPage, StackPage, ExplorePage, FileDetailPage, BackCover } from './LogbookSheets';
+import { Cover, LogbookOverviewLeft, LogbookOverviewRight, LogbookStrataLeft, LogbookStackRight, ExplorePage, FileDetailPage, BackCover } from './LogbookSheets';
 import type { RepoData } from '../../../../types/github';
 import '../../styles/logbook.css';
 
@@ -10,23 +10,38 @@ interface SheetProps {
   animating: boolean;
   front: React.ReactNode;
   back: React.ReactNode;
+  onNext?: () => void;
+  onPrev?: () => void;
+  isTopRight?: boolean;
+  isTopLeft?: boolean;
 }
 
-function Sheet({ index, flipped, animating, front, back }: SheetProps) {
+function Sheet({ index, flipped, animating, front, back, onNext, onPrev, isTopRight, isTopLeft }: SheetProps) {
   let z = flipped ? 100 + index : 100 - index;
   if (animating) z = 500;
   return (
     <div className={`sheet${flipped ? " flipped" : ""}`} style={{ zIndex: z }}>
-      <div className="sheet-face front">{front}</div>
-      <div className="sheet-face back">{back}</div>
+      <div className="sheet-face front">
+        {front}
+        {isTopRight && !animating && !flipped && (
+          <div className="corner-curl" onClick={(e) => { e.stopPropagation(); onNext?.(); }} />
+        )}
+      </div>
+      <div className="sheet-face back">
+        {back}
+        {isTopLeft && !animating && flipped && (
+          <div className="corner-curl-l" onClick={(e) => { e.stopPropagation(); onPrev?.(); }} />
+        )}
+      </div>
     </div>
   );
 }
 
-const TOTAL_SHEETS = 3;
+const TOTAL_SHEETS = 4;
 const FLIP_MS = 1100;
 
 interface BookProps {
+  open?: boolean;
   flipped: number;
   onPrev: () => void;
   onNext: () => void;
@@ -40,12 +55,13 @@ interface BookProps {
   fetchDiagram: (force?: boolean) => void;
 }
 
-function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram }: BookProps) {
+function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram }: BookProps) {
   // Sheets are memoized WITHOUT `flipped` to avoid re-creating all content during flip animation.
   // The `active` prop is always `true` here — the components themselves handle visibility.
   const sheets = useMemo(() => [
-    { front: <Cover repo={repo} />, back: <SummaryPage repo={repo} /> },
-    { front: <StackPage repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} diagramReady={diagramReady} diagramLoading={diagramLoading} diagramFailed={diagramFailed} fetchDiagram={fetchDiagram} selected={selectedFile} onSelect={onSelectFile} active /> },
+    { front: <Cover repo={repo} />, back: <LogbookOverviewLeft repo={repo} /> },
+    { front: <LogbookOverviewRight repo={repo} />, back: <LogbookStrataLeft repo={repo} /> },
+    { front: <LogbookStackRight repo={repo} />, back: <ExplorePage repo={repo} diagram={diagram} diagramReady={diagramReady} diagramLoading={diagramLoading} diagramFailed={diagramFailed} fetchDiagram={fetchDiagram} selected={selectedFile} onSelect={onSelectFile} active /> },
     { front: <FileDetailPage repo={repo} filePath={selectedFile} active />, back: <BackCover repo={repo} /> },
   ], [repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selectedFile, onSelectFile]);
 
@@ -67,7 +83,7 @@ function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagr
 
   return (
     <div className="book-stage">
-      <div className="book">
+      <div className={`book${open ? ' entering' : ''}`}>
         <div className="book-shadow" />
         <div className="book-base-left" />
         <div className="book-base-right" />
@@ -80,6 +96,10 @@ function Book({ flipped, onPrev, onNext, selectedFile, onSelectFile, repo, diagr
             animating={animatingIndex === i}
             front={s.front}
             back={s.back}
+            onNext={onNext}
+            onPrev={onPrev}
+            isTopRight={i === flipped}
+            isTopLeft={i === flipped - 1}
           />
         ))}
 
@@ -124,7 +144,7 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
 
   const handleSelectFile = React.useCallback((p: string) => {
     setSelectedFile(p);
-    setFlipped(2);
+    setFlipped(3);
   }, []);
 
   useEffect(() => {
@@ -154,7 +174,7 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
 
   if (!open) return null;
 
-  const spreadLabel = ["COVER", "SUMMARY · COMPOSITION", "INDEX · ENTRY", "FIN"][flipped];
+  const spreadLabel = ["COVER", "SUMMARY · OVERVIEW", "STRATA · LANGUAGES", "INDEX · ENTRY", "FIN"][flipped];
 
   return (
     <div className="modal-overlay logbook-root" data-screen-label="Logbook Modal">
@@ -174,6 +194,7 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
 
       <div className="book-scale" style={{ transform: `scale3d(${scale}, ${scale}, 1)` }}>
         <Book
+          open={open}
           flipped={flipped}
           onPrev={() => setFlipped(f => Math.max(0, f - 1))}
           onNext={() => setFlipped(f => Math.min(TOTAL_SHEETS, f + 1))}

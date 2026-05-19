@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { parseGithubRepo } from '../../../api/explorerApi';
-import { MOCK_API_RESPONSE } from '../../../api/mocks';
 import type { GithubRepoParseData, RepoData } from '../../../types/github';
 
 /**
@@ -25,43 +24,35 @@ const mapToRepoData = (data: GithubRepoParseData): RepoData => ({
 
 /**
  * 익스플로러에서 사용할 GitHub 저장소 데이터를 가져오고 관리하는 훅입니다.
- * 로컬 개발을 위한 Mock 데이터와 실제 API 호출을 모두 지원합니다.
  * 
  * @param searchQuery 검색할 "owner/repo" 형식의 문자열
- * @param useMock true일 경우 백엔드 호출 대신 Mock 데이터를 반환
  */
-export function useGithubData(searchQuery: string, useMock = false) {
+export function useGithubData(searchQuery: string) {
   const { data, isLoading, error } = useQuery({
-    queryKey: ['github-repos', searchQuery, useMock],
+    queryKey: ['github-repos', searchQuery],
     queryFn: async () => {
+      const parts = searchQuery.split('/');
+      const owner = parts[0];
+      const repo = parts[1] || '';
+
+      if (!owner || !repo) {
+        throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
+      }
+
       let result;
-      if (useMock) {
-        // Mock 데이터를 위한 약간의 네트워크 지연 시뮬레이션
-        await new Promise(resolve => setTimeout(resolve, 800));
-        result = [mapToRepoData(MOCK_API_RESPONSE.data)];
-      } else {
-        const parts = searchQuery.split('/');
-        const owner = parts[0];
-        const repo = parts[1] || '';
+      try {
+        const response = await parseGithubRepo({ owner, repo });
 
-        if (!owner || !repo) {
-          throw new Error('올바르지 않은 검색어 형식입니다. "owner/repo" 형식을 사용하세요.');
+        if (response.status === 'FAILURE') {
+          throw new Error('존재하지 않는 레포지토리입니다.');
         }
 
-        try {
-          const response = await parseGithubRepo({ owner, repo });
-
-          if (response.status === 'FAILURE') {
-            throw new Error('존재하지 않는 레포지토리입니다.');
-          }
-
-          result = [mapToRepoData(response.data)];
-        } catch (e: any) {
-          const msg = e.message?.includes('404') || e.message?.includes('FAILURE') || e.message?.includes('400')
-            ? '존재하지 않는 레포지토리입니다.'
-            : '존재하지 않는 레포지토리입니다.';
-          throw new Error(msg);
-        }
+        result = [mapToRepoData(response.data)];
+      } catch (e: any) {
+        const msg = e.message?.includes('404') || e.message?.includes('FAILURE') || e.message?.includes('400')
+          ? '존재하지 않는 레포지토리입니다.'
+          : '존재하지 않는 레포지토리입니다.';
+        throw new Error(msg);
       }
 
       try {
