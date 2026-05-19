@@ -22,38 +22,25 @@ export const LogbookStackRight = React.memo(({ repo }: { repo: RepoData }) => {
           <div className="pn">PAGE 005</div>
         </div>
         <h1 className="headline">
-          <span className="italic">핵심</span>&nbsp;개발<br/>
+          <span className="italic">핵심</span>&nbsp;개발<br />
           <span className="hl">기술 스택</span>.
-          <span className="sub" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span className="sub flex items-center gap-2">
             STACK · {stack.length} INSTRUMENTS
             <button
               onClick={() => refetch()}
               disabled={isFetching}
               title="Refresh Tech Stack"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--ink-soft)',
-                cursor: isFetching ? 'not-allowed' : 'pointer',
-                padding: '2px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: isFetching ? 0.5 : 0.8,
-                transition: 'all 0.2s ease',
-              }}
-              onMouseOver={(e) => { if (!isFetching) e.currentTarget.style.color = 'var(--accent)'; }}
-              onMouseOut={(e) => { if (!isFetching) e.currentTarget.style.color = 'var(--ink-soft)'; }}
+              className="bg-transparent border-none text-(--ink-soft) p-0.5 inline-flex items-center justify-center transition-all duration-200 cursor-pointer disabled:cursor-not-allowed hover:enabled:text-[var(--accent)] opacity-80 disabled:opacity-50"
             >
-              <svg 
+              <svg
                 className={isFetching ? "spin-refresh-icon" : ""}
-                width="13" 
-                height="13" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                strokeWidth="2.5" 
-                strokeLinecap="round" 
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
                 strokeLinejoin="round"
               >
                 <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
@@ -75,34 +62,19 @@ export const LogbookStackRight = React.memo(({ repo }: { repo: RepoData }) => {
             </div>
           ))}
           {stack.length === 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '48px 0', color: 'var(--ink-soft)' }}>
-              <div style={{ font: '500 11px "JetBrains Mono", monospace', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
+            <div className="flex flex-col items-center gap-3 py-12 text-(--ink-soft)">
+              <div className="font-medium text-[11px] font-mono tracking-[0.12em] uppercase">
                 {isFetching ? 'ANALYZING TECH STACK...' : 'TECH STACK ANALYSIS INCOMPLETE'}
               </div>
-              <p style={{ font: '400 11.5px/1.4 "Space Grotesk", sans-serif', color: 'var(--ink-fade)', margin: 0, textAlign: 'center', maxWidth: '280px' }}>
-                {isFetching 
-                  ? '백엔드에서 레포지토리의 테크스택을 분석하고 있습니다. 잠시만 기다려주세요.' 
+              <p className="font-normal text-[11.5px] leading-relaxed text-(--ink-fade) m-0 text-center max-w-[280px] font-sans">
+                {isFetching
+                  ? '백엔드에서 레포지토리의 테크스택을 분석하고 있습니다. 잠시만 기다려주세요.'
                   : '테크스택 분석이 지연되었거나 SSE 이벤트가 아직 수신되지 않았습니다.'}
               </p>
               <button
                 onClick={() => refetch()}
                 disabled={isFetching}
-                style={{
-                  marginTop: '8px',
-                  padding: '6px 14px',
-                  font: '600 10px "JetBrains Mono", monospace',
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  border: '1px solid var(--ink-soft)',
-                  borderRadius: '4px',
-                  background: 'transparent',
-                  color: 'var(--ink-soft)',
-                  cursor: isFetching ? 'not-allowed' : 'pointer',
-                  opacity: isFetching ? 0.5 : 1,
-                  transition: 'all 0.2s ease',
-                }}
-                onMouseOver={(e) => { if (!isFetching) { e.currentTarget.style.background = 'var(--ink-soft)'; e.currentTarget.style.color = '#14110d'; } }}
-                onMouseOut={(e) => { if (!isFetching) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'var(--ink-soft)'; } }}
+                className="mt-2 px-3.5 py-1.5 font-semibold text-[10px] font-mono tracking-[0.08em] uppercase border border-[var(--ink-soft)] rounded bg-transparent text-(--ink-soft) cursor-pointer disabled:cursor-not-allowed opacity-100 disabled:opacity-50 transition-all duration-200 hover:enabled:bg-(--ink-soft) hover:enabled:text-[#14110d]"
               >
                 {isFetching ? 'LOADING...' : 'TRY REFRESH'}
               </button>
