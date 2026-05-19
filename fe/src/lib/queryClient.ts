@@ -1,5 +1,6 @@
 import { QueryClient, QueryCache } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { toFriendlyErrorMessage } from '../utils/github';
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -22,7 +23,7 @@ export const queryClient = new QueryClient({
         return;
       }
 
-      toast.error(errorMessage || '요청 중 문제가 발생했어요');
+      toast.error(toFriendlyErrorMessage(errorMessage));
     },
   }),
 });
