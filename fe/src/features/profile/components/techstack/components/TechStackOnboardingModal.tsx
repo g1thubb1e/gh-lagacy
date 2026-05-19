@@ -4,6 +4,7 @@ import { useTechStackSelection } from '../hooks/useTechStackSelection';
 import { useAllTechStacks, useMyTechStacks, useUpdateMyTechStacks } from '../hooks/useTechStackQueries';
 import { TechStackPreview } from './TechStackPreview';
 import { TechStackPicker } from './TechStackPicker';
+import { TechStackPickerSkeleton } from './TechStackPickerSkeleton';
 
 interface TechStackOnboardingModalProps {
   username: string;
@@ -11,11 +12,7 @@ interface TechStackOnboardingModalProps {
   onClose: () => void;
 }
 
-export function TechStackOnboardingModal({
-  username,
-  minSelectCount = 0,
-  onClose,
-}: TechStackOnboardingModalProps) {
+export function TechStackOnboardingModal({ username, minSelectCount = 0, onClose }: TechStackOnboardingModalProps) {
   const allQuery = useAllTechStacks();
   const myQuery = useMyTechStacks();
   const mutation = useUpdateMyTechStacks();
@@ -24,7 +21,7 @@ export function TechStackOnboardingModal({
 
   useEffect(() => {
     if (myQuery.data) {
-      setInitial(myQuery.data.map(s => s.techStackUuid));
+      setInitial(myQuery.data.map((s) => s.techStackUuid));
     }
   }, [myQuery.data, setInitial]);
 
@@ -39,10 +36,7 @@ export function TechStackOnboardingModal({
 
   const stacks = allQuery.data ?? [];
 
-  const selectedStacks = useMemo(
-    () => stacks.filter(s => selected.has(s.techStackUuid)),
-    [stacks, selected],
-  );
+  const selectedStacks = useMemo(() => stacks.filter((s) => selected.has(s.techStackUuid)), [stacks, selected]);
 
   const isPending = allQuery.isPending || myQuery.isPending;
 
@@ -69,7 +63,7 @@ export function TechStackOnboardingModal({
 
         <div className="flex items-center justify-between pb-3 border-b border-dashed border-[rgba(127,119,221,0.30)]">
           <div className="font-mono text-accent-purple text-[12px] tracking-[0.08em] uppercase font-medium">
-            {"// initialize profile"}
+            {'// initialize profile'}
           </div>
           <button
             onClick={onClose}
@@ -80,47 +74,45 @@ export function TechStackOnboardingModal({
           </button>
         </div>
 
-      <div className="mt-4">
-        <h1 className="m-0 text-[22px] font-medium text-text-primary tracking-[-0.01em]">
-          welcome, <span className="font-mono text-accent-green font-medium drop-shadow-[0_0_18px_rgba(93,202,165,0.35)]">{username}</span>
-        </h1>
-        <p className="mt-[6px] mb-0 text-text-secondary text-[13px] leading-[1.5]">
-          사용 중인 기술 스택을 선택해주세요. 프로필에 표시됩니다.
-        </p>
-      </div>
-
-      <TechStackPreview username={username} selectedStacks={selectedStacks} disabled={true} />
-
-      <div className="flex items-baseline justify-between mt-[18px] mb-2">
-        <div className="font-mono text-[11px] tracking-[0.12em] text-text-soft uppercase before:content-['▸_'] before:text-accent-purple">
-          SELECT STACKS
+        <div className="mt-4">
+          <h1 className="m-0 text-[22px] font-medium text-text-primary tracking-[-0.01em]">
+            welcome,{' '}
+            <span className="font-mono text-accent-green font-medium drop-shadow-[0_0_18px_rgba(93,202,165,0.35)]">
+              {username}
+            </span>
+          </h1>
+          <p className="mt-[6px] mb-0 text-text-secondary text-[13px] leading-[1.5]">
+            사용 중인 기술 스택을 선택해주세요. 프로필에 표시됩니다.
+          </p>
         </div>
-        <div className="font-mono text-[10px] text-text-secondary tracking-[0.05em]">
-          최소 {minSelectCount}개 이상
-        </div>
-      </div>
 
-      {isPending ? (
-        <div className="font-mono text-[12px] text-text-muted py-6 text-center">loading...</div>
-      ) : (
-        <TechStackPicker stacks={stacks} selectedIds={selected} onToggle={toggle} />
-      )}
+        <TechStackPreview username={username} selectedStacks={selectedStacks} disabled={true} />
 
-      <div className="mt-[14px] pt-[14px] border-t border-dashed border-[rgba(127,119,221,0.30)] flex items-center justify-between gap-3">
-        <div className="font-mono text-[11px] text-text-secondary">
-          selected: <span className="text-accent-green font-medium">{size}</span> · 나중에 편집 가능
+        <div className="flex items-baseline justify-between mt-[18px] mb-2">
+          <div className="font-mono text-[11px] tracking-[0.12em] text-text-soft uppercase before:content-['▸_'] before:text-accent-purple">
+            SELECT STACKS
+          </div>
         </div>
-        <button
-          className="font-mono text-[12px] font-medium tracking-[0.08em] px-[14px] py-2 bg-accent-green-deep text-[#04130d] border border-accent-green rounded-[5px] cursor-pointer inline-flex items-center gap-2 transition-all duration-120 shadow-[0_0_0_0_rgba(93,202,165,0)] hover:not-disabled:bg-accent-green hover:not-disabled:shadow-[0_0_24px_-4px_rgba(93,202,165,0.6)] hover:not-disabled:-translate-y-[1px] disabled:bg-[rgba(29,158,117,0.18)] disabled:border-[rgba(93,202,165,0.25)] disabled:text-[rgba(216,220,239,0.4)] disabled:cursor-not-allowed group"
-          disabled={size < minSelectCount || mutation.isPending}
-          onClick={handleSubmit}
-        >
-          {mutation.isPending ? 'SAVING...' : 'CREATE PROFILE'}
-          {!mutation.isPending && (
-            <span className="transition-transform duration-150 group-hover:not-disabled:translate-x-[3px]">▶</span>
-          )}
-        </button>
-      </div>
+
+        {isPending ? (
+          <TechStackPickerSkeleton />
+        ) : (
+          <TechStackPicker stacks={stacks} selectedIds={selected} onToggle={toggle} />
+        )}
+
+        <div className="mt-[14px] pt-[14px] border-t border-dashed border-[rgba(127,119,221,0.30)] flex items-center justify-between gap-3">
+          <div className="font-mono text-[11px] text-text-secondary">나중에 편집 가능</div>
+          <button
+            className="font-mono text-[12px] font-medium tracking-[0.08em] px-[14px] py-2 bg-accent-green-deep text-[#04130d] border border-accent-green rounded-[5px] cursor-pointer inline-flex items-center gap-2 transition-all duration-120 shadow-[0_0_0_0_rgba(93,202,165,0)] hover:not-disabled:bg-accent-green hover:not-disabled:shadow-[0_0_24px_-4px_rgba(93,202,165,0.6)] hover:not-disabled:-translate-y-[1px] disabled:bg-[rgba(29,158,117,0.18)] disabled:border-[rgba(93,202,165,0.25)] disabled:text-[rgba(216,220,239,0.4)] disabled:cursor-not-allowed group"
+            disabled={size < minSelectCount || mutation.isPending}
+            onClick={handleSubmit}
+          >
+            {mutation.isPending ? 'SAVING...' : 'CREATE PROFILE'}
+            {!mutation.isPending && (
+              <span className="transition-transform duration-150 group-hover:not-disabled:translate-x-[3px]">▶</span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

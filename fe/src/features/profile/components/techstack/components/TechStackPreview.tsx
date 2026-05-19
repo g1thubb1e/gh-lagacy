@@ -35,7 +35,7 @@ export function TechStackPreview({ username, selectedStacks, disabled = true }: 
         {selectedStacks.length === 0 ? (
           <span className="font-mono text-[11px] text-text-muted italic">// no stacks yet — pick some below</span>
         ) : (
-          selectedStacks.map(s => {
+          selectedStacks.map((s) => {
             const { fg, border } = getChipColors(s.color);
             return (
               <span
@@ -47,7 +47,9 @@ export function TechStackPreview({ username, selectedStacks, disabled = true }: 
                   src={s.iconUrl}
                   alt=""
                   className="w-3 h-3 object-contain"
-                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.display = 'none';
+                  }}
                 />
                 {s.name}
               </span>
@@ -57,7 +59,7 @@ export function TechStackPreview({ username, selectedStacks, disabled = true }: 
       </div>
 
       <div className="font-mono text-[11px] text-text-muted mt-[10px]">
-        {"// "}
+        {'// '}
         {selectedStacks.length} selected · 실시간 미리보기
       </div>
     </div>
