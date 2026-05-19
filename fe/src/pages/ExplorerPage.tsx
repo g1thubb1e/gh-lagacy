@@ -17,6 +17,7 @@ import { toast } from 'sonner'
 
 import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
+import { parseGithubRepo } from '../utils/github'
 
 export default function ExplorerPage() {
   const { owner, repo } = useParams()
@@ -118,11 +119,11 @@ export default function ExplorerPage() {
   useKey('L', openLogbook, !isLogbookOpen && sceneVisible && !isReturning)
 
   const handleSearch = (query: string) => {
-    const [o, r] = query.split('/')
-    if (o && r) {
+    const parsed = parseGithubRepo(query);
+    if (parsed) {
       setSceneVisible(false)
       setIsWarping(true)
-      navigate(`/explorer/${o}/${r}`)
+      navigate(`/explorer/${parsed.owner}/${parsed.repo}`)
     }
   }
 

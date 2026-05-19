@@ -18,8 +18,9 @@ export function SceneFog({ isSearchMode }: { isSearchMode: boolean }) {
   useFrame((state, delta) => {
     const fog = state.scene.fog as THREE.Fog
     if (fog) {
+      const dt = Math.min(delta, 0.1);
       const targetFar = isSearchMode ? 0.1 : 200
-      fog.far = THREE.MathUtils.lerp(fog.far, targetFar, delta * 1.5)
+      fog.far = THREE.MathUtils.lerp(fog.far, targetFar, dt * 1.5)
     }
   });
 

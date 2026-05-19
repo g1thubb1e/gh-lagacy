@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../../constants/ui';
+import { parseGithubRepo } from '../../../../utils/github';
 
 interface RepoExplorerOverlayProps {
   onSearch: (query: string) => void;
@@ -23,19 +25,32 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
+    const trimmed = query.trim();
+    if (!trimmed) return;
+
+    const parsed = parseGithubRepo(trimmed);
+    if (!parsed) {
+      toast.error('올바른 GitHub 저장소 형식(owner/repo 또는 github.com/owner/repo)으로 입력해주세요.');
+      return;
+    }
+
+    const formattedQuery = `${parsed.owner}/${parsed.repo}`;
 
     // 1. Trigger the search
-    setLoadingName(query.trim());
+    setLoadingName(formattedQuery);
     setUiState('loading');
-    onSearch(query.trim()); // this sets isSearching = true in parent
+    onSearch(formattedQuery); // this sets isSearching = true in parent
   };
 
   const handleChipClick = (q: string) => {
-    setQuery(q);
-    setLoadingName(q);
+    const parsed = parseGithubRepo(q);
+    if (!parsed) return;
+    const formattedQuery = `${parsed.owner}/${parsed.repo}`;
+
+    setQuery(formattedQuery);
+    setLoadingName(formattedQuery);
     setUiState('loading');
-    onSearch(q);
+    onSearch(formattedQuery);
   };
 
   // When parent finishes fetching data and we have been loading
