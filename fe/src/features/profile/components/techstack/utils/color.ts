@@ -1,0 +1,10 @@
+export function hexToRgba(hex: string, a: number): string {
+  const m = hex.replace("#", "");
+  const n = m.length === 3
+    ? m.split("").map(x => x + x).join("")
+    : m;
+  const r = parseInt(n.slice(0, 2), 16);
+  const g = parseInt(n.slice(2, 4), 16);
+  const b = parseInt(n.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+}

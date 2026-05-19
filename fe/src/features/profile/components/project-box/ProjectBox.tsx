@@ -46,7 +46,7 @@ export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectB
         outlineColor="#000000"
         textAlign="center"
       >
-        {`내 프로젝트: ${count}\n포트폴리오 바로가기`}
+        {`내 레포: ${count}\n`}
       </Text>
 
       {/* 측면 라벨 (판넬과 동일한 톤) */}
@@ -81,22 +81,36 @@ function CargoZoneDecal() {
   // 코너별 'L자' 라인 좌표 4쌍
   const corners: [number, number][][] = [
     // 좌상
-    [[-half, -half + CORNER_LEN], [-half, -half], [-half + CORNER_LEN, -half]],
+    [
+      [-half, -half + CORNER_LEN],
+      [-half, -half],
+      [-half + CORNER_LEN, -half],
+    ],
     // 우상
-    [[half - CORNER_LEN, -half], [half, -half], [half, -half + CORNER_LEN]],
+    [
+      [half - CORNER_LEN, -half],
+      [half, -half],
+      [half, -half + CORNER_LEN],
+    ],
     // 좌하
-    [[-half, half - CORNER_LEN], [-half, half], [-half + CORNER_LEN, half]],
+    [
+      [-half, half - CORNER_LEN],
+      [-half, half],
+      [-half + CORNER_LEN, half],
+    ],
     // 우하
-    [[half - CORNER_LEN, half], [half, half], [half, half - CORNER_LEN]],
+    [
+      [half - CORNER_LEN, half],
+      [half, half],
+      [half, half - CORNER_LEN],
+    ],
   ];
 
   return (
     <group position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       {/* 4개 코너 L자 마커 */}
       {corners.map((points, i) => {
-        const geo = new THREE.BufferGeometry().setFromPoints(
-          points.map(([x, y]) => new THREE.Vector3(x, y, 0))
-        );
+        const geo = new THREE.BufferGeometry().setFromPoints(points.map(([x, y]) => new THREE.Vector3(x, y, 0)));
         return (
           <line key={i}>
             <primitive object={geo} attach="geometry" />
