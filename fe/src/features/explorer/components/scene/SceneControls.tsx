@@ -70,6 +70,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
 
   useFrame((_, delta) => {
     if (!controlsRef.current) return;
+    const dt = Math.min(delta, 0.1);
 
     // If the user interacts via drag during transition, cancel it
     if (controlsRef.current.active) {
@@ -80,7 +81,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
 
     if (!isTracking.current) {
       if (transitionTimeRemaining.current > 0) {
-        transitionTimeRemaining.current -= delta;
+        transitionTimeRemaining.current -= dt;
         controlsRef.current.getPosition(currentPos);
         controlsRef.current.getTarget(currentTarget);
 
@@ -91,7 +92,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         const dir = idealPos.clone().sub(idealTarget).multiplyScalar(zoom);
         idealPos.copy(idealTarget).add(dir);
 
-        const alpha = 1 - Math.exp(-5 * delta);
+        const alpha = 1 - Math.exp(-5 * dt);
         currentPos.lerp(idealPos, alpha);
         currentTarget.lerp(idealTarget, alpha);
 
@@ -102,11 +103,11 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         );
       } else {
         // Slow rotation when in overview mode
-        controlsRef.current.azimuthAngle += delta * 0.1
+        controlsRef.current.azimuthAngle += dt * 0.1
 
         // Gradually reset zoom back to 1.0 when not actively scrolling
         if (!isWheeling.current && Math.abs(zoomMultiplier.current - 1.0) > 0.005) {
-          zoomMultiplier.current = THREE.MathUtils.lerp(zoomMultiplier.current, 1.0, 1 - Math.exp(-1.5 * delta));
+          zoomMultiplier.current = THREE.MathUtils.lerp(zoomMultiplier.current, 1.0, 1 - Math.exp(-1.5 * dt));
         }
 
         // Apply zoom by adjusting the distance from the target
@@ -118,7 +119,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
 
         // Smoothly interpolate to desired distance
         if (Math.abs(currentDistance - desiredDistance) > 0.01) {
-          const lerpedDistance = THREE.MathUtils.lerp(currentDistance, desiredDistance, 1 - Math.exp(-8 * delta));
+          const lerpedDistance = THREE.MathUtils.lerp(currentDistance, desiredDistance, 1 - Math.exp(-8 * dt));
           controlsRef.current.dolly(currentDistance - lerpedDistance, false);
         }
       }
@@ -126,7 +127,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
       trackedObject.getWorldPosition(vec);
 
       if (transitionTimeRemaining.current > 0) {
-        transitionTimeRemaining.current -= delta;
+        transitionTimeRemaining.current -= dt;
 
         // Dynamic distance factor based on planet size
         // For planet/commits, we need more space. For asteroids, we want to be closer.
@@ -148,7 +149,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         controlsRef.current.getPosition(currentPos);
         controlsRef.current.getTarget(currentTarget);
 
-        const alpha = 1 - Math.exp(-5 * delta);
+        const alpha = 1 - Math.exp(-5 * dt);
         currentPos.lerp(idealPos, alpha);
         currentTarget.lerp(vec, alpha);
 

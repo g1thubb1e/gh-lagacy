@@ -57,8 +57,9 @@ function WarpStars({ active }: { active: boolean }) {
   }, []);
 
   useFrame(({ camera }, delta) => {
+    const dt = Math.min(delta, 0.1); // Prevent massive delta spikes after unpausing
     const target = active ? 1 : 0;
-    intensity.current = THREE.MathUtils.lerp(intensity.current, target, delta * 2);
+    intensity.current = THREE.MathUtils.lerp(intensity.current, target, dt * 2);
 
     if (material) {
       material.opacity = intensity.current * WARP_OPACITY_MAX;
@@ -78,7 +79,7 @@ function WarpStars({ active }: { active: boolean }) {
           let z = initialPositions[i * 3 + 2];
 
           // Move towards camera (+Z direction in local space)
-          z += speed * delta;
+          z += speed * dt;
 
           // Reset when it passes behind the camera (z > 5)
           if (z > 5) {
