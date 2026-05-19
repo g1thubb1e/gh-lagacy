@@ -19,6 +19,30 @@ export function useLogbookSummary(owner?: string, repo?: string) {
   });
 }
 
+export interface TechStackItem {
+  techStackUuid: string;
+  name: string;
+  iconUrl: string;
+  color: string;
+}
+
+export function useLogbookTechStack(owner?: string, repo?: string) {
+  const normalizedOwner = owner?.toLowerCase();
+  const normalizedRepo = repo?.toLowerCase();
+  return useQuery({
+    queryKey: ['logbook-tech-stack', owner, repo],
+    queryFn: async () => {
+      const res = await apiFetch<any>(`/v1/github/${normalizedOwner}/${normalizedRepo}/tech-stack`);
+      if (res.status === 'SUCCESS' && Array.isArray(res.data)) {
+        return res.data as TechStackItem[];
+      }
+      return [] as TechStackItem[];
+    },
+    enabled: !!owner && !!repo,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
 export function useLogbookSearch(owner?: string, repo?: string, query?: string, ref?: string) {
   const normalizedOwner = owner?.toLowerCase();
   const normalizedRepo = repo?.toLowerCase();

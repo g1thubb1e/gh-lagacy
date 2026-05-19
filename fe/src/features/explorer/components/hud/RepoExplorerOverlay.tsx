@@ -60,13 +60,24 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     }
   }, [uiState, searchComplete, onReveal]);
 
+  // 1. Get fallback name helper
+  const getFallbackName = () => {
+    if (externalSearchQuery && externalSearchQuery !== '...') return externalSearchQuery;
+    const match = window.location.pathname.match(/\/explorer\/([^/]+\/[^/]+)/);
+    if (match && match[1]) {
+      return decodeURIComponent(match[1]);
+    }
+    return '탐색 중';
+  };
+
   // Handle external search triggers (e.g. from TopHUD or URL)
   useEffect(() => {
+    const name = getFallbackName();
     if (isSearching && uiState === 'search') {
-      setLoadingName(externalSearchQuery || '...');
+      setLoadingName(name);
       setUiState('loading');
     } else if (isSearching && uiState === 'hidden') {
-      setLoadingName(externalSearchQuery || '...');
+      setLoadingName(name);
       setUiState('wiping-in'); // First cover the screen
 
       // After wipe in, we switch to loading state so the spinner shows
@@ -77,7 +88,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     } else if (!isSearching && externalSearchQuery && uiState === 'search') {
       // If we navigate to a repository that is already cached/loaded, immediately trigger reveal wipe
       const timer = setTimeout(() => {
-        setLoadingName(externalSearchQuery);
+        setLoadingName(name);
         setUiState('wiping-in');
 
         setTimeout(() => {
