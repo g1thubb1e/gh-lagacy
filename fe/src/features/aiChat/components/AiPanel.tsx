@@ -18,7 +18,7 @@ interface Props {
 }
 
 export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
-  const { messages, thinking, typingIdx, typingChars, sendMessage: sendAiMessage } = useAiChat(repoUuid);
+  const { messages, thinking, typingIdx, typingChars, streamingIdx, sendMessage: sendAiMessage } = useAiChat(repoUuid);
   const panelRef = useRef<HTMLElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
@@ -83,6 +83,7 @@ export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
         thinking={thinking}
         typingIdx={typingIdx}
         typingChars={typingChars}
+        streamingIdx={streamingIdx}
         onZoom={(nodeId) => console.log("[AI] zoom to:", nodeId)}
       />
 

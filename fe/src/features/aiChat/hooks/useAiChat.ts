@@ -121,6 +121,8 @@ export function useAiChat(repoUuid = '', initialMessages: Message[] = []) {
     thinking: isStreaming,
     typingIdx: -1,
     typingChars: 0,
+    // 현재 스트리밍 중인 메시지 인덱스 (없으면 -1)
+    streamingIdx: isStreaming ? messages.length - 1 : -1,
     sendMessage,
     cancel,
     resetChat,

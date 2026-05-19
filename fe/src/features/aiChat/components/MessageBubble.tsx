@@ -64,6 +64,7 @@ interface Props {
   msg: Message;
   onZoom?: (nodeId: string) => void;
   typing?: TypingProps;
+  streaming?: boolean;
 }
 
 function renderParts(
@@ -114,10 +115,23 @@ function renderParts(
   return out;
 }
 
-export function MessageBubble({ msg, onZoom, typing }: Props) {
+export function MessageBubble({ msg, onZoom, typing, streaming }: Props) {
   const isUser = msg.role === 'user';
-  const showCursor = typing?.isActive ?? false;
-  const faceState: FaceState = typing?.isActive ? 'speaking' : 'idle';
+  const showCursor = typing?.isActive ?? streaming ?? false;
+
+  // 현재 메시지에 실제 텍스트 내용이 있는지 (br/code 제외, text의 value 길이 합산)
+  const hasContent = msg.parts.some(
+    (p) => p.type !== 'br' && 'value' in p && p.value.length > 0
+  );
+
+  // streaming 중인데 아직 내용 없으면 thinking, 있으면 speaking
+  const faceState: FaceState = streaming
+    ? hasContent
+      ? 'speaking'
+      : 'thinking'
+    : typing?.isActive
+      ? 'speaking'
+      : 'idle';
 
   return (
     <div className={`flex items-end mb-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
