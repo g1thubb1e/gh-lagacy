@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState } from 'react';
 
 interface Props {
   onSend: (text: string) => void;
@@ -6,25 +6,25 @@ interface Props {
   placeholder?: string;
 }
 
-export function PromptInput({ onSend, disabled, placeholder = "질문을 입력해 주세요..." }: Props) {
-  const [value, setValue] = useState("");
+export function PromptInput({ onSend, disabled, placeholder = '질문을 입력해 주세요...' }: Props) {
+  const [value, setValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
   const send = () => {
     const trimmed = value.trim();
     if (!trimmed || disabled) return;
     onSend(trimmed);
-    setValue("");
+    setValue('');
   };
 
   return (
-    <div className="flex items-stretch border border-term-line bg-term-inset transition-colors focus-within:border-term-line-strong">
+    <div className="flex items-stretch bg-transparent transition-colors">
       {/* 프롬프트 기호 */}
       <span
         aria-hidden="true"
         className="flex items-center pl-3 pr-2 font-mono text-[13px] font-semibold text-term-prompt select-none"
       >
-        {">"}
+        {'>'}
       </span>
 
       {/* 입력 */}
@@ -34,7 +34,7 @@ export function PromptInput({ onSend, disabled, placeholder = "질문을 입력�
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
             send();
           }
@@ -60,15 +60,15 @@ export function PromptInput({ onSend, disabled, placeholder = "질문을 입력�
         aria-label="전송 (Enter)"
         className="
           self-center mx-1.5 px-2.5 py-1
-          border border-term-line-strong bg-term-line/30
-          font-mono text-[10px] text-term-ink-dim tracking-[.10em]
+          bg-transparent
+          font-mono text-[25px] text-term-ink-dim tracking-[.10em]
           transition-colors
-          hover:text-term-ink hover:border-term-ink-dim hover:bg-white/[.05]
+          hover:text-term-ink hover:bg-white/[.05]
           active:translate-y-px
           disabled:opacity-40 disabled:cursor-not-allowed disabled:active:translate-y-0
         "
       >
-        SEND&nbsp;↵
+        ↵
       </button>
     </div>
   );

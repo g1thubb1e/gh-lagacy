@@ -5,7 +5,7 @@ const SCAN_CMDS = ['> scan', '> ast', '> embed', '> rank ok'];
 
 const DU_ASCII = [
   '   ▄▄▄▄▄▄▄▄▄    ',
-  '  █ ▀     ▀ █   ',
+  '  █ ◕     ◕ █   ',
   '  █    ▼    █   ',
   '  █▄▄▄▄▄▄▄▄▄█   ',
   '   ║       ║    ',
