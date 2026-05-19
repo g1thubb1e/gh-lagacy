@@ -18,10 +18,11 @@ interface Props {
   thinking: boolean;
   typingIdx: number;
   typingChars: number;
+  streamingIdx: number;
   onZoom?: (nodeId: string) => void;
 }
 
-export function MessageStream({ messages, thinking, typingIdx, typingChars, onZoom }: Props) {
+export function MessageStream({ messages, thinking, typingIdx, typingChars, streamingIdx, onZoom }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -45,12 +46,14 @@ export function MessageStream({ messages, thinking, typingIdx, typingChars, onZo
         const isTypingThis = i === typingIdx;
         const total = totalCharCount(msg.parts);
         const isActive = isTypingThis && typingChars < total;
+        const isStreamingThis = i === streamingIdx;
         return (
           <MessageBubble
             key={msg.id}
             msg={msg}
             onZoom={onZoom}
             typing={isTypingThis ? { charLimit: typingChars, isActive } : undefined}
+            streaming={isStreamingThis}
           />
         );
       })}
