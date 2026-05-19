@@ -138,12 +138,29 @@ public class GitHubRepositoryGenerationService {
 
         // API 호출 종료되었으니 다이어그램은 생성 종료
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
+        log.info(
+                "GitDiagram events collected for {}/{}: commitSha={}, eventCount={}, statuses={}, reason={}",
+                owner,
+                repo,
+                commitSha,
+                events.size(),
+                events.stream().map(GitDiagramStreamEvent::status).toList(),
+                "Tracing AI stream result before existing save flow; no branching is changed by this log"
+        );
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
 
         // 설명 데이터 저장
         log.info("Saving explanation for {}/{}", owner, repo);
         String explanation = extractExplanation(events);
+        log.info(
+                "GitDiagram explanation extracted for {}/{}: present={}, length={}, reason={}",
+                owner,
+                repo,
+                explanation != null && !explanation.isBlank(),
+                explanation == null ? 0 : explanation.length(),
+                "Tracing whether an explanation event existed before the existing persistence call"
+        );
         saveExplanation(gitHubRepositoryEntity, explanation);
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
@@ -151,12 +168,27 @@ public class GitHubRepositoryGenerationService {
         // 테그 스택 데이터 저장
         log.info("Saving tech stack for {}/{}", owner, repo);
         List<String> techStacks = extractTechStacks(events);
+        log.info(
+                "GitDiagram tech stacks extracted for {}/{}: count={}, values={}, reason={}",
+                owner,
+                repo,
+                techStacks.size(),
+                techStacks,
+                "Tracing whether a tech_stack event existed before the existing persistence call"
+        );
         saveTechStacks(gitHubRepositoryEntity, techStacks);
         jobManager.jobCompleted(
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.TECH_STACK);
     }
 
     private void saveExplanation(GitHubRepositoryEntity repository, String explanation) {
+        log.info(
+                "Persisting repository explanation: repoId={}, explanationPresent={}, explanationLength={}, reason={}",
+                repository.getRepoId(),
+                explanation != null && !explanation.isBlank(),
+                explanation == null ? 0 : explanation.length(),
+                "Tracing existing summary upsert input without changing null/blank handling"
+        );
         GitHubRepositorySummary summary = gitHubRepositoryDiagramRepository
                 .findFirstByRepositoryRepoIdOrderByCreatedAtDesc(repository.getRepoId())
                 .map(existingSummary -> {
@@ -203,6 +235,15 @@ public class GitHubRepositoryGenerationService {
 
         // 넣을 테크 스택들의 ID를 테이블에서 가져와 id를 set으로 저장
         List<TechStack> receivedTechStacks = techStackRepository.findAllByNameIn(distinctTechStackNames);
+        log.info(
+                "Resolving tech stack mappings: repoId={}, requestedCount={}, distinctCount={}, resolvedCount={}, requestedNames={}, reason={}",
+                repository.getRepoId(),
+                techStackNames.size(),
+                distinctTechStackNames.size(),
+                receivedTechStacks.size(),
+                distinctTechStackNames,
+                "Tracing existing tech stack mapping upsert inputs without changing mapping behavior"
+        );
         Set<Long> receivedTechStackIds = receivedTechStacks.stream()
                 .map(TechStack::getTechstackId)
                 .collect(Collectors.toSet());
@@ -224,6 +265,14 @@ public class GitHubRepositoryGenerationService {
                 .map(techStack -> new GitHubRepositoryTechStackMapping(repository, techStack))
                 .toList();
 
+        log.info(
+                "Applying tech stack mapping changes: repoId={}, existingCount={}, deleteCount={}, saveCount={}, reason={}",
+                repository.getRepoId(),
+                existingMappings.size(),
+                mappingsToDelete.size(),
+                mappingsToSave.size(),
+                "Tracing existing delete/save counts before repository mapping persistence"
+        );
         gitHubRepositoryTechStackMappingRepository.deleteAll(mappingsToDelete);
         gitHubRepositoryTechStackMappingRepository.saveAll(mappingsToSave);
     }

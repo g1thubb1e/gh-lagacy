@@ -51,6 +51,15 @@ public class GitDiagramClient {
                                                     String commitSha,
                                                     Consumer<GitDiagramStreamEvent> eventConsumer) {
         try {
+            log.info(
+                    "GitDiagram request prepared: baseUrl={}, path={}, owner={}, repo={}, commitSha={}, reason={}",
+                    aiServerProperties.getBaseUrl(),
+                    aiServerProperties.getSetupPath(),
+                    owner,
+                    repo,
+                    commitSha,
+                    "Tracing external AI generation request boundary without logging credentials"
+            );
             List<GitDiagramStreamEvent> events = webClient.post()
                     .uri(aiServerProperties.getSetupPath())
                     .accept(MediaType.TEXT_EVENT_STREAM)
@@ -83,7 +92,17 @@ public class GitDiagramClient {
                     .doOnError(error -> log.warn("GitDiagram SSE stream failed: repo={}, commitSha={}", repo, commitSha, error))
                     .collectList()
                     .block();
-            return events == null ? List.of() : events;
+            List<GitDiagramStreamEvent> result = events == null ? List.of() : events;
+            log.info(
+                    "GitDiagram request finished: owner={}, repo={}, commitSha={}, eventCount={}, statuses={}, reason={}",
+                    owner,
+                    repo,
+                    commitSha,
+                    result.size(),
+                    result.stream().map(GitDiagramStreamEvent::status).toList(),
+                    "Tracing whether the AI stream produced expected milestones before persistence"
+            );
+            return result;
         } catch (WebClientResponseException e) {
             HttpStatusCode statusCode = e.getStatusCode();
             log.error(
@@ -135,6 +154,10 @@ public class GitDiagramClient {
         try {
             return objectMapper.readValue(data, GitDiagramStreamEvent.class);
         } catch (JsonProcessingException e) {
+            log.warn("GitDiagram SSE data parse failed: payload={}, reason={}",
+                    data,
+                    "Raw payload is logged so GD/BE stream contract issues can be diagnosed without changing handling logic",
+                    e);
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "외부 AI 서버 SSE 이벤트를 파싱하지 못했습니다.");
         }
     }

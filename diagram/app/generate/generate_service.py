@@ -481,6 +481,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 error_message = "Repository is too large (>195k tokens) for analysis. Try a smaller repo."
                 audit = _set_failure(audit, failure_stage="started", validation_error=error_message)
                 await persist_terminal_audit()
+                log_event(
+                    "generate.stream.failed",
+                    username=parsed.username,
+                    repo=parsed.repo,
+                    session_id=audit["sessionId"],
+                    error_code="TOKEN_LIMIT_EXCEEDED",
+                    failure_stage="started",
+                    validation_error=error_message,
+                    reason="Generation stopped before model call because estimated input tokens exceeded the configured hard limit.",
+                    elapsed_ms=timer.elapsed_ms(),
+                    model=model,
+                )
                 yield send(
                     {
                         "status": "error",
@@ -637,6 +649,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 error_message = validation_feedback or "Graph generation failed validation."
                 audit = _set_failure(audit, failure_stage="graph_validating", validation_error=error_message)
                 await persist_terminal_audit()
+                log_event(
+                    "generate.stream.failed",
+                    username=parsed.username,
+                    repo=parsed.repo,
+                    session_id=audit["sessionId"],
+                    error_code="GRAPH_VALIDATION_FAILED",
+                    failure_stage="graph_validating",
+                    validation_error=error_message,
+                    reason="Generation stopped because all graph validation attempts failed.",
+                    elapsed_ms=timer.elapsed_ms(),
+                    model=model,
+                )
                 yield send(
                     {
                         "status": "error",
@@ -682,6 +706,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     compiler_error=compiler_error,
                 )
                 await persist_terminal_audit()
+                log_event(
+                    "generate.stream.failed",
+                    username=parsed.username,
+                    repo=parsed.repo,
+                    session_id=audit["sessionId"],
+                    error_code="COMPILER_VALIDATION_FAILED",
+                    failure_stage="diagram_compiling",
+                    validation_error=compiler_error,
+                    reason="Generation stopped because compiled Mermaid syntax validation failed.",
+                    elapsed_ms=timer.elapsed_ms(),
+                    model=model,
+                )
                 yield send(
                     {
                         "status": "error",
@@ -767,6 +803,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 failure_stage=audit.get("stage", "started"),
                 validation_error=PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
             )
+            log_event(
+                "generate.stream.failed",
+                username=parsed.username,
+                repo=parsed.repo,
+                session_id=audit["sessionId"],
+                error_code="PRIVATE_REPOSITORY_UNSUPPORTED",
+                failure_stage=audit.get("failureStage"),
+                validation_error=PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
+                reason="Generation stopped because private repositories are not supported.",
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             yield send(
                 {
                     "status": "error",
@@ -789,6 +837,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 await persist_terminal_audit()
             except Exception:
                 pass
+            log_event(
+                "generate.stream.failed",
+                username=parsed.username,
+                repo=parsed.repo,
+                session_id=audit["sessionId"],
+                error_code=error_code,
+                failure_stage=audit.get("failureStage"),
+                validation_error=error_message,
+                reason="Generation stopped because an exception was raised in the current generation stage.",
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             yield send(
                 {
                     "status": "error",

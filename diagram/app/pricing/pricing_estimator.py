@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from app.prompts import SYSTEM_FIRST_PROMPT, SYSTEM_GRAPH_PROMPT
 from app.ai.ai_service import OpenAIService
+from app.core.observability import log_event
 from app.pricing.pricing_service import (
     EXPLANATION_MAX_OUTPUT_TOKENS,
     GRAPH_MAX_OUTPUT_TOKENS,
@@ -18,6 +19,9 @@ async def _count_prompt_input_tokens(
     model: str,
     system_prompt: str,
     data: dict[str, str | None],
+    username: str,
+    repo: str,
+    stage: str,
     reasoning_effort: str | None = None,
     prefer_exact_input_token_count: bool = True,
 ) -> tuple[int, bool]:
@@ -34,6 +38,14 @@ async def _count_prompt_input_tokens(
         )
         return count, False
     except Exception:
+        log_event(
+            "generate.cost.input_token_count_fallback",
+            username=username,
+            repo=repo,
+            model=model,
+            stage=stage,
+            reason="OpenAI input token count failed; using local conservative estimate without changing generation flow.",
+        )
         return openai_service.estimate_tokens(f"{system_prompt}\n{user_prompt}"), True
 
 
@@ -53,6 +65,9 @@ async def estimate_generation_cost(
             "file_tree": file_tree,
             "readme": readme,
         },
+        username=username,
+        repo=repo,
+        stage="explanation",
         reasoning_effort="medium",
         prefer_exact_input_token_count=prefer_exact_input_token_count,
     )
@@ -67,6 +82,9 @@ async def estimate_generation_cost(
             "previous_graph": "",
             "validation_feedback": "",
         },
+        username=username,
+        repo=repo,
+        stage="graph_static",
         reasoning_effort="low",
         prefer_exact_input_token_count=prefer_exact_input_token_count,
     )
