@@ -92,8 +92,30 @@ export default function ExplorerPage() {
     }
   }, [error, navigate]);
 
-  useKey('l', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
-  useKey('L', () => setIsLogbookOpen(true), !isLogbookOpen && sceneVisible && !isReturning)
+  const openLogbook = () => {
+    setIsLogbookOpen(true)
+    window.history.pushState({ logbookOpen: true }, '', '#logbook')
+  }
+
+  const closeLogbook = () => {
+    setIsLogbookOpen(false)
+    if (window.location.hash === '#logbook') {
+      window.history.back()
+    }
+  }
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (isLogbookOpen && window.location.hash !== '#logbook') {
+        setIsLogbookOpen(false)
+      }
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [isLogbookOpen])
+
+  useKey('l', openLogbook, !isLogbookOpen && sceneVisible && !isReturning)
+  useKey('L', openLogbook, !isLogbookOpen && sceneVisible && !isReturning)
 
   const handleSearch = (query: string) => {
     const [o, r] = query.split('/')
@@ -186,10 +208,10 @@ export default function ExplorerPage() {
       {/* Logbook Dock and Modal */}
       {sceneVisible && !isReturning && (
         <>
-          <LogbookDock onOpenLogbook={() => setIsLogbookOpen(true)} />
+          <LogbookDock onOpenLogbook={openLogbook} />
           <Logbook
             open={isLogbookOpen}
-            onClose={() => setIsLogbookOpen(false)}
+            onClose={closeLogbook}
             repo={repos[activeRepoIdx] || repos[0]}
             diagram={diagram || ''}
             diagramReady={diagramReady}
