@@ -39,7 +39,7 @@ export function MessageStream({ messages, thinking, typingIdx, typingChars, onZo
   return (
     <div
       ref={scrollRef}
-      className="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-1.5 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-term-line"
+      className="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-1.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-term-line"
     >
       {messages.map((msg, i) => {
         const isTypingThis = i === typingIdx;

@@ -14,7 +14,7 @@ export function SuggestionChips({ items, onPick }: Props) {
           className="
             px-2.5 py-1.5 font-mono text-[11px] tracking-[.02em] whitespace-nowrap
             text-term-ink-dim border border-term-line bg-transparent
-            cursor-pointer transition-colors duration-120
+            cursor-pointer transition-colors duration-150
             hover:text-term-ink hover:border-term-line-strong hover:bg-white/[.03]
           "
         >

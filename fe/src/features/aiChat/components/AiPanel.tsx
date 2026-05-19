@@ -75,13 +75,14 @@ export function AiPanel({ onClose, repoName }: Props) {
         max-[720px]:border-x-0 max-[720px]:border-b-0
       "
     >
-      <AiPanelHeader onClose={onClose} onMinimize={onClose} />
+      <AiPanelHeader onClose={onClose} thinking={thinking} />
 
       <MessageStream
         messages={messages}
         thinking={thinking}
         typingIdx={typingIdx}
         typingChars={typingChars}
+        onZoom={(nodeId) => console.log("[AI] zoom to:", nodeId)}
       />
 
       <div className="px-3.5 pt-2.5 pb-3 border-t border-term-line">

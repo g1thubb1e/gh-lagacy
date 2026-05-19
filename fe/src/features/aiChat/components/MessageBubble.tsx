@@ -94,7 +94,7 @@ export function MessageBubble({ msg, onZoom, typing }: Props) {
 
         {/* 본문 */}
         <div
-          className={`font-mono text-[13px] leading-[1.7] text-term-ink break-words overflow-wrap-anywhere ${
+          className={`font-mono text-[13px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
             isUser ? "text-right" : "text-left"
           }`}
         >
