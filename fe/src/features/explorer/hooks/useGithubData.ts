@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { parseGithubRepo } from '../../../api/explorerApi';
 import type { GithubRepoParseData, RepoData } from '../../../types/github';
+import { toFriendlyErrorMessage } from '../../../utils/github';
 
 /**
  * 원본 API 응답 데이터를 UI에서 사용하기 좋은 RepoData 구조로 변환합니다.
@@ -49,10 +50,7 @@ export function useGithubData(searchQuery: string) {
 
         result = [mapToRepoData(response.data)];
       } catch (e: any) {
-        const msg = e.message?.includes('404') || e.message?.includes('FAILURE') || e.message?.includes('400')
-          ? '존재하지 않는 레포지토리입니다.'
-          : '존재하지 않는 레포지토리입니다.';
-        throw new Error(msg);
+        throw new Error(toFriendlyErrorMessage(e));
       }
 
       try {

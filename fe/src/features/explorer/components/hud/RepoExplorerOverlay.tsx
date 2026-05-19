@@ -30,7 +30,7 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
     const parsed = parseGithubRepo(trimmed);
     if (!parsed) {
-      toast.error('올바른 GitHub 저장소 형식(owner/repo 또는 github.com/owner/repo)으로 입력해주세요.');
+      toast.error('올바른 GitHub 저장소 형식이 아니에요. "owner/repo" 또는 "github.com/owner/repo" 형식으로 입력해주세요!');
       return;
     }
 
