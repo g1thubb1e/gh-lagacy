@@ -2,9 +2,16 @@ import { createPortal } from "react-dom";
 import { useAiPanel } from "../hooks/useAiPanel";
 import { AiPanel } from "./AiPanel";
 
-/** URL ?ai=open 감지 → body에 AiPanel 마운트. App.tsx 라우터 내부에 한 번 배치. */
-export function AiPanelPortal() {
+interface Props {
+  repoUuid?: string;
+}
+
+/** URL ?ai=open 감지 → body에 AiPanel 마운트. ExplorerPage 안에서만 사용. */
+export function AiPanelPortal({ repoUuid }: Props) {
   const { isOpen, close } = useAiPanel();
   if (!isOpen) return null;
-  return createPortal(<AiPanel onClose={close} />, document.body);
+  return createPortal(
+    <AiPanel onClose={close} repoUuid={repoUuid} />,
+    document.body,
+  );
 }

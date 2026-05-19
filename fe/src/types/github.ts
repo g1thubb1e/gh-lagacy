@@ -22,6 +22,7 @@ export interface ConfigFile {
 }
 
 export interface GithubRepoParseData {
+  repoUuid: string;
   owner: string;
   repo: string;
   fullName: string;
@@ -49,7 +50,7 @@ export interface ApiResponse<T> {
 }
 
 export interface RepoData {
-  id: number;
+  id: string;
   name: string;
   full_name: string;
   description: string;

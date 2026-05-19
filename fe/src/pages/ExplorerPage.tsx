@@ -13,6 +13,7 @@ import { useGithubDiagram } from '../features/explorer/hooks/useGithubDiagram'
 import { Logbook } from '../features/explorer/components/logbook/Logbook'
 import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock'
 import { useLogbookDiagram } from '../features/explorer/hooks/useLogbookData'
+import { AiPanelPortal } from '../features/aiChat/components/AiPanelPortal'
 import { toast } from 'sonner'
 
 import { useKey } from '../hooks/useKeyboard'
@@ -37,6 +38,8 @@ export default function ExplorerPage() {
   const [hoveredPart, setHoveredPart] = useState<'planet' | 'commits' | 'prs' | 'issues' | null>(null)
   const [isLogbookOpen, setIsLogbookOpen] = useState(false)
   const { isOpen: isAiPanelOpen } = useAiPanel()
+
+  const activeRepoUuid = repos?.[activeRepoIdx]?.parseData?.repoUuid
 
   const { data: diagram, isLoading: diagramLoading, isError: diagramFailed, refetch: refetchDiagram } = useLogbookDiagram(
     owner,
@@ -222,6 +225,7 @@ export default function ExplorerPage() {
         </>
       )}
 
+      <AiPanelPortal repoUuid={activeRepoUuid} />
     </div>
   )
 }

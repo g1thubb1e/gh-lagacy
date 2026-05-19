@@ -6,7 +6,7 @@ import type { GithubRepoParseData, RepoData } from '../../../types/github';
  * 원본 API 응답 데이터를 UI에서 사용하기 좋은 RepoData 구조로 변환합니다.
  */
 const mapToRepoData = (data: GithubRepoParseData): RepoData => ({
-  id: Math.random(),
+  id: data.repoUuid,
   name: data.repo,
   full_name: data.fullName,
   description: data.description,
