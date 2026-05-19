@@ -14,5 +14,9 @@ export function useTechStackSelection(initial: string[] = []) {
 
   const has = useCallback((id: string) => selected.has(id), [selected]);
 
-  return { selected, toggle, has, size: selected.size };
+  const setInitial = useCallback((ids: string[]) => {
+    setSelected(new Set(ids));
+  }, []);
+
+  return { selected, toggle, has, size: selected.size, setInitial };
 }

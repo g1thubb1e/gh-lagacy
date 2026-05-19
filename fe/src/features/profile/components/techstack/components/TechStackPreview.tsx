@@ -1,4 +1,5 @@
 import type { Stack } from '../types/techStackTypes';
+import { getChipColors } from '../utils/color';
 
 interface TechStackPreviewProps {
   username: string;
@@ -8,7 +9,10 @@ interface TechStackPreviewProps {
 
 export function TechStackPreview({ username, selectedStacks, disabled = true }: TechStackPreviewProps) {
   return (
-    <div className={`mt-4 bg-bg-readme border border-border-purple-soft rounded-md px-[14px] py-[12px] relative overflow-hidden ${disabled ? 'opacity-78 pointer-events-none' : ''}`} aria-hidden={disabled}>
+    <div
+      className={`mt-4 bg-bg-readme border border-border-purple-soft rounded-md px-[14px] py-[12px] relative overflow-hidden ${disabled ? 'opacity-78 pointer-events-none' : ''}`}
+      aria-hidden={disabled}
+    >
       <div className="flex items-center justify-between font-mono text-[11px] text-text-secondary pb-[10px] border-b border-dashed border-[rgba(127,119,221,0.30)]">
         <span className="inline-flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-accent-purple shadow-[0_0_6px_var(--color-accent-purple)]" />
@@ -32,12 +36,12 @@ export function TechStackPreview({ username, selectedStacks, disabled = true }: 
           <span className="font-mono text-[11px] text-text-muted italic">// no stacks yet — pick some below</span>
         ) : (
           selectedStacks.map(s => {
-            const c = s.color;
+            const { fg, border } = getChipColors(s.color);
             return (
               <span
-                key={s.id}
+                key={s.techStackUuid}
                 className="font-mono text-[11px] px-2 py-[2px] rounded-[3px] border leading-[1.45] whitespace-nowrap"
-                style={{ color: c.fg, borderColor: c.border }}
+                style={{ color: fg, borderColor: border }}
               >
                 {s.name}
               </span>
