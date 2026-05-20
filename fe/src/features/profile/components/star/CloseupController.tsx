@@ -21,7 +21,6 @@ interface CloseupControllerProps {
 const DEFAULT_CAMERA_OFFSET: [number, number, number] = [2, 0, 4];
 const DEFAULT_LOOK_OFFSET: [number, number, number] = [1, 0, 0];
 const DEFAULT_LERP = 0.06;
-const SNAP_THRESHOLD = 0.005;
 
 export default function CloseupController({
   active,
