@@ -44,8 +44,8 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
 
       dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
       dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
-      // smaller than normal asteroids
-      const scale = isRepresentative ? 0.04 : 0.005 + Math.random() * 0.015
+      // smaller than normal asteroids (increased minimum size)
+      const scale = isRepresentative ? 0.04 : 0.020 + Math.random() * 0.015
       dummy.scale.set(scale, scale, scale)
       dummy.updateMatrix()
       meshRef.current.setMatrixAt(i, dummy.matrix)
