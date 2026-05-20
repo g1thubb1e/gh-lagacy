@@ -12,7 +12,8 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
     let mat: THREE.Material | THREE.Material[] | null = null
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh && !geo) {
-        geo = (child as THREE.Mesh).geometry
+        geo = (child as THREE.Mesh).geometry.clone()
+        geo.center()
         mat = (child as THREE.Mesh).material
       }
     })
@@ -57,7 +58,7 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
   if (!geometry) return null
 
   return (
-    <>
+    <group>
       <instancedMesh
         key={count}
         ref={meshRef}
@@ -80,7 +81,7 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
         <group position={repPos} name="pr-tracker">
         </group>
       )}
-    </>
+    </group>
   )
 }
 

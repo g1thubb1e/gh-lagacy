@@ -14,7 +14,8 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
     let mat: THREE.Material | THREE.Material[] | null = null
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh && !geo) {
-        geo = (child as THREE.Mesh).geometry
+        geo = (child as THREE.Mesh).geometry.clone()
+        geo.center()
         mat = ((child as THREE.Mesh).material as THREE.MeshStandardMaterial).clone()
         // Make it silver-blue emissive comet like
         const stdMat = mat as THREE.MeshStandardMaterial;
