@@ -11,7 +11,6 @@ describe('calculateContributionStats', () => {
       longestStreak: 0,
       currentStreak: 0,
       activeDays: 0,
-      restDays: 0,
       peakDay: null,
     });
   });
@@ -29,7 +28,6 @@ describe('calculateContributionStats', () => {
       longestStreak: 0,
       currentStreak: 0,
       activeDays: 0,
-      restDays: 0,
       peakDay: null,
     });
   });
@@ -174,8 +172,8 @@ describe('calculateContributionStats', () => {
     expect(stats.activeDays).toBe(3);
   });
 
-  // 11. activeDays + restDays === days.length
-  test('activeDays와 restDays의 합은 days.length와 일치한다', () => {
+  // 11. activeDays는 contributionCnt > 0인 날의 수와 일치한다
+  test('activeDays는 contributionCnt > 0인 날의 수와 일치한다', () => {
     const calendar: ContributionCalendar = {
       username: 'testuser',
       totalContributions: 5,
@@ -189,8 +187,6 @@ describe('calculateContributionStats', () => {
     };
     const stats = calculateContributionStats(calendar, new Date(2026, 4, 20));
     expect(stats.activeDays).toBe(3);
-    expect(stats.restDays).toBe(2);
-    expect(stats.activeDays + stats.restDays).toBe(calendar.days.length);
   });
 
   // 추가 예외 검증 (today보다 미래 날짜는 무시)

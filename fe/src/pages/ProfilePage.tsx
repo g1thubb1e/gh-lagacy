@@ -16,7 +16,7 @@ import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../feat
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
-import { KioskObject, KioskCloseupController, KioskCloseupPanel } from '../features/profile/components/kiosk';
+import { KioskObject, KioskCloseupController } from '../features/profile/components/kiosk';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
@@ -30,6 +30,7 @@ import { useStarInteractionStore } from '../features/profile/stores/starInteract
 import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../features/profile/stores/computerInteractionStore';
 import { useKioskInteractionStore } from '../features/profile/stores/kioskInteractionStore';
+import { useWinterThemeStore } from '../features/profile/stores/winterThemeStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 import { useMyProfile, useMyMostPopularRepository, useMyRepositories, useMyContributionCalendar } from '../features/profile/hooks/useProfile';
@@ -84,6 +85,17 @@ export default function ProfilePage() {
   const { data: topRepo } = useMyMostPopularRepository();
   const { data: repoPage } = useMyRepositories(0, 100);
   const username = profile?.username ?? '';
+  const isWinter = useWinterThemeStore((s) => s.isWinter);
+
+  const starMode = useStarInteractionStore((s) => s.mode);
+  const repoListMode = useRepoListInteractionStore((s) => s.mode);
+  const computerMode = useComputerInteractionStore((s) => s.mode);
+  const kioskMode = useKioskInteractionStore((s) => s.mode);
+  const isAnyCloseup =
+    starMode === 'closeup' ||
+    repoListMode === 'closeup' ||
+    computerMode === 'closeup' ||
+    kioskMode === 'closeup';
 
   const { data: calendar } = useMyContributionCalendar();
   const highlightCell = useMemo(() => {
@@ -217,15 +229,19 @@ export default function ProfilePage() {
 
   return (
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
-      {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
-      <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
-        <PlayerCard user={profile} />
-        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} techStack={myStacks} />
-      </div>
-      {/* 우상단 — CameraCard (KeyHints 포함) */}
-      <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
-        <CameraCard viewMode={viewMode} onToggle={handleViewToggle} />
-      </div>
+      {!isAnyCloseup && (
+        <>
+          {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
+          <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
+            <PlayerCard user={profile} />
+            <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} techStack={myStacks} />
+          </div>
+          {/* 우상단 — CameraCard (KeyHints 포함) */}
+          <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
+            <CameraCard viewMode={viewMode} onToggle={handleViewToggle} />
+          </div>
+        </>
+      )}
       {showIntro && (
         <IntroOverlay
           username={username}
@@ -255,7 +271,6 @@ export default function ProfilePage() {
       )}
 
       <ComputerCloseupScreen />
-      <KioskCloseupPanel />
 
       <Canvas
         shadows="basic"
@@ -296,7 +311,7 @@ export default function ProfilePage() {
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
             <group position={[2, 0.21, -4]}>
-              <ContributionGrid dataMatrix={data} offsetX={0} highlightCell={highlightCell} />
+              <ContributionGrid dataMatrix={data} offsetX={0} isWinter={isWinter} highlightCell={highlightCell} />
             </group>
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
             <ObserveDesk

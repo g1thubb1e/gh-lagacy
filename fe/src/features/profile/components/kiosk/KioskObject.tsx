@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Center } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import { SkeletonUtils } from 'three-stdlib';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
+import KioskCloseupPanel from './KioskCloseupPanel';
 import KioskLabel from './KioskLabel';
 
 interface KioskObjectProps {
@@ -17,7 +19,7 @@ useGLTF.preload('/models/profile/gridPanel.glb');
 export default function KioskObject({ position }: KioskObjectProps) {
   const dev = useDevControls('KioskObject', {
     posX: { value: 3.7, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.3, min: -2, max: 5, step: 0.1 },
+    posY: { value: 1.4, min: -2, max: 5, step: 0.1 },
     posZ: { value: -2.5, min: -10, max: 10, step: 0.1 },
     rotY: { value: 1.55, min: -Math.PI, max: Math.PI, step: 0.05 },
     scale: { value: 1.0, min: 0.1, max: 3, step: 0.05 },
@@ -30,7 +32,13 @@ export default function KioskObject({ position }: KioskObjectProps) {
   const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const outerGroupRef = useRef<THREE.Group>(null);
 
+  // pay_interface_screen 메시 ref — world matrix 복사에 사용
+  const screenMeshRef = useRef<THREE.Mesh | null>(null);
+  // alignGroup: outerGroup 형제. screenMesh의 world pos/quat을 매 프레임 복사
+  const alignGroupRef = useRef<THREE.Group>(null);
+
   const mode = useKioskInteractionStore((s) => s.mode);
+  const isCloseupReady = useKioskInteractionStore((s) => s.isCloseupReady);
   const setKioskWorldPosition = useKioskInteractionStore((s) => s.setKioskWorldPosition);
   const isInZone = mode === 'inZone';
 
@@ -42,7 +50,7 @@ export default function KioskObject({ position }: KioskObjectProps) {
     }
   }, [finalPosition, setKioskWorldPosition]);
 
-  // 머티리얼 설정 (1회)
+  // 머티리얼 설정 + screenMeshRef 잡기 (1회)
   useEffect(() => {
     cloned.traverse((child) => {
       const mesh = child as THREE.Mesh;
@@ -51,30 +59,22 @@ export default function KioskObject({ position }: KioskObjectProps) {
 
       const mat = mesh.material as THREE.MeshStandardMaterial;
 
-      if (mesh.name === 'kiosk_unit_frame') {
+      if (mat.name === 'kiosk_unit_frame') {
+        mat.color.set('#eeeeee');
         mat.roughness = 0.15;
         mat.metalness = 0.64;
-      } else if (mesh.name === 'pay_interface_screen') {
-        mat.color.set('#0a1428');
-        mat.emissive = new THREE.Color('#00d4ff');
-        mat.emissiveIntensity = 0.6;
+      } else if (mat.name === 'pay_interface_screen') {
+        mat.color.set('#000000');
+        mat.emissive = new THREE.Color('#000000');
+        mat.emissiveIntensity = 0;
         mat.metalness = 0;
-        mat.roughness = 0.3;
+        mat.roughness = 0.8;
+        // screen 메시 참조 저장
+        screenMeshRef.current = mesh;
       }
       mat.needsUpdate = true;
     });
   }, [cloned]);
-
-  // zone 진입 시 화면 발광 강화
-  useEffect(() => {
-    cloned.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      if (!mesh.isMesh || mesh.name !== 'pay_interface_screen' || !mesh.material) return;
-      const mat = mesh.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = isInZone ? 1.0 : 0.6;
-      mat.needsUpdate = true;
-    });
-  }, [cloned, isInZone]);
 
   // Outline
   const setSelectedMeshes = useOutlineStore((s) => s.setSelectedMeshes);
@@ -101,15 +101,43 @@ export default function KioskObject({ position }: KioskObjectProps) {
     }
   }, [isInZone, setSelectedMeshes, clearSelection]);
 
-  return (
-    <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
-      <Center bottom>
-        <primitive object={cloned} scale={dev.scale} />
-      </Center>
+  // 매 프레임: screenMesh의 world position & quaternion을 alignGroup에 복사
+  const _tmpPos = useMemo(() => new THREE.Vector3(), []);
+  const _tmpQuat = useMemo(() => new THREE.Quaternion(), []);
 
-      <group visible={isInZone}>
-        <KioskLabel active={isInZone} showPressE={isInZone} />
+  useFrame(() => {
+    if (!screenMeshRef.current || !alignGroupRef.current) return;
+    screenMeshRef.current.getWorldPosition(_tmpPos);
+    screenMeshRef.current.getWorldQuaternion(_tmpQuat);
+    alignGroupRef.current.position.copy(_tmpPos);
+    alignGroupRef.current.quaternion.copy(_tmpQuat);
+  });
+  useFrame(({ camera }) => {
+    if (!screenMeshRef.current || !alignGroupRef.current) return;
+    screenMeshRef.current.getWorldPosition(_tmpPos);
+    alignGroupRef.current.position.copy(_tmpPos);
+
+    // quaternion 복사 대신 카메라를 향하도록
+    alignGroupRef.current.quaternion.copy(camera.quaternion);
+  });
+  return (
+    <Fragment>
+      {/* 키오스크 3D 모델 */}
+      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
+        <Center bottom>
+          <primitive object={cloned} scale={dev.scale} />
+        </Center>
+
+        <group visible={isInZone}>
+          <KioskLabel active={isInZone} showPressE={isInZone} />
+        </group>
       </group>
-    </group>
+
+      {/* alignGroup: screenMesh의 world transform을 따라가는 형제 group
+          KioskCloseupPanel의 Html은 이 좌표계 기준으로 렌더됨 → 화면과 평행 */}
+      <group ref={alignGroupRef}>
+        {mode === 'closeup' && isCloseupReady && <KioskCloseupPanel />}
+      </group>
+    </Fragment>
   );
 }

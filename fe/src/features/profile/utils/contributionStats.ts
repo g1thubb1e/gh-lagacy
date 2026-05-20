@@ -5,7 +5,6 @@ export interface ContributionStats {
   longestStreak: number;            // 최장 연속 일수
   currentStreak: number;            // 현재 연속 일수 (오늘부터 역순, 오늘 0커밋이면 어제부터 역산)
   activeDays: number;               // 활동일 수 (contributionCnt > 0)
-  restDays: number;                 // 휴식일 수 (contributionCnt === 0)
   peakDay: {                        // 최고 기여일
     date: string;                   // YYYY-MM-DD
     count: number;
@@ -38,7 +37,6 @@ export function calculateContributionStats(
     longestStreak: 0,
     currentStreak: 0,
     activeDays: 0,
-    restDays: 0,
     peakDay: null,
   };
 
@@ -60,9 +58,8 @@ export function calculateContributionStats(
     a.contributionDate.localeCompare(b.contributionDate)
   );
 
-  // 2. activeDays, restDays 계산
+  // 2. activeDays 계산
   const activeDays = sortedDays.filter((d) => d.contributionCnt > 0).length;
-  const restDays = sortedDays.filter((d) => d.contributionCnt === 0).length;
 
   // 3. peakDay 계산 (동률 시 가장 최근 날짜 선택)
   let peakDay: { date: string; count: number } | null = null;
@@ -133,7 +130,6 @@ export function calculateContributionStats(
     longestStreak,
     currentStreak,
     activeDays,
-    restDays,
     peakDay,
   };
 }
