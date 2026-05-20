@@ -55,12 +55,6 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
         onTrackObject(planetRef.current);
       } else if (selectedPart === 'commits') {
         onTrackObject(commitsRef.current);
-      } else if (selectedPart === 'prs') {
-        const tracker = prsRef.current?.getObjectByName('pr-tracker') || prsRef.current;
-        onTrackObject(tracker || null);
-      } else if (selectedPart === 'issues') {
-        const tracker = issuesRef.current?.getObjectByName('issue-tracker') || issuesRef.current;
-        onTrackObject(tracker || null);
       }
     }
   }, [isActiveRepo, selectedPart, onTrackObject]);
@@ -150,6 +144,8 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
               count={asteroidCount}
               radius={beltRadius}
               onCardClick={() => onClickPart?.('prs')}
+              isActive={isActiveRepo && selectedPart === 'prs'}
+              onTrackObject={onTrackObject}
             />
           </group>
 
@@ -178,6 +174,8 @@ export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo
                 count={issueAsteroidCount}
                 radius={issueRadius}
                 onCardClick={() => onClickPart?.('issues')}
+                isActive={isActiveRepo && selectedPart === 'issues'}
+                onTrackObject={onTrackObject}
               />
             </group>
           )}

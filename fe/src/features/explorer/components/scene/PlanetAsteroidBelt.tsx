@@ -2,8 +2,22 @@ import { useRef, useMemo, useState, useEffect } from 'react'
 import { useEnvironment, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; }) {
+export function PlanetAsteroidBelt({ 
+  count, 
+  radius, 
+  onCardClick,
+  isActive,
+  onTrackObject
+}: { 
+  count: number; 
+  radius: number; 
+  title?: string; 
+  onCardClick?: () => void; 
+  isActive?: boolean;
+  onTrackObject?: (obj: THREE.Object3D | null) => void;
+}) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  const trackerRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/rocky_Asteroids.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
   const envMap = useEnvironment({ files: '/models/monochrome_studio_02_1k.hdr' })
@@ -65,6 +79,11 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
     meshRef.current.computeBoundingSphere()
   }, [count, radius, geometry])
 
+  useEffect(() => {
+    if (isActive && onTrackObject && trackerRef.current) {
+      onTrackObject(trackerRef.current)
+    }
+  }, [isActive, onTrackObject, repPos])
 
   if (!geometry) return null
 
@@ -87,11 +106,7 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
         }}
       />
 
-
-      {repPos && (
-        <group position={repPos} name="pr-tracker">
-        </group>
-      )}
+      <group ref={trackerRef} position={repPos || undefined} name="pr-tracker" />
     </group>
   )
 }
