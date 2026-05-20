@@ -23,7 +23,7 @@ export const useComputerInteractionStore = create<ComputerInteractionState>((set
   enterZone: () => set((s) => (s.mode === 'closeup' ? s : { mode: 'inZone' })),
   exitZone: () => set((s) => (s.mode === 'closeup' ? s : { mode: 'idle' })),
   enterCloseup: () => set({ mode: 'closeup' }),
-  exitCloseup: () => set({ mode: 'idle', isCloseupReady: false }),
+  exitCloseup: () => set({ mode: 'inZone', isCloseupReady: false }),
   setComputerWorldPosition: (pos) => set({ computerWorldPosition: pos.clone() }),
   setCloseupReady: (ready) => set({ isCloseupReady: ready }),
 }));

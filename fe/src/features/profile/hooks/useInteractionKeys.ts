@@ -17,6 +17,10 @@ export function useInteractionKeys() {
         computer.exitCloseup();
         return;
       }
+      if (key === 'e' && computer.mode === 'closeup') {
+        computer.exitCloseup();
+        return;
+      }
 
       if (useInputLockStore.getState().locked) return;
 

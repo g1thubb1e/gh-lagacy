@@ -11,17 +11,15 @@ interface ComputerLabelProps {
   showPressE?: boolean;
 }
 
-const CYAN = '#00ffff';
 
 export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: ComputerLabelProps) {
   const dev = useDevControls('ComputerLabel', {
     labelRotX: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotY: { value: -0.05, min: -Math.PI, max: Math.PI, step: 0.01 },
+    labelRotY: { value: 1.68, min: -Math.PI, max: Math.PI, step: 0.01 },
     labelRotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelOffsetX: { value: -0.4, min: -2, max: 2, step: 0.05 },
-    labelOffsetY: { value: 0.0, min: -2, max: 2, step: 0.05 },
-    pressEOffsetX: { value: -0.4, min: -2, max: 2, step: 0.05 },
-    pressEOffsetY: { value: -0.3, min: -2, max: 2, step: 0.05 },
+    pressEOffsetX: { value: -1.65, min: -2, max: 2, step: 0.05 },
+    pressEOffsetY: { value: -1.10, min: -2, max: 2, step: 0.05 },
+    pressEOffsetZ: { value: 0.25, min: -2, max: 2, step: 0.05 },
   });
 
   const PRESS_E_BOX_SIZE = 0.28;
@@ -67,27 +65,16 @@ export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: Co
 
   return (
     <group position={position} rotation={[dev.labelRotX, dev.labelRotY, dev.labelRotZ]}>
-      {/* Title "컴퓨터" */}
-      <group position={[dev.labelOffsetX, dev.labelOffsetY, 0]}>
-        <Text
-          font={R3F_FONTS.pixelKrSmall}
-          fontSize={0.3}
-          color={CYAN}
-          anchorX="left"
-          anchorY="middle"
-        >
-          컴퓨터
-        </Text>
-      </group>
+
 
       {/* Press E */}
-      <group position={[dev.pressEOffsetX, dev.pressEOffsetY, 0]} visible={!!showPressE}>
+      <group position={[dev.pressEOffsetX, dev.pressEOffsetY, dev.pressEOffsetZ]} visible={!!showPressE}>
         <Text
           ref={textRef}
           font={R3F_FONTS.pixelKrSmall}
           position={[0, 0, 0]}
           fontSize={PRESS_E_FONT_SIZE}
-          color={CYAN}
+          color="#ffffff"
           anchorX="left"
           anchorY="middle"
         >
@@ -97,14 +84,14 @@ export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: Co
         <group ref={boxGroupRef} position={[1, 0, 0]} scale={0}>
           <lineSegments>
             <edgesGeometry args={[new THREE.PlaneGeometry(PRESS_E_BOX_SIZE, PRESS_E_BOX_SIZE)]} />
-            <lineBasicMaterial color={CYAN} toneMapped={false} />
+            <lineBasicMaterial color="#ffffff" toneMapped={false} />
           </lineSegments>
 
           <Text
             font={R3F_FONTS.pixelKrSmall}
             position={[0, 0, 0.01]}
             fontSize={PRESS_E_KEY_FONT}
-            color={CYAN}
+            color="#ffffff"
             anchorX="center"
             anchorY="middle"
           >
