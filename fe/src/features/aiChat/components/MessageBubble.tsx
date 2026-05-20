@@ -48,7 +48,7 @@ function RobotFace({ state = 'idle' }: { state?: FaceState }) {
   return (
     <div
       aria-hidden="true"
-      className="font-mono text-[16.5px] leading-none text-term-ai select-none whitespace-nowrap shrink-0 self-end mr-1.5 mb-1 tracking-[0.02em]"
+      className="font-mono text-[15px] leading-none text-term-ai select-none whitespace-nowrap shrink-0 self-end mr-1.5 mb-1 tracking-[0.02em]"
     >
       {face}
     </div>
@@ -220,7 +220,7 @@ export function MessageBubble({ msg, onZoom, typing, streaming }: Props) {
 
         {/* 헤더: ▸ ROLE · time */}
         <div
-          className={`flex items-center gap-1.5 mb-1.5 font-mono text-[10px] tracking-[.10em] uppercase select-none ${
+          className={`flex items-center gap-1.5 mb-1 font-mono text-[9.5px] tracking-[.10em] uppercase select-none ${
             isUser ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
@@ -232,7 +232,7 @@ export function MessageBubble({ msg, onZoom, typing, streaming }: Props) {
 
         {/* 본문 */}
         <div
-          className={`font-mono text-[14.5px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
+          className={`font-mono text-[13.5px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
             isUser ? 'text-right' : 'text-left'
           }`}
         >

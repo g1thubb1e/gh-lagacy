@@ -5,6 +5,7 @@ export type AiPanelMode = 'closed' | 'open' | 'minimized';
 
 interface AiPanelState {
   mode: AiPanelMode;
+  prevMode: AiPanelMode;
   hasSession: boolean;
   open: () => void;
   minimize: () => void;
@@ -14,16 +15,17 @@ interface AiPanelState {
 
 export const useAiPanelStore = create<AiPanelState>((set) => ({
   mode: 'closed',
+  prevMode: 'closed',
   hasSession: false,
-  open: () => set({ mode: 'open' }),
-  minimize: () => set({ mode: 'minimized' }),
-  close: () => set({ mode: 'closed' }),
+  open: () => set((s) => ({ prevMode: s.mode, mode: 'open' })),
+  minimize: () => set((s) => ({ prevMode: s.mode, mode: 'minimized' })),
+  close: () => set((s) => ({ prevMode: s.mode, mode: 'closed' })),
   setHasSession: (val) => set({ hasSession: val }),
 }));
 
 /** AI 채팅 패널의 모드(closed | open | minimized)와 세션 존재 여부를 관리. ESC 글로벌 리스너 포함. */
 export function useAiPanel() {
-  const { mode, hasSession, open, minimize, close, setHasSession } = useAiPanelStore();
+  const { mode, prevMode, hasSession, open, minimize, close, setHasSession } = useAiPanelStore();
 
   useEffect(() => {
     if (mode !== 'open') return;
@@ -38,6 +40,7 @@ export function useAiPanel() {
 
   return {
     mode,
+    prevMode,
     hasSession,
     isOpen: mode === 'open',
     open,
