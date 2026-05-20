@@ -41,9 +41,7 @@ export function LogbookDock({ onOpenLogbook }: LogbookDockProps) {
             <span className="font-mono text-[9.5px] tracking-[0.22em] text-white/50">LOGBOOK</span>
             <span className="font-sans text-[14px] text-white font-medium leading-tight">로그북</span>
           </span>
-          <span className="ml-1 font-mono text-[9.5px] text-white/50 px-1.5 py-[2px] rounded border border-white/10">
-            L
-          </span>
+
 
           {hover === 'log' && (
             <span className="absolute -top-9 left-2 ink-line bg-[rgba(46,48,65,0.7)] backdrop-blur-md border border-white/10 rounded-md px-2.5 py-1 text-[10.5px] font-mono text-white/80 whitespace-nowrap">

@@ -1768,6 +1768,9 @@ foreignObject div {
    transform-style:preserve-3d is required so the scale() transform doesn't
    flatten the 3D book inside. */
 .book-scale {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 1240px;
   height: 800px;
   transform-origin: center center;

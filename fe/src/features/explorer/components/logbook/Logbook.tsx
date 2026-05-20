@@ -219,14 +219,15 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
   useEffect(() => {
     const fit = () => {
       const paddingX = 80;
-      const sx = (window.innerWidth - paddingX) / 1240;
-      const sy = window.innerHeight / 800;
+      const paddingY = 120; // Exact space needed for top and bottom chrome
+      const sx = Math.max(0.1, (window.innerWidth - paddingX) / 1240);
+      const sy = Math.max(0.1, (window.innerHeight - paddingY) / 800);
       setScale(Math.min(1, Math.min(sx, sy)));
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [open]);
 
   useKey('Escape', onClose, open);
   useKey('ArrowRight', () => setFlipped(f => Math.min(TOTAL_SHEETS, f + 1)), open);
@@ -252,7 +253,7 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
         </button>
       </div>
 
-      <div className="book-scale" style={{ transform: `scale3d(${scale}, ${scale}, 1)` }}>
+      <div className="book-scale" style={{ transform: `translate3d(-50%, -50%, 0) scale3d(${scale}, ${scale}, 1)` }}>
         <Book
           open={open}
           flipped={flipped}
