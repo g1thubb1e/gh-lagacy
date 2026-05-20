@@ -1,24 +1,49 @@
 import { useRef, useMemo, useState, useEffect } from 'react'
-import { useGLTF } from '@react-three/drei'
+import { useEnvironment, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; }) {
+export function PlanetAsteroidBelt({ 
+  count, 
+  radius, 
+  onCardClick,
+  isActive,
+  onTrackObject
+}: { 
+  count: number; 
+  radius: number; 
+  title?: string; 
+  onCardClick?: () => void; 
+  isActive?: boolean;
+  onTrackObject?: (obj: THREE.Object3D | null) => void;
+}) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  const trackerRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/rocky_Asteroids.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
+  const envMap = useEnvironment({ files: '/models/monochrome_studio_02_1k.hdr' })
 
   const { geometry, material } = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null
-    let mat: THREE.Material | THREE.Material[] | null = null
+    let mat: THREE.Material | null = null
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh && !geo) {
         geo = (child as THREE.Mesh).geometry.clone()
         geo.center()
-        mat = (child as THREE.Mesh).material
+        
+        // Clone the material to avoid affecting other instances globally
+        const originalMat = (child as THREE.Mesh).material
+        mat = Array.isArray(originalMat) ? originalMat[0].clone() : originalMat.clone()
+        
+        // Apply the HDR environment map to make it brighter/visible
+        if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial) {
+          mat.envMap = envMap
+          mat.envMapIntensity = 2.0 // Boost intensity to make it clearly visible
+          mat.needsUpdate = true
+        }
       }
     })
     return { geometry: geo, material: mat }
-  }, [scene])
+  }, [scene, envMap])
 
   useEffect(() => {
     if (!meshRef.current || !geometry) return
@@ -54,6 +79,11 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
     meshRef.current.computeBoundingSphere()
   }, [count, radius, geometry])
 
+  useEffect(() => {
+    if (isActive && onTrackObject && trackerRef.current) {
+      onTrackObject(trackerRef.current)
+    }
+  }, [isActive, onTrackObject, repPos])
 
   if (!geometry) return null
 
@@ -76,11 +106,7 @@ export function PlanetAsteroidBelt({ count, radius, onCardClick }: { count: numb
         }}
       />
 
-
-      {repPos && (
-        <group position={repPos} name="pr-tracker">
-        </group>
-      )}
+      <group ref={trackerRef} position={repPos || undefined} name="pr-tracker" />
     </group>
   )
 }

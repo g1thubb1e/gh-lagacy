@@ -1,13 +1,30 @@
 import { useRef, useMemo, useState, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
+import { useEnvironment, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
-export function IssueAsteroids({ count, radius, onCardClick }: { count: number; radius: number; title?: string; onCardClick?: () => void; onPointerOver?: () => void; onPointerOut?: () => void; }) {
+export function IssueAsteroids({ 
+  count, 
+  radius, 
+  onCardClick,
+  isActive,
+  onTrackObject
+}: { 
+  count: number; 
+  radius: number; 
+  title?: string; 
+  onCardClick?: () => void; 
+  onPointerOver?: () => void; 
+  onPointerOut?: () => void;
+  isActive?: boolean;
+  onTrackObject?: (obj: THREE.Object3D | null) => void;
+}) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const groupRef = useRef<THREE.Group>(null)
+  const trackerRef = useRef<THREE.Group>(null)
   const { scene } = useGLTF('/models/rocky_Asteroids.glb')
   const [repPos, setRepPos] = useState<THREE.Vector3 | null>(null)
+  const envMap = useEnvironment({ files: '/models/monochrome_studio_02_1k.hdr' })
 
   const { geometry, material } = useMemo(() => {
     let geo: THREE.BufferGeometry | null = null
@@ -22,10 +39,15 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
         stdMat.color = new THREE.Color('#aaaaaa')
         stdMat.emissive = new THREE.Color('#e0f2fe')
         stdMat.emissiveIntensity = 2.5
+        
+        // Apply HDR environment map to boost visibility
+        stdMat.envMap = envMap
+        stdMat.envMapIntensity = 2.0
+        stdMat.needsUpdate = true
       }
     })
     return { geometry: geo, material: mat }
-  }, [scene])
+  }, [scene, envMap])
 
   useEffect(() => {
     if (!meshRef.current || !geometry) return
@@ -59,7 +81,6 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
     meshRef.current.computeBoundingSphere()
   }, [count, radius, geometry])
 
-
   useEffect(() => {
     return () => {
       if (material) {
@@ -73,6 +94,12 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
       groupRef.current.rotation.y -= delta * 0.08 // Rotate slightly differently
     }
   })
+
+  useEffect(() => {
+    if (isActive && onTrackObject && trackerRef.current) {
+      onTrackObject(trackerRef.current)
+    }
+  }, [isActive, onTrackObject, repPos])
 
   if (!geometry) return null
 
@@ -95,11 +122,7 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
         }}
       />
 
-
-      {repPos && (
-        <group position={repPos} name="issue-tracker">
-        </group>
-      )}
+      <group ref={trackerRef} position={repPos || undefined} name="issue-tracker" />
     </group>
   )
 }

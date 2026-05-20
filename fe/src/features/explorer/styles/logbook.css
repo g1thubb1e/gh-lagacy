@@ -652,7 +652,7 @@ foreignObject div {
 .cover-inner {
   position: absolute;
   inset: 0;
-  padding: 56px 64px;
+  padding: 56px 48px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -727,16 +727,15 @@ foreignObject div {
 .cover-repo-name {
   font-family: "Archivo Black", sans-serif;
   font-weight: 900;
-  font-size: clamp(48px, 10vw, 128px);
-  /* Dynamic font size for long names */
+  /* Dynamic font size is controlled in JS */
   line-height: 0.82;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.06em;
   text-transform: uppercase;
   margin: 0;
   color: var(--cover-fg);
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
   max-height: 3.5em;
   /* Prevent extreme vertical growth */
   overflow: hidden;
@@ -744,13 +743,20 @@ foreignObject div {
   -webkit-line-clamp: 4;
   line-clamp: 4;
   -webkit-box-orient: vertical;
+  white-space: normal;
+}
+
+.cover-repo-name .owner-part,
+.cover-repo-name .name-part {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .cover-repo-name .slash {
   color: var(--accent);
   display: inline-block;
   transform: translateY(-4px);
-  margin: 0 4px;
+  margin: 0 8px;
 }
 
 .cover-rule {
@@ -799,7 +805,7 @@ foreignObject div {
 .cover-mark {
   position: absolute;
   bottom: 56px;
-  right: 64px;
+  right: 48px;
   width: 64px;
   height: 64px;
   border: 1px solid var(--accent);

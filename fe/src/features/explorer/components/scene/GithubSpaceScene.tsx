@@ -106,7 +106,11 @@ export function GithubSpaceScene({
           <BackgroundSky intensity={intensity} />
           <BackgroundStars count={starCount} isWarping={isWarping} />
           <SceneFog isSearchMode={isSearchMode} />
-          <SceneControls trackedObject={trackedObject} selectedPart={selectedPart} planetScale={planetScale} />
+           <SceneControls 
+             trackedObject={trackedObject} 
+             selectedPart={selectedPart} 
+             planetScale={planetScale} 
+           />
           <DistantSun />
 
           {repos.map((repo, idx) => (
