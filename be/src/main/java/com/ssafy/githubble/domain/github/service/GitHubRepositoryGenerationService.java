@@ -44,7 +44,7 @@ public class GitHubRepositoryGenerationService {
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final JobManager jobManager;
 
-    private final GitHubRepositorySummaryRepository gitHubRepositoryDiagramRepository;
+    private final GitHubRepositorySummaryRepository gitHubRepositorySummaryRepository;
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubRepositoryTechStackMappingRepository gitHubRepositoryTechStackMappingRepository;
     private final TechStackRepository techStackRepository;
@@ -127,7 +127,7 @@ public class GitHubRepositoryGenerationService {
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING);
 
         log.info("diagram generation start for {}/{}", owner, repo);
-        Optional<GitHubRepositorySummary> summary = gitHubRepositoryDiagramRepository
+        Optional<GitHubRepositorySummary> summary = gitHubRepositorySummaryRepository
                 .findByRepositoryRepoId(gitHubRepositoryEntity.getRepoId());
         // gitdiagram 관련 작업
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "다이어그램 생성 작업 시작");
@@ -198,7 +198,7 @@ public class GitHubRepositoryGenerationService {
                 explanation == null ? 0 : explanation.length(),
                 "Tracing existing summary upsert input without changing null/blank handling"
         );
-        GitHubRepositorySummary summary = gitHubRepositoryDiagramRepository
+        GitHubRepositorySummary summary = gitHubRepositorySummaryRepository
                 .findFirstByRepositoryRepoIdOrderByCreatedAtDesc(repository.getRepoId())
                 .map(existingSummary -> {
                     existingSummary.updateExplanation(explanation);
@@ -206,7 +206,7 @@ public class GitHubRepositoryGenerationService {
                 })
                 .orElseGet(() -> new GitHubRepositorySummary(repository, explanation));
 
-        gitHubRepositoryDiagramRepository.save(summary);
+        gitHubRepositorySummaryRepository.save(summary);
     }
 
     private String extractExplanation(List<GitDiagramStreamEvent> events) {
