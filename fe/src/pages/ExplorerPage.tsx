@@ -209,7 +209,7 @@ export default function ExplorerPage() {
       {/* Logbook Dock and Modal */}
       {sceneVisible && !isReturning && (
         <>
-          <LogbookDock onOpenLogbook={openLogbook} />
+          <LogbookDock onOpenLogbook={openLogbook} logbookDisabled={!diagramReady} />
           <Logbook
             open={isLogbookOpen}
             onClose={closeLogbook}
