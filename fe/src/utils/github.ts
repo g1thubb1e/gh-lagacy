@@ -34,12 +34,12 @@ export function parseGithubRepo(input: string): { owner: string; repo: string } 
 /**
  * Converts a technical error message into a user-friendly Korean message.
  */
-export function toFriendlyErrorMessage(error: any): string {
+export function toFriendlyErrorMessage(error: unknown): string {
   if (!error) return '알 수 없는 오류가 발생했습니다.';
   
   const message = typeof error === 'string' 
     ? error 
-    : error.message || String(error);
+    : (error as { message?: string }).message || String(error);
 
   if (message.includes('404') || message.includes('FAILURE') || message.includes('Not Found') || message.includes('존재하지 않는 레포지토리')) {
     return '존재하지 않거나 접근 권한이 없는(Private) 저장소입니다. 주소를 다시 확인해 주세요!';
@@ -57,7 +57,7 @@ export function toFriendlyErrorMessage(error: any): string {
     message.includes('504') || 
     message.includes('Internal Server Error')
   ) {
-    return '서버가 일시적으로 응답하지 않거나 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+    return '존재하지 않거나 접근 권한이 없는(Private) 저장소입니다. 주소를 다시 확인해 주세요.';
   }
   if (
     message.includes('Failed to fetch') || 

@@ -16,7 +16,6 @@ import { useLogbookDiagram } from '../features/explorer/hooks/useLogbookData'
 import { AiPanelPortal } from '../features/aiChat/components/AiPanelPortal'
 import { toast } from 'sonner'
 
-import { useKey } from '../hooks/useKeyboard'
 import '../features/explorer/styles/explorer.css'
 import { parseGithubRepo } from '../utils/github'
 
@@ -118,8 +117,6 @@ export default function ExplorerPage() {
     return () => window.removeEventListener('popstate', handlePopState)
   }, [isLogbookOpen])
 
-  useKey('l', openLogbook, !isLogbookOpen && sceneVisible && !isReturning)
-  useKey('L', openLogbook, !isLogbookOpen && sceneVisible && !isReturning)
 
   const handleSearch = (query: string) => {
     const parsed = parseGithubRepo(query);
@@ -212,7 +209,7 @@ export default function ExplorerPage() {
       {/* Logbook Dock and Modal */}
       {sceneVisible && !isReturning && (
         <>
-          <LogbookDock onOpenLogbook={openLogbook} />
+          <LogbookDock onOpenLogbook={openLogbook} logbookDisabled={!diagramReady} />
           <Logbook
             open={isLogbookOpen}
             onClose={closeLogbook}
