@@ -51,7 +51,7 @@ export function PlanetCard({
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
             <h3 className="text-accent text-sm font-mono-jb mb-2">◈ 코어 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              이 행성의 중심핵은 총 {formatNum(repo.total_lines || 0)}줄의 코드로 이루어져 있습니다.
+              이 행성의 중심핵은 총 {formatNum(repo.total_lines || 0)}바이트의 코드로 이루어져 있습니다.
               주 사용 언어는 {repo.language || '알 수 없음'}이며, {repo.parseData?.defaultBranch || 'main'} 브랜치가 코어의 안정성을 지탱하고 있습니다.
             </p>
           </div>
@@ -77,15 +77,15 @@ export function PlanetCard({
                 <span className="text-yellow-300/90 flex items-center gap-1">★ Stars: {formatNum(repo.stargazers_count)}</span>
                 <span className="text-cyan-300/90 flex items-center gap-1">⑂ Forks: {formatNum(repo.forks_count)}</span>
               </div>
-              
+
               {/* Ratio Gauge */}
               <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex">
-                <div 
-                  style={{ width: `${starPercent}%` }} 
+                <div
+                  style={{ width: `${starPercent}%` }}
                   className="h-full bg-linear-to-r from-yellow-400 to-amber-300 shadow-[0_0_8px_rgba(250,204,21,0.5)]"
                 />
-                <div 
-                  style={{ width: `${forkPercent}%` }} 
+                <div
+                  style={{ width: `${forkPercent}%` }}
                   className="h-full bg-linear-to-r from-cyan-400 to-teal-300 shadow-[0_0_8px_rgba(6,182,212,0.5)]"
                 />
               </div>
