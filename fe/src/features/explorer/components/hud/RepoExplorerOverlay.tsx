@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { WIPE_IN_DURATION, WIPE_OUT_DURATION, LOADING_MIN_DURATION, RETURN_PREP_DELAY } from '../../constants/ui';
 import { parseGithubRepo } from '../../../../utils/github';
+import { useExplorerOverlayState } from '../../hooks/useExplorerOverlayState';
 
 interface RepoExplorerOverlayProps {
   onSearch: (query: string) => void;
@@ -17,11 +17,28 @@ interface RepoExplorerOverlayProps {
   initialHidden?: boolean;
 }
 
-export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isReturning, onReturnComplete, externalSearchQuery, isSearching, initialHidden = false }: RepoExplorerOverlayProps) {
+export function RepoExplorerOverlay({ 
+  onSearch, 
+  searchComplete, 
+  onReveal, 
+  isReturning, 
+  onReturnComplete, 
+  externalSearchQuery, 
+  isSearching, 
+  initialHidden = false 
+}: RepoExplorerOverlayProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
-  const [uiState, setUiState] = useState<'search' | 'loading' | 'wiping-in' | 'wiping-out' | 'hidden' | 'preparing-return'>(initialHidden ? 'hidden' : 'search');
-  const [loadingName, setLoadingName] = useState('');
+
+  const { uiState, loadingName, triggerSearch } = useExplorerOverlayState({
+    searchComplete,
+    onReveal,
+    isReturning,
+    onReturnComplete,
+    externalSearchQuery,
+    isSearching,
+    initialHidden
+  });
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,11 +52,8 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     }
 
     const formattedQuery = `${parsed.owner}/${parsed.repo}`;
-
-    // 1. Trigger the search
-    setLoadingName(formattedQuery);
-    setUiState('loading');
-    onSearch(formattedQuery); // this sets isSearching = true in parent
+    triggerSearch(formattedQuery);
+    onSearch(formattedQuery);
   };
 
   const handleChipClick = (q: string) => {
@@ -48,106 +62,9 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
     const formattedQuery = `${parsed.owner}/${parsed.repo}`;
 
     setQuery(formattedQuery);
-    setLoadingName(formattedQuery);
-    setUiState('loading');
+    triggerSearch(formattedQuery);
     onSearch(formattedQuery);
   };
-
-  // When parent finishes fetching data and we have been loading
-  useEffect(() => {
-    if (uiState === 'loading' && searchComplete) {
-      // Simulate at least `loadingDuration` of loading animation
-      const timer = setTimeout(() => {
-        setUiState('wiping-in');
-
-        // Wait for wipe to cover the screen, then wipe out to reveal
-        setTimeout(() => {
-          onReveal();
-          setUiState('wiping-out');
-
-          setTimeout(() => {
-            setUiState('hidden');
-          }, WIPE_OUT_DURATION); // Wait for fade out
-        }, WIPE_IN_DURATION); // Wipe in duration
-      }, LOADING_MIN_DURATION);
-
-      return () => clearTimeout(timer);
-    }
-  }, [uiState, searchComplete, onReveal]);
-
-  // 1. Get fallback name helper
-  const getFallbackName = () => {
-    if (externalSearchQuery && externalSearchQuery !== '...') return externalSearchQuery;
-    const match = window.location.pathname.match(/\/explorer\/([^/]+\/[^/]+)/);
-    if (match && match[1]) {
-      return decodeURIComponent(match[1]);
-    }
-    return '탐색 중';
-  };
-
-  // Handle external search triggers (e.g. from TopHUD or URL)
-  useEffect(() => {
-    const name = getFallbackName();
-    if (isSearching && uiState === 'search') {
-      setLoadingName(name);
-      setUiState('loading');
-    } else if (isSearching && uiState === 'hidden') {
-      setLoadingName(name);
-      setUiState('wiping-in'); // First cover the screen
-
-      // After wipe in, we switch to loading state so the spinner shows
-      const timer = setTimeout(() => {
-        setUiState('loading');
-      }, WIPE_IN_DURATION);
-      return () => clearTimeout(timer);
-    } else if (!isSearching && externalSearchQuery && uiState === 'search') {
-      // If we navigate to a repository that is already cached/loaded, immediately trigger reveal wipe
-      const timer = setTimeout(() => {
-        setLoadingName(name);
-        setUiState('wiping-in');
-
-        setTimeout(() => {
-          onReveal();
-          setUiState('wiping-out');
-
-          setTimeout(() => {
-            setUiState('hidden');
-          }, WIPE_OUT_DURATION);
-        }, WIPE_IN_DURATION);
-      }, 0);
-
-      return () => clearTimeout(timer);
-    } else if (!isSearching && !externalSearchQuery && (uiState === 'hidden' || uiState === 'loading')) {
-      // Force reset to search state if we navigate back to /explorer via browser history or search fails
-      setUiState('search');
-    }
-  }, [isSearching, uiState, externalSearchQuery, onReveal]);
-
-  const returnSequenceRef = useRef(false);
-
-  // Handle returning to search screen via circle wipe
-  useEffect(() => {
-    if (isReturning && !returnSequenceRef.current) {
-      returnSequenceRef.current = true;
-      setUiState('preparing-return'); // Mount the DOM elements first
-
-      setTimeout(() => {
-        setUiState('wiping-in'); // Cover screen
-
-        setTimeout(() => {
-          if (onReturnComplete) onReturnComplete();
-          setUiState('wiping-out'); // Clear screen to reveal search UI
-
-          setTimeout(() => {
-            setUiState('search');
-            setQuery('');
-            returnSequenceRef.current = false;
-          }, WIPE_OUT_DURATION);
-        }, WIPE_IN_DURATION);
-      }, RETURN_PREP_DELAY); // Small delay to let browser process the mount before animating
-    }
-  }, [isReturning, onReturnComplete]);
-
 
   // Derived states for CSS classes
   const isSearchVisible = uiState === 'search';
@@ -160,7 +77,6 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
   return (
     <div className="absolute inset-0 z-20 pointer-events-none">
-
       {/* Nebulae Backgrounds */}
       <div className={`nebula-glow nebula-1 ${!isSearchVisible && !isLoadingVisible ? 'clearing' : ''}`} />
       <div className={`nebula-glow nebula-2 ${!isSearchVisible && !isLoadingVisible ? 'clearing' : ''}`} />
@@ -186,7 +102,6 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
         </div>
 
         <div className="w-[min(620px,90vw)] flex flex-col items-center gap-8 py-10">
-
           {/* Brand */}
           <div className="flex flex-col items-center gap-3 mb-1">
             <div className="w-[52px] h-[52px] rounded-full bg-linear-to-br from-(--surface-hi) to-(--surface-lo) shadow-neumorph-mark flex items-center justify-center relative">
@@ -263,29 +178,19 @@ export function RepoExplorerOverlay({ onSearch, searchComplete, onReveal, isRetu
 
       {/* Loading Scene */}
       <div className={`ui-scene transition-opacity duration-300 ${!isLoadingVisible ? 'opacity-0 pointer-events-none' : 'pointer-events-auto'}`}>
-        {/* Circle is centered because ui-scene is flex items-center justify-center */}
         <div className="relative w-[280px] h-[280px] flex items-center justify-center shrink-0">
-          {/* Outer Ring */}
           <div className="absolute inset-0 rounded-full shadow-neumorph-loading bg-linear-to-br from-[rgba(35,38,71,0.35)] to-[rgba(18,19,42,0.35)] backdrop-blur-sm" />
-
-          {/* Halo */}
           {isLoadingVisible && (
             <div className="absolute inset-0 rounded-full border border-[oklch(0.78_0.14_220/0.15)] animate-[halo-pulse_2.4s_ease-out_infinite]" />
           )}
-
-          {/* Rotating Ring */}
           {isLoadingVisible && (
             <div className="absolute inset-4 rounded-full border border-dashed border-[oklch(0.78_0.14_220/0.4)] animate-[ring-spin_8s_linear_infinite]">
               <div className="absolute -top-1 left-1/2 w-[7px] h-[7px] rounded-full bg-(--accent) shadow-[0_0_10px_var(--accent-glow)] -translate-x-1/2" />
             </div>
           )}
-
-          {/* Growing Orb */}
           {isLoadingVisible && (
             <div className="w-[12px] h-[12px] rounded-full bg-[radial-gradient(circle_at_35%_35%,oklch(0.85_0.12_220),oklch(0.55_0.16_240))] shadow-[0_0_18px_var(--accent-glow)] animate-[orb-grow_2.4s_ease-in-out_forwards]" />
           )}
-
-          {/* Loading Label - Positioned below the centered circle */}
           <div className="absolute top-full left-1/2 -translate-x-1/2 mt-16 text-center w-[400px]">
             <div className="font-mono-jb text-[11px] tracking-[0.3em] text-(--accent) mb-2.5 opacity-85">
               · 레포 탐색 중 ·
