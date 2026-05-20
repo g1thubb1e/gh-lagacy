@@ -7,7 +7,7 @@ import { CAMERA_INITIAL_POS, CAMERA_TARGET } from '../../constants/scene';
 
 type SelectedPart = 'planet' | 'commits' | 'prs' | 'issues' | null;
 
-export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart, planetScale?: number }) {
+export function SceneControls({ trackedObject, selectedPart, planetScale = 1, planetPosition = [0, 0, 0] }: { trackedObject: THREE.Object3D | null, selectedPart: SelectedPart, planetScale?: number, planetPosition?: [number, number, number] }) {
   const controlsRef = useRef<CameraControls>(null)
   const isTracking = useRef(false)
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -136,6 +136,7 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         }
       }
     } else if (trackedObject) {
+      trackedObject.updateWorldMatrix(true, false);
       trackedObject.getWorldPosition(vec);
 
       // Orbital follow: Translate the camera position and target by the movement delta of the tracked object
@@ -179,13 +180,49 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
         // Apply zoom to offset
         offset.multiplyScalar(zoom);
 
-        idealPos.copy(vec).add(offset);
+        const pPos = new THREE.Vector3(planetPosition[0], planetPosition[1], planetPosition[2]);
+
+        // Build a local coordinate basis so the camera is always positioned OUTWARD from the planet
+        const rad = new THREE.Vector3(vec.x - pPos.x, 0, vec.z - pPos.z);
+        if (rad.lengthSq() < 0.001) rad.set(0, 0, 1);
+        rad.normalize();
+        const up = new THREE.Vector3(0, 1, 0);
+        const right = new THREE.Vector3().crossVectors(up, rad).normalize();
+
+        idealPos.copy(vec)
+          .add(right.multiplyScalar(offset.x))
+          .add(up.multiplyScalar(offset.y))
+          .add(rad.multiplyScalar(offset.z));
 
         controlsRef.current.getPosition(currentPos);
         controlsRef.current.getTarget(currentTarget);
 
         const alpha = 1 - Math.exp(-5 * dt);
-        currentPos.lerp(idealPos, alpha);
+
+        // Spherical lerp around the planet to avoid flying through the core
+        const startDir = currentPos.clone().sub(pPos);
+        const endDir = idealPos.clone().sub(pPos);
+        
+        const startDist = startDir.length();
+        const endDist = endDir.length();
+        
+        if (startDist > 0.001 && endDist > 0.001) {
+          startDir.normalize();
+          endDir.normalize();
+          
+          // Find the precise rotation from start to end direction
+          const q = new THREE.Quaternion().setFromUnitVectors(startDir, endDir);
+          
+          // Apply only a fraction (alpha) of that rotation
+          const qInterpolated = new THREE.Quaternion().identity().slerp(q, alpha);
+          const currentDir = startDir.clone().applyQuaternion(qInterpolated);
+          
+          const currentDist = THREE.MathUtils.lerp(startDist, endDist, alpha);
+          currentPos.copy(pPos).add(currentDir.multiplyScalar(currentDist));
+        } else {
+          currentPos.lerp(idealPos, alpha);
+        }
+
         currentTarget.lerp(vec, alpha);
 
         controlsRef.current.setLookAt(

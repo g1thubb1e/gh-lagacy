@@ -76,9 +76,9 @@ export function RepoExplorerOverlay({
   if (isHidden) return null; // Fully removed from DOM when done
 
   const suggestions = [
+    'vuejs/core',
+    'Kludex/uvicorn',
     'facebook/react',
-    'mrdoob/three.js',
-    'vercel/next.js',
     'tailwindlabs/tailwindcss'
   ];
 
@@ -127,14 +127,14 @@ export function RepoExplorerOverlay({
         />
 
         {/* Reticle Fine Outer Ticks */}
-        <div className="absolute w-[10px] h-[1px] bg-white/20 -translate-x-[calc(min(290px,35vw)-5px)]" style={{ left: '50%' }} />
-        <div className="absolute w-[10px] h-[1px] bg-white/20 translate-x-[calc(min(290px,35vw)-15px)]" style={{ left: '50%' }} />
-        <div className="absolute w-[1px] h-[10px] bg-white/20 -translate-y-[calc(min(290px,35vw)-5px)]" style={{ top: '50%' }} />
-        <div className="absolute w-[1px] h-[10px] bg-white/20 translate-y-[calc(min(290px,35vw)-15px)]" style={{ top: '50%' }} />
+        <div className="absolute w-2.5 h-px bg-white/20 -translate-x-[calc(min(290px,35vw)-5px)]" style={{ left: '50%' }} />
+        <div className="absolute w-2.5 h-px bg-white/20 translate-x-[calc(min(290px,35vw)-15px)]" style={{ left: '50%' }} />
+        <div className="absolute w-px h-2.5 bg-white/20 -translate-y-[calc(min(290px,35vw)-5px)]" style={{ top: '50%' }} />
+        <div className="absolute w-px h-2.5 bg-white/20 translate-y-[calc(min(290px,35vw)-15px)]" style={{ top: '50%' }} />
 
         {/* Reticle Central Guidelines (extremely subtle, short line anchors) */}
-        <div className="absolute w-4 h-[1px] bg-white/10" />
-        <div className="absolute h-4 w-[1px] bg-white/10" />
+        <div className="absolute w-4 h-px bg-white/10" />
+        <div className="absolute h-4 w-px bg-white/10" />
 
         {/* Inner concentric ring guide */}
         <div
@@ -145,23 +145,6 @@ export function RepoExplorerOverlay({
           }}
         />
 
-        {/* Monospace telemetry data overlays on the rim */}
-        <div
-          className="absolute font-mono-jb text-[9px] tracking-[0.25em] text-white/30 uppercase select-none"
-          style={{
-            transform: 'translateY(calc(-1 * min(290px, 35vw) + 16px))',
-          }}
-        >
-          FOV: 0.5° // MAG: 40X
-        </div>
-        <div
-          className="absolute font-mono-jb text-[8px] tracking-[0.18em] text-white/20 select-none"
-          style={{
-            transform: 'translateY(calc(min(290px, 35vw) - 18px))',
-          }}
-        >
-          RA 14H 29M / DEC -62°15'
-        </div>
       </div>
 
       {/* Circle Wipe Overlay */}
@@ -170,7 +153,7 @@ export function RepoExplorerOverlay({
       {/* Search Scene */}
       <div className={`ui-scene transition-opacity duration-300 ${!isSearchVisible ? 'opacity-0 pointer-events-none' : 'pointer-events-auto'}`}>
         {/* Back to Profile button */}
-        <div className="absolute top-[18px] right-6 z-30 pointer-events-auto">
+        <div className="absolute top-4.5 right-6 z-30 pointer-events-auto">
           <button
             className="flex items-center gap-2.5 h-11 px-4 whitespace-nowrap bg-linear-to-br from-[rgba(35,38,71,0.5)] to-[rgba(18,19,42,0.5)] backdrop-blur-md rounded-xl text-(--text-dim) cursor-pointer border-none font-mono-jb text-[11px] tracking-[0.15em] transition-colors hover:text-(--accent) shadow-(--shadow-tile)"
             onClick={() => navigate('/profile')}
