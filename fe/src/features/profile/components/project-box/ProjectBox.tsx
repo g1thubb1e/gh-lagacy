@@ -14,8 +14,8 @@ function getAssetPath(count: number): string | null {
   if (count <= 0) return null;
   if (count <= 2) return '/models/profile/repoList/Containers_Box_Small.glb';
   if (count <= 5) return '/models/profile/repoList/Containers_Box_Large.glb';
-  if (count <= 10) return '/models/profile/repoList/Containers_Pile_Medium.glb';
-  return '/models/profile/repoList/Containers_Pile_Large.glb';
+  if (count <= 10) return '/models/profile/repoList/Containers_Pile_Small.glb';
+  return '/models/profile/repoList/Containers_Pile_Medium.glb';
 }
 
 export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectBoxProps) {
