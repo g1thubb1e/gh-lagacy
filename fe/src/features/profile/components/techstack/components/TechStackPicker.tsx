@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import type { Stack } from '../types/techStackTypes';
 import { StackChip } from './StackChip';
+import { useInputLockStore } from '../../../stores/inputLockStore';
 
 interface TechStackPickerProps {
   stacks: Stack[];
@@ -30,6 +31,8 @@ export function TechStackPicker({ stacks, selectedIds, onToggle }: TechStackPick
           placeholder="search... (e.g. react)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onFocus={() => useInputLockStore.getState().lock()}
+          onBlur={() => useInputLockStore.getState().unlock()}
           className="w-full bg-bg-darkest border border-border-purple rounded-[5px] py-[9px] pr-[12px] pl-[34px] text-text-primary font-mono text-[12px] outline-none transition-all duration-150 placeholder:text-text-muted focus:border-accent-purple focus:shadow-[0_0_0_3px_rgba(127,119,221,0.12)]"
         />
         {query && (

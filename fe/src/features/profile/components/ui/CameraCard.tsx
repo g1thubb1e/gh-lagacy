@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { KeyHints } from '../character';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
+import { useInputLockStore } from '../../stores/inputLockStore';
 
 interface CameraCardProps {
   viewMode: 'overhead' | 'shoulder';
@@ -11,6 +12,16 @@ interface CameraCardProps {
 export default function CameraCard({ viewMode, onToggle }: CameraCardProps) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable ||
+        useInputLockStore.getState().locked
+      ) {
+        return;
+      }
+
       if (e.code === 'KeyV') onToggle();
     };
     window.addEventListener('keydown', handler);
