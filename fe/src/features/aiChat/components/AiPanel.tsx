@@ -65,15 +65,15 @@ export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
       aria-modal="false"
       aria-label="DEV-UNIT AI 콘솔"
       className="
-        fixed z-50 flex flex-col overflow-hidden
+        fixed z-50 flex flex-col overflow-hidden rounded-xl
         bg-term-panel-translucent border border-term-line
-        right-[4.5%] top-1/2 -translate-y-1/2
-        w-[min(520px,46vw)] h-[min(620px,78vh)]
-        max-[720px]:right-0 max-[720px]:left-0
+        right-[3%] top-1/2 -translate-y-1/2
+        w-[60vw] h-[80vh]
+        max-[1024px]:w-[80vw] max-[720px]:right-0 max-[720px]:left-0
         max-[720px]:bottom-0 max-[720px]:top-auto
         max-[720px]:translate-y-0
         max-[720px]:w-full max-[720px]:h-[85vh]
-        max-[720px]:border-x-0 max-[720px]:border-b-0
+        max-[720px]:border-x-0 max-[720px]:border-b-0 max-[720px]:rounded-none
       "
     >
       <AiPanelHeader onClose={onClose} thinking={thinking} />
