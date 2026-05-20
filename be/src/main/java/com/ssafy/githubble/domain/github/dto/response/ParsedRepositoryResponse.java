@@ -17,6 +17,8 @@ public record ParsedRepositoryResponse(
         long stars,
         long forks,
         long openIssueCount,
+        long openPullRequestCount,
+        long openIssueAndPullRequestCount,
         Map<String, Long> languages,
         boolean treeTruncated,
         List<GitHubTreeFile> treeFiles,

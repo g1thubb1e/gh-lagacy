@@ -8,15 +8,21 @@ import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.exception.BusinessException;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class GitHubApiClient {
+
+    private static final Pattern LAST_PAGE_PATTERN = Pattern.compile("[?&]page=(\\d+)[^>]*>\\s*;\\s*rel=\\\"last\\\"");
 
     private final WebClient githubWebClient;
 
@@ -54,6 +60,47 @@ public class GitHubApiClient {
                 })
                 .onErrorMap(WebClientResponseException.class, this::toBusinessException)
                 .block();
+    }
+
+    public long countOpenPullRequests(String githubAccessToken, String owner, String repo) {
+        ResponseEntity<List<Map<String, Object>>> response = githubWebClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/repos/{owner}/{repo}/pulls")
+                        .queryParam("state", "open")
+                        .queryParam("per_page", "1")
+                        .build(owner, repo))
+                .headers(headers -> headers.setBearerAuth(githubAccessToken))
+                .retrieve()
+                .toEntity(new ParameterizedTypeReference<List<Map<String, Object>>>() {
+                })
+                .onErrorMap(WebClientResponseException.class, this::toBusinessException)
+                .block();
+
+        if (response == null) {
+            return 0L;
+        }
+
+        long lastPage = extractLastPage(response.getHeaders());
+        if (lastPage >= 0L) {
+            return lastPage;
+        }
+
+        List<Map<String, Object>> body = response.getBody();
+        return body == null ? 0L : body.size();
+    }
+
+    private long extractLastPage(HttpHeaders headers) {
+        String link = headers.getFirst(HttpHeaders.LINK);
+        if (link == null || link.isBlank()) {
+            return -1L;
+        }
+
+        Matcher matcher = LAST_PAGE_PATTERN.matcher(link);
+        if (!matcher.find()) {
+            return -1L;
+        }
+
+        return Long.parseLong(matcher.group(1));
     }
 
     public GitHubTreeApiResponse getTree(String githubAccessToken, String owner, String repo, String branch) {

@@ -91,6 +91,13 @@ public class GitHubRepositoryParseService {
         log.info("language statistics loaded for {}/{}: languageCount={}", owner, repo,
                 languages == null ? 0 : languages.size());
 
+        long openIssueAndPullRequestCount = repository.openIssuesCount();
+        log.info("requesting open pull request count for {}/{}", owner, repo);
+        long openPullRequestCount = gitHubApiClient.countOpenPullRequests(githubAccessToken, owner, repo);
+        long openIssueCount = Math.max(0L, openIssueAndPullRequestCount - openPullRequestCount);
+        log.info("issue/pr counts loaded for {}/{}: issuesOnly={}, pullRequests={}, combined={}",
+                owner, repo, openIssueCount, openPullRequestCount, openIssueAndPullRequestCount);
+
         log.info("loading repository tree for {}/{} on ref={}", owner, repo, repository.defaultBranch());
         GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, repository.defaultBranch());
         log.info("repository tree loaded for {}/{}: truncated={}", owner, repo, tree != null && tree.truncated());
@@ -120,7 +127,9 @@ public class GitHubRepositoryParseService {
                 repository.language(),
                 repository.stargazersCount(),
                 repository.forksCount(),
-                repository.openIssuesCount(),
+                openIssueCount,
+                openPullRequestCount,
+                openIssueAndPullRequestCount,
                 languages == null ? Map.of() : languages,
                 tree != null && tree.truncated(),
                 treeFiles,
