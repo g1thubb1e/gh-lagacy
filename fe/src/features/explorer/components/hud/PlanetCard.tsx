@@ -56,16 +56,49 @@ export function PlanetCard({
             </p>
           </div>
         );
-      case 'commits':
+      case 'commits': {
+        const total = (repo.stargazers_count || 0) + (repo.forks_count || 0);
+        const starPercent = total > 0 ? ((repo.stargazers_count || 0) / total) * 100 : 0;
+        const forkPercent = total > 0 ? ((repo.forks_count || 0) / total) * 100 : 0;
+
         return (
-          <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
-            <h3 className="text-accent text-sm font-mono-jb mb-2">◎ 고리 분석</h3>
-            <p className="text-[13px] text-text-dim leading-relaxed mb-2">
-              행성을 둘러싼 거대한 고리는 관심과 성원이 모여 형성된 인기도 고리입니다.
-              총 <strong>{formatNum(repo.commits_count)}</strong>개의 인기도 수치는 별(Stars) <strong>{formatNum(repo.stargazers_count)}</strong>개와 분기(Forks) <strong>{formatNum(repo.forks_count)}</strong>개의 중력이 결합하여 고리의 궤적을 유지하고 있음을 보여줍니다.
-            </p>
+          <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out] flex flex-col gap-3.5">
+            <div>
+              <h3 className="text-accent text-sm font-mono-jb mb-2">◎ 고리 분석</h3>
+              <p className="text-[13px] text-text-dim leading-relaxed mb-2">
+                행성을 둘러싼 거대한 고리는 관심과 성원이 모여 형성된 인기도 고리입니다.
+                총 <strong>{formatNum(repo.commits_count)}</strong>개의 인기도 수치는 별(Stars)과 분기(Forks)의 중력이 결합하여 고리의 궤적을 유지하고 있음을 보여줍니다.
+              </p>
+            </div>
+
+            {/* Visual Gauge Bar */}
+            <div className="bg-white/5 p-3.5 rounded-xl border border-white/5 flex flex-col gap-2">
+              <div className="flex justify-between items-center text-[11px] font-mono-jb">
+                <span className="text-yellow-300/90 flex items-center gap-1">★ Stars: {formatNum(repo.stargazers_count)}</span>
+                <span className="text-cyan-300/90 flex items-center gap-1">⑂ Forks: {formatNum(repo.forks_count)}</span>
+              </div>
+              
+              {/* Ratio Gauge */}
+              <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden flex">
+                <div 
+                  style={{ width: `${starPercent}%` }} 
+                  className="h-full bg-linear-to-r from-yellow-400 to-amber-300 shadow-[0_0_8px_rgba(250,204,21,0.5)]"
+                />
+                <div 
+                  style={{ width: `${forkPercent}%` }} 
+                  className="h-full bg-linear-to-r from-cyan-400 to-teal-300 shadow-[0_0_8px_rgba(6,182,212,0.5)]"
+                />
+              </div>
+
+              {/* Ratios in % */}
+              <div className="flex justify-between text-[9px] text-text-muted font-mono-jb opacity-85">
+                <span>{starPercent.toFixed(1)}%</span>
+                <span>{forkPercent.toFixed(1)}%</span>
+              </div>
+            </div>
           </div>
         );
+      }
       case 'prs':
         return (
           <div className="mt-4 p-4 bg-white/5 rounded-2xl border border-white/10 animate-[fade-in_0.3s_ease-out]">
@@ -175,12 +208,6 @@ export function PlanetCard({
                     </div>
                     <div className="flex items-baseline justify-between w-full">
                       <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
-                      {p.id === 'commits' && (
-                        <div className="text-[10px] font-mono-jb text-text-dim flex items-center gap-1.5 opacity-80">
-                          <span>★ {formatNum(repo.stargazers_count)}</span>
-                          <span>⑂ {formatNum(repo.forks_count)}</span>
-                        </div>
-                      )}
                     </div>
                   </div>
                 );

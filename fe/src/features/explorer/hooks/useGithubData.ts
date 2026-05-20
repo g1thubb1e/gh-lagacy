@@ -18,7 +18,7 @@ const mapToRepoData = (data: GithubRepoParseData): RepoData => ({
   // 3D 씬(토성 고리, 소행성 개수 등)에 사용될 파생 값들
   commits_count: data.stars + data.forks,
   contributors_count: Math.floor(Math.sqrt(data.forks) + 5),
-  prs_count: Math.floor(data.openIssueCount * 0.4),
+  prs_count: data.openPullRequestCount,
   parseData: data,
   total_lines: data.totalLineCount ?? Object.values(data.languages || {}).reduce((sum, val) => sum + val, 0),
 });
