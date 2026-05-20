@@ -1,5 +1,5 @@
 import './ProfileReadme.css';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { Stack } from '../techstack/types/techStackTypes';
 import type { MyProfile } from '../../types/profile';
 import { useInputLockStore } from '../../stores/inputLockStore';
@@ -29,7 +29,6 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
 
   const [inputValue, setInputValue] = useState('');
   const [inlineMessage, setInlineMessage] = useState<InlineMessage | null>(null);
-  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const execute = useTechCommand();
@@ -76,24 +75,6 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
       setInlineMessage({ type: 'help', lines: result.lines });
     }
   };
-
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setInputValue(e.target.value);
-      if (inlineMessage?.type !== 'help') setInlineMessage(null);
-    },
-    [inlineMessage],
-  );
-
-  const handleFocus = useCallback(() => {
-    setIsFocused(true);
-    useInputLockStore.getState().lock();
-  }, []);
-
-  const handleBlur = useCallback(() => {
-    setIsFocused(false);
-    useInputLockStore.getState().unlock();
-  }, []);
 
   return (
     <div
@@ -217,11 +198,9 @@ export default function ProfileReadme({ user, techStack, isFirstOpen }: ProfileR
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
               onFocus={() => {
-                setIsFocused(true);
                 useInputLockStore.getState().lock();
               }}
               onBlur={() => {
-                setIsFocused(false);
                 useInputLockStore.getState().unlock();
               }}
               placeholder="press [T] to type"

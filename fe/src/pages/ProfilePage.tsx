@@ -14,6 +14,7 @@ import { ProjectBox } from '../features/profile/components/project-box';
 import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
+import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
@@ -26,6 +27,7 @@ import { useAiPanel } from '../features/aiChat/hooks/useAiPanel';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
 import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
+import { useComputerInteractionStore } from '../features/profile/stores/computerInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
@@ -50,7 +52,8 @@ function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
 function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
-  const isCloseup = starMode === 'closeup' || repoMode === 'closeup';
+  const computerMode = useComputerInteractionStore((s) => s.mode);
+  const isCloseup = starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup';
   return (
     <OrbitControls
       ref={orbitRef}
@@ -65,7 +68,8 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
 function ReadmePanel({ showReadme, isFirstOpen, user, techStack }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile; techStack: Stack[]; }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
-  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup') return null;
+  const computerMode = useComputerInteractionStore((s) => s.mode);
+  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup') return null;
   return <ProfileReadme user={user} techStack={techStack} isFirstOpen={isFirstOpen} />;
 }
 
@@ -128,6 +132,9 @@ export default function ProfilePage() {
   const enterRepoListZone = useRepoListInteractionStore((s) => s.enterZone);
   const exitRepoListZone = useRepoListInteractionStore((s) => s.exitZone);
 
+  const enterComputerZone = useComputerInteractionStore((s) => s.enterZone);
+  const exitComputerZone = useComputerInteractionStore((s) => s.exitZone);
+
   const isMoving = useIsMoving();
 
   const [showReadme, setShowReadme] = useState(false);
@@ -171,6 +178,16 @@ export default function ProfilePage() {
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
     sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
   });
+
+  const computerDev = useDevControls('ComputerZone', {
+    posX: { value: -4.2, min: -10, max: 10, step: 0.1 },
+    posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
+    posZ: { value: -0.8, min: -10, max: 10, step: 0.1 },
+    sizeX: { value: 2.0, min: 0.5, max: 8, step: 0.1 },
+    sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
+    sizeZ: { value: 2.0, min: 0.5, max: 8, step: 0.1 },
+  });
+
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
@@ -223,6 +240,8 @@ export default function ProfilePage() {
           onClose={() => setShowTechStackModal(false)}
         />
       )}
+
+      <ComputerCloseupScreen />
 
       <Canvas
         shadows="basic"
@@ -297,10 +316,22 @@ export default function ProfilePage() {
               debug={false}
             />
 
+            <HitboxZone
+              position={[computerDev.posX, computerDev.posY, computerDev.posZ]}
+              size={[computerDev.sizeX, computerDev.sizeY, computerDev.sizeZ]}
+              characterRef={characterRef}
+              onEnter={enterComputerZone}
+              onExit={exitComputerZone}
+              debug={false}
+            />
+
             <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
 
             {/* 우측 후방 (+x, -z): 레포 리스트 */}
             <RepoListObject repos={repoPage?.content} />
+
+            {/* RepoList 반대편: 컴퓨터 오브젝트 */}
+            <ComputerObject />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
@@ -309,6 +340,7 @@ export default function ProfilePage() {
         <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} onIntroTransitionEnd={() => setIntroZoomDone(true)} />
         <StarCloseupController />
         <RepoListCloseupController />
+        <ComputerCloseupController />
         <EffectComposer multisampling={0} autoClear={false}>
           <Bloom
             intensity={1.0}
