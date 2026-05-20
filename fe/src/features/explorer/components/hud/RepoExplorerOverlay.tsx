@@ -170,8 +170,8 @@ export function RepoExplorerOverlay({
           {/* Brand */}
           <div className="flex flex-col items-center gap-3 mb-1">
             <div className="w-[52px] h-[52px] rounded-full bg-linear-to-br from-(--surface-hi) to-(--surface-lo) shadow-neumorph-mark flex items-center justify-center relative">
-              <div className="w-[18px] h-[18px] rounded-full bg-(--accent) shadow-[0_0_14px_var(--accent-glow),inset_-2px_-2px_3px_rgba(0,0,0,0.3)] z-10" />
-              <div className="absolute w-[34px] h-[34px] rounded-full border border-[oklch(0.78_0.14_220/0.3)] animate-[orbit-ring_10s_linear_infinite]" />
+              <img src="/githubble_240p.png" alt="Githubble Logo" className="w-[42px] h-[42px] rounded-full object-cover z-10" />
+              <div className="absolute w-[46px] h-[46px] rounded-full border border-dashed border-[oklch(0.78_0.14_220/0.45)] animate-[orbit-ring_12s_linear_infinite]" />
             </div>
             <div className="font-display text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
               GITHUBBLE
