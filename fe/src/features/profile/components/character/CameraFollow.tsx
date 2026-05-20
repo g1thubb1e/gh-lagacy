@@ -5,12 +5,14 @@ import { useEffect, useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
+import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
 
 interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
   viewMode: 'overhead' | 'shoulder';
   isIntroActive?: boolean; // 로딩 화면이 덮여있는지(인트로 대기 상태인지) 확인하는 Prop
+  onIntroTransitionEnd?: () => void;
 }
 
 const OVERHEAD_OFFSET = new THREE.Vector3(15, 15, 15);
@@ -30,7 +32,7 @@ const tempTargetCamPos = new THREE.Vector3();
 const headOffset = new THREE.Vector3(0, 1.5, 0);
 const footOffset = new THREE.Vector3(0, 0, 0);
 
-export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroActive = false }: CameraFollowProps) {
+export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroActive = false, onIntroTransitionEnd }: CameraFollowProps) {
   const { camera } = useThree();
 
   const prevTargetPos = useRef(new THREE.Vector3());
@@ -38,10 +40,16 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
   const isIntroTransition = useRef(true); // 인트로 낙하 애니메이션 중인지 여부
   const prevViewMode = useRef(viewMode);
   const isFirstFrame = useRef(true);
+  const introTransitionEndFired = useRef(false);
 
-  const getIsAnyCloseup = () =>
-    useStarInteractionStore.getState().mode === 'closeup' ||
-    useRepoListInteractionStore.getState().mode === 'closeup';
+  const getIsAnyCloseup = () => {
+    const computerMode = useComputerInteractionStore.getState().mode;
+    return (
+      useStarInteractionStore.getState().mode === 'closeup' ||
+      useRepoListInteractionStore.getState().mode === 'closeup' ||
+      computerMode === 'closeup'
+    );
+  };
 
   const prevIsCloseupRef = useRef(getIsAnyCloseup());
 
@@ -107,6 +115,10 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
       if (camera.position.distanceTo(tempTargetCamPos) < 0.5) {
         isIntroTransition.current = false;
         isTransitioning.current = false;
+        if (!introTransitionEndFired.current) {
+          introTransitionEndFired.current = true;
+          onIntroTransitionEnd?.();
+        }
       }
     }
     // 3. 뷰 모드 간 전환 (버튼 클릭 시)

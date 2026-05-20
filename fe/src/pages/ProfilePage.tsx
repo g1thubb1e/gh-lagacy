@@ -4,8 +4,9 @@ import { useState, Suspense, useRef, useEffect, useCallback } from 'react';
 import * as THREE from 'three';
 import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
-import { PerspectiveCamera, OrbitControls, Stats, Preload } from '@react-three/drei';
+import { PerspectiveCamera, OrbitControls, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom, Outline } from '@react-three/postprocessing';
+import { useOutlineStore } from '../features/profile/stores/outlineStore';
 
 import { Character, CameraFollow } from '../features/profile/components/character';
 import { ContributionGrid } from '../features/profile/components/contribution';
@@ -14,28 +15,30 @@ import { ProjectBox } from '../features/profile/components/project-box';
 import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
+import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
 import Airboard from '../features/profile/components/airboard/Airboard';
-import { MOCK_TECH_STACK } from '../features/profile/types/profileMockData';
+import { usePrefetchTechStacks, useMyTechStacks } from '../features/profile/components/techstack/hooks/useTechStackQueries';
 import { useInteractionKeys } from '../features/profile/hooks/useInteractionKeys';
 import { useAiPanel } from '../features/aiChat/hooks/useAiPanel';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
-import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
+import { useComputerInteractionStore } from '../features/profile/stores/computerInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
 import type { MyProfile } from '../features/profile/types/profile';
+import type { Stack } from '../features/profile/components/techstack/types/techStackTypes';
 
-function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
-  const teleMode = useTelescopeInteractionStore((s) => s.mode);
-  const active = teleMode === 'inZone';
+function GlobalOutline() {
+  const selectedMeshes = useOutlineStore((s) => s.selectedMeshes);
   return (
     <Outline
-      selection={active ? meshes : []}
+      selection={selectedMeshes}
       visibleEdgeColor={0x00ffff}
       hiddenEdgeColor={0x00ffff}
       edgeStrength={100}
@@ -45,10 +48,12 @@ function TelescopeOutline({ meshes }: { meshes: THREE.Mesh[] }) {
   );
 }
 
+
 function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
-  const isCloseup = starMode === 'closeup' || repoMode === 'closeup';
+  const computerMode = useComputerInteractionStore((s) => s.mode);
+  const isCloseup = starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup';
   return (
     <OrbitControls
       ref={orbitRef}
@@ -60,11 +65,12 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   );
 }
 
-function ReadmePanel({ showReadme, isFirstOpen, user }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile }) {
+function ReadmePanel({ showReadme, isFirstOpen, user, techStack }: { showReadme: boolean; isFirstOpen: boolean; user: MyProfile; techStack: Stack[]; }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
-  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup') return null;
-  return <ProfileReadme user={user} techStack={MOCK_TECH_STACK} isFirstOpen={isFirstOpen} />;
+  const computerMode = useComputerInteractionStore((s) => s.mode);
+  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup') return null;
+  return <ProfileReadme user={user} techStack={techStack} isFirstOpen={isFirstOpen} />;
 }
 
 export default function ProfilePage() {
@@ -90,6 +96,12 @@ export default function ProfilePage() {
   // 씬 준비 전에는 오버레이 모두 숨김 — sceneReady 후 useEffect에서 띄움
   const [showIntro, setShowIntro] = useState(false);
   const [showReturnToast, setShowReturnToast] = useState(false);
+  const [showTechStackModal, setShowTechStackModal] = useState(false);
+  const [introZoomDone, setIntroZoomDone] = useState(false);
+
+  useEffect(() => {
+    if (introZoomDone && isFirstLogin) setShowTechStackModal(true);
+  }, [introZoomDone, isFirstLogin]);
 
   const [zoomStarted, setZoomStarted] = useState(false);
 
@@ -110,12 +122,16 @@ export default function ProfilePage() {
   useInteractionKeys();
   const { isOpen: isAiOpen } = useAiPanel();
 
+  usePrefetchTechStacks(showIntro);
+  const { data: myStacks = [] } = useMyTechStacks();
+
   // Star store 액션
   const enterZone = useStarInteractionStore((s) => s.enterZone);
   const exitZone = useStarInteractionStore((s) => s.exitZone);
 
   const enterRepoListZone = useRepoListInteractionStore((s) => s.enterZone);
   const exitRepoListZone = useRepoListInteractionStore((s) => s.exitZone);
+
 
   const isMoving = useIsMoving();
 
@@ -168,7 +184,6 @@ export default function ProfilePage() {
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
-  const [telescopeMeshes, setTelescopeMeshes] = useState<THREE.Mesh[]>([]);
 
   if (!profile) {
     return <div className="w-screen h-screen relative bg-[#0a0e1f]" />;
@@ -179,7 +194,7 @@ export default function ProfilePage() {
       {/* 좌측 — PlayerCard + (정지 시) ProfileReadme */}
       <div className="fixed top-5 left-5 z-50 flex flex-col gap-2">
         <PlayerCard user={profile} />
-        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} />
+        <ReadmePanel showReadme={showReadme} isFirstOpen={isFirstOpen} user={profile} techStack={myStacks} />
       </div>
       {/* 우상단 — CameraCard (KeyHints 포함) */}
       <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2">
@@ -205,6 +220,15 @@ export default function ProfilePage() {
       {/* 망원경 진입 전환 오버레이 — Canvas 바깥(DOM) */}
       <TelescopeTransition />
       <TelescopeConfirmModal username={username} />
+
+      {showTechStackModal && (
+        <TechStackOnboardingModal
+          username={username}
+          onClose={() => setShowTechStackModal(false)}
+        />
+      )}
+
+      <ComputerCloseupScreen />
 
       <Canvas
         shadows="basic"
@@ -252,7 +276,6 @@ export default function ProfilePage() {
               position={[-4, 0, -3.9]}
               centerpiece="orrery"
               characterRef={characterRef}
-              onTelescopeReady={setTelescopeMeshes}
             />
 
             {/* 우측 (+x): 프로젝트 박스 */}
@@ -278,19 +301,22 @@ export default function ProfilePage() {
               onExit={exitRepoListZone}
               debug={false}
             />
-
             <StarZone position={[dev.posX, 0.15, dev.posZ]} size={[dev.sizeX, dev.sizeZ]} />
 
             {/* 우측 후방 (+x, -z): 레포 리스트 */}
             <RepoListObject repos={repoPage?.content} />
+
+            {/* RepoList 반대편: 컴퓨터 오브젝트 */}
+            <ComputerObject characterRef={characterRef} />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
           <Preload all />
         </Suspense>
-        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} />
+        <CameraFollow targetRef={characterRef} orbitRef={orbitRef} viewMode={viewMode} isIntroActive={!zoomStarted} onIntroTransitionEnd={() => setIntroZoomDone(true)} />
         <StarCloseupController />
         <RepoListCloseupController />
+        <ComputerCloseupController />
         <EffectComposer multisampling={0} autoClear={false}>
           <Bloom
             intensity={1.0}
@@ -300,9 +326,8 @@ export default function ProfilePage() {
             resolutionX={256}
             resolutionY={256}
           />
-          <TelescopeOutline meshes={telescopeMeshes} />
+          <GlobalOutline />
         </EffectComposer>
-        <Stats />
       </Canvas>
     </div>
   );

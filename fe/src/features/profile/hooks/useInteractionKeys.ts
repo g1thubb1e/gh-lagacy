@@ -1,14 +1,28 @@
-// src/features/profile/hooks/useInteractionKeys.ts
 import { useEffect } from 'react';
 import { useStarInteractionStore } from '../stores/starInteractionStore';
 import { useTelescopeInteractionStore } from '../stores/telescopeInteractionStore';
 import { useRepoListInteractionStore } from '../stores/repoListInteractionStore';
+import { useComputerInteractionStore } from '../stores/computerInteractionStore';
+import { useInputLockStore } from '../stores/inputLockStore';
 // 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
 
 export function useInteractionKeys() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+
+      // === Computer Escape ===
+      const computer = useComputerInteractionStore.getState();
+      if (e.key === 'Escape' && computer.mode === 'closeup') {
+        computer.exitCloseup();
+        return;
+      }
+      if (key === 'e' && computer.mode === 'closeup') {
+        computer.exitCloseup();
+        return;
+      }
+
+      if (useInputLockStore.getState().locked) return;
 
       // === Telescope === (우주 씬 진입 — 우선순위 최상위)
       const tele = useTelescopeInteractionStore.getState();
@@ -41,6 +55,16 @@ export function useInteractionKeys() {
       }
       if (key === 'e' && star.mode === 'closeup') {
         star.exitCloseup();
+        return;
+      }
+
+      // === Computer ===
+      if (key === 'e' && computer.mode === 'inZone') {
+        computer.enterCloseup();
+        return;
+      }
+      if (key === 'e' && computer.mode === 'closeup') {
+        computer.exitCloseup();
         return;
       }
 

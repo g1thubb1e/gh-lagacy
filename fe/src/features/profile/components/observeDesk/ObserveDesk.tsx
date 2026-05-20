@@ -1,9 +1,10 @@
 // src/features/profile/components/observe-desk/ObserveDesk.tsx
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useRef } from 'react';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
+import { useOutlineStore } from '../../stores/outlineStore';
 import HitboxZone from '../star/HitboxZone';
 import TelescopeLabel from './TelescopeLabel';
 
@@ -24,8 +25,6 @@ interface ObserveDeskProps {
   centerpiece?: Centerpiece;
   /** 캐릭터 ref — 망원경 트리거 존 충돌 판정용 */
   characterRef?: React.RefObject<THREE.Object3D | null>;
-  /** 망원경 mesh 배열 — Outline selection 연결용 */
-  onTelescopeReady?: (meshes: THREE.Mesh[]) => void;
 }
 
 /**
@@ -43,7 +42,6 @@ export default function ObserveDesk({
   position = [-4, 0, -3.9],
   centerpiece = 'orrery',
   characterRef,
-  onTelescopeReady,
 }: ObserveDeskProps) {
   const desk = useDevControls('ObserveDesk', {
     posX: { value: position[0], min: -10, max: 10, step: 0.01 },
@@ -59,7 +57,7 @@ export default function ObserveDesk({
       <Books />
       {centerpiece === 'orrery' ? <Orrery /> : null}
       <GalaxTea />
-      <Telescope characterRef={characterRef} onReady={onTelescopeReady} />
+      <Telescope characterRef={characterRef} />
     </group>
   );
 }
@@ -173,11 +171,10 @@ function GalaxTea() {
 
 interface TelescopeProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
-  onReady?: (meshes: THREE.Mesh[]) => void;
 }
 
 // Telescope 컴포넌트 전체 교체
-function Telescope({ characterRef, onReady }: TelescopeProps) {
+function Telescope({ characterRef }: TelescopeProps) {
   const mode = useTelescopeInteractionStore((s) => s.mode);
   const enterZone = useTelescopeInteractionStore((s) => s.enterZone);
   const exitZone = useTelescopeInteractionStore((s) => s.exitZone);
@@ -207,15 +204,30 @@ function Telescope({ characterRef, onReady }: TelescopeProps) {
     return c;
   }, [scene]);
 
+  // Outline 적용을 위해 mesh 리스트 수집 및 zone 상태에 따라 outlineStore 업데이트
+  const setSelectedMeshes = useOutlineStore((s) => s.setSelectedMeshes);
+  const clearSelection = useOutlineStore((s) => s.clearSelection);
+  const myMeshesRef = useRef<THREE.Mesh[]>([]);
+
   useEffect(() => {
     const meshes: THREE.Mesh[] = [];
     cloned.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (mesh.isMesh) meshes.push(mesh);
     });
-    onReady?.(meshes);
-    return () => onReady?.([]);
-  }, [cloned, onReady]);
+    myMeshesRef.current = meshes;
+  }, [cloned]);
+
+  useEffect(() => {
+    if (mode === 'inZone') {
+      setSelectedMeshes(myMeshesRef.current);
+    } else {
+      const current = useOutlineStore.getState().selectedMeshes;
+      if (current === myMeshesRef.current) {
+        clearSelection();
+      }
+    }
+  }, [mode, setSelectedMeshes, clearSelection]);
 
   const dev = useDevControls('ObserveDesk:Telescope', {
     posX: { value: 1.44, min: -10, max: 5, step: 0.02 },
