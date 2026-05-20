@@ -9,15 +9,6 @@
   100% { transform: scaleY(1)     scaleX(1);   opacity: 1;   filter: brightness(1);   }
 }
 
-@keyframes computer-crt-flicker {
-  0%, 100% { filter: brightness(1); }
-  47%       { filter: brightness(1); }
-  48%       { filter: brightness(0.85); }
-  49%       { filter: brightness(1); }
-  72%       { filter: brightness(0.95); }
-  73%       { filter: brightness(1); }
-}
-
 @keyframes crt-sweep {
   0%   { transform: translateY(-30%); opacity: 0; }
   10%  { opacity: 0.5; }
@@ -38,10 +29,6 @@
 .crt-on {
   animation: crt-screen-on 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
   transform-origin: 50% 50%;
-}
-
-.computer-crt-flicker {
-  animation: computer-crt-flicker 6.4s infinite;
 }
 
 /* Background grid — uses cyan-neon color value (#00d4ff) */

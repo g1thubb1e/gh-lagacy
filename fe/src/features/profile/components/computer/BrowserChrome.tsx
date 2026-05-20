@@ -17,7 +17,7 @@ export default function BrowserChrome({ active, setActive, username, onClose }: 
   const url = `https://githubble.site/${username}`;
 
   return (
-    <div className="flex flex-col" style={{ background: '#080c1e' }}>
+    <div className="flex flex-col bg-computer-bg">
       {/* 탭 행 */}
       <div className="flex items-end h-[42px] px-3 gap-1">
         <div className="flex items-end gap-1 flex-1">
@@ -66,7 +66,7 @@ export default function BrowserChrome({ active, setActive, username, onClose }: 
         style={{ borderBottom: '1px solid rgba(0,212,255,0.15)' }}
       >
         {/* 내비게이션 아이콘 (장식) */}
-        <div className="flex items-center gap-1.5 font-mono-code text-[12px] text-space-muted/40 select-none">
+        <div className="flex items-center gap-2.5 font-mono-code text-[20px] text-space-muted/60 select-none">
           <span>←</span>
           <span>→</span>
           <span>↻</span>

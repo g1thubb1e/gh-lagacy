@@ -14,9 +14,8 @@ export default function ComputerFooter() {
   const clock = useClock();
   return (
     <div
-      className="flex items-center justify-between px-4 py-1.5 font-mono-code text-[10px] text-space-muted"
+      className="flex items-center justify-between px-4 py-1.5 font-mono-code text-[10px] text-space-muted bg-computer-bg"
       style={{
-        background: '#080c1e',
         borderTop: '1px solid rgba(0,212,255,0.18)',
       }}
     >

@@ -58,9 +58,9 @@ export default function ComputerCloseupScreen() {
   if (mode !== 'closeup' || !isReady) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] bg-[#05070f] pointer-events-auto select-none">
-      {/* CRT flicker & effects wrapper */}
-      <div className="relative w-full h-full p-10 grid place-items-center computer-crt-flicker">
+    <div className="fixed inset-0 z-[200] bg-computer-bg pointer-events-auto select-none">
+      {/* CRT effects wrapper */}
+      <div className="relative w-full h-full p-10 grid place-items-center">
         {/* CRT 배경 — bg-grid */}
         <div className="absolute inset-0 computer-crt-bg-grid opacity-60 pointer-events-none" />
 
@@ -90,8 +90,7 @@ export default function ComputerCloseupScreen() {
 
         {/* 링 프레임 */}
         <div
-          className="absolute inset-0 crt-ring-frame overflow-hidden"
-          style={{ background: '#060810' }}
+          className="absolute inset-0 crt-ring-frame overflow-hidden bg-computer-bg"
         >
           <CornerMarkers />
 
@@ -106,8 +105,8 @@ export default function ComputerCloseupScreen() {
 
             {/* 탭 콘텐츠 */}
             <div
-              className="flex-1 min-h-0 overflow-auto"
-              style={{ background: '#07091a', scrollbarWidth: 'none' }}
+              className="flex-1 min-h-0 overflow-auto bg-computer-bg"
+              style={{ scrollbarWidth: 'none' }}
             >
               {activeTab === 'profile' && (
                 <ProfileTab onEditTechStack={() => setShowTechModal(true)} />
@@ -128,6 +127,8 @@ export default function ComputerCloseupScreen() {
           username={profile.username}
           onClose={() => setShowTechModal(false)}
           skipInputLock={true}
+          mode="edit"
+          disableBackdropBlur={true}
         />
       )}
       </div>

@@ -188,11 +188,7 @@ function StatTile({
 function BioSection({ bio, username: _username }: { bio: string | null | undefined; username: string }) {
   const hasBio = isPresent(bio);
   return (
-    <div className="relative pl-4">
-      <div
-        className="absolute left-0 top-1 bottom-1 w-[2px]"
-        style={{ background: '#00d4ff', boxShadow: '0 0 8px #00d4ff' }}
-      />
+    <div className="relative">
       <div className="flex items-center justify-between gap-3 mb-2">
         <div className="font-pixel-lg text-[11px] text-cyan-neon/80 whitespace-nowrap">// BIO</div>
         <a
