@@ -22,7 +22,7 @@ export function PromptInput({ onSend, disabled, placeholder = '질문을 입력�
       {/* 프롬프트 기호 */}
       <span
         aria-hidden="true"
-        className="flex items-center pl-3 pr-2 font-mono text-[13px] font-semibold text-term-prompt select-none"
+        className="flex items-center pl-3 pr-2 font-mono text-[14.5px] font-semibold text-term-prompt select-none"
       >
         {'>'}
       </span>
@@ -44,7 +44,7 @@ export function PromptInput({ onSend, disabled, placeholder = '질문을 입력�
         aria-label="질문 입력"
         className="
           flex-1 min-w-0 bg-transparent border-0 outline-none
-          font-mono text-[13px] text-term-ink
+          font-mono text-[14.5px] text-term-ink
           py-2.5 pr-2
           placeholder:text-term-ink-dimmer
           [caret-color:var(--color-term-prompt)]
@@ -61,7 +61,7 @@ export function PromptInput({ onSend, disabled, placeholder = '질문을 입력�
         className="
           self-center mx-1.5 px-2.5 py-1
           bg-transparent
-          font-mono text-[25px] text-term-ink-dim tracking-[.10em]
+          font-mono text-[27px] text-term-ink-dim tracking-[.10em]
           transition-colors
           hover:text-term-ink hover:bg-white/[.05]
           active:translate-y-px

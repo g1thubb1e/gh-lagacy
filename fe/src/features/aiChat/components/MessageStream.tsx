@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { Message } from "../types/aiTypes";
 import { totalCharCount } from "../hooks/useTypingEffect";
 import { MessageBubble } from "./MessageBubble";
@@ -31,11 +31,12 @@ export function MessageStream({ messages, thinking, typingIdx, typingChars, stre
     }
   };
 
-  useLayoutEffect(scrollToBottom, [messages.length, thinking]);
-  useEffect(() => {
-    const t = setTimeout(scrollToBottom, 50);
-    return () => clearTimeout(t);
-  }, [typingChars]);
+  // 모든 메시지의 텍스트 내용 길이 합산 (스트리밍 시 실시간 감지용)
+  const totalLength = messages
+    .map((m) => m.parts.map((p) => (p.type !== "br" && "value" in p ? p.value : "")).join(""))
+    .join("").length;
+
+  useLayoutEffect(scrollToBottom, [messages, thinking, totalLength]);
 
   return (
     <div

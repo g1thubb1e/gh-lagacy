@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import type { Message, MessagePart } from '../types/aiTypes';
 import { CodePathChip } from './CodePathChip';
 
@@ -46,7 +48,7 @@ function RobotFace({ state = 'idle' }: { state?: FaceState }) {
   return (
     <div
       aria-hidden="true"
-      className="font-mono text-[12px] leading-none text-term-ai select-none whitespace-nowrap shrink-0 self-end mr-1.5 mb-0.5 tracking-[0.02em]"
+      className="font-mono text-[15px] leading-none text-term-ai select-none whitespace-nowrap shrink-0 self-end mr-1.5 mb-1 tracking-[0.02em]"
     >
       {face}
     </div>
@@ -54,7 +56,70 @@ function RobotFace({ state = 'idle' }: { state?: FaceState }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 기존 renderParts 그대로 유지
+function MarkdownText({ text }: { text: string }) {
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+        h1: ({ children }) => <h1 className="text-[17px] font-semibold text-term-ai mt-3 mb-2 first:mt-0">{children}</h1>,
+        h2: ({ children }) => <h2 className="text-[16px] font-semibold text-term-ai mt-3 mb-2 first:mt-0">{children}</h2>,
+        h3: ({ children }) => <h3 className="text-[15px] font-semibold text-term-ai mt-2 mb-1.5 first:mt-0">{children}</h3>,
+        ul: ({ children }) => <ul className="list-disc pl-5 mb-2 space-y-0.5">{children}</ul>,
+        ol: ({ children }) => <ol className="list-decimal pl-5 mb-2 space-y-0.5">{children}</ol>,
+        li: ({ children }) => <li className="leading-[1.6]">{children}</li>,
+        code: ({ className, children, ...props }) => {
+          const isInline = !className;
+          if (isInline) {
+            return (
+              <code className="px-1 py-0.5 bg-term-line/60 text-term-code rounded text-[13.5px]" {...props}>
+                {children}
+              </code>
+            );
+          }
+          return (
+            <code className="block whitespace-pre-wrap" {...props}>
+              {children}
+            </code>
+          );
+        },
+        pre: ({ children }) => (
+          <pre className="my-2 p-2.5 bg-term-line/40 border border-term-line overflow-x-auto text-[13.5px] leading-[1.5]">
+            {children}
+          </pre>
+        ),
+        table: ({ children }) => (
+          <div className="overflow-x-auto">
+            <table className="border-collapse text-[13.5px] w-full">{children}</table>
+          </div>
+        ),
+        thead: ({ children }) => <thead className="border-b border-term-line">{children}</thead>,
+        th: ({ children }) => <th className="px-2 py-1 text-left font-semibold text-term-ai">{children}</th>,
+        td: ({ children }) => <td className="px-2 py-1 border-b border-term-line/40">{children}</td>,
+        strong: ({ children }) => <strong className="text-term-code font-semibold">{children}</strong>,
+        em: ({ children }) => <em className="italic">{children}</em>,
+        a: ({ children, href }) => (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-term-ai underline"
+          >
+            {children}
+          </a>
+        ),
+        blockquote: ({ children }) => (
+          <blockquote className="border-l-2 border-term-line pl-3 my-2 text-term-ink-dim italic">
+            {children}
+          </blockquote>
+        ),
+      }}
+    >
+      {text}
+    </ReactMarkdown>
+  );
+}
+
 interface TypingProps {
   charLimit: number;
   isActive: boolean;
@@ -72,6 +137,7 @@ function renderParts(
   limit: number | undefined,
   onZoom: Props['onZoom'],
   showCursor: boolean,
+  isUser: boolean,
 ): ReactNode[] {
   let used = 0;
   const out: ReactNode[] = [];
@@ -91,13 +157,22 @@ function renderParts(
       const v = p.value;
       const remaining = isLimited ? Math.max(0, limit - used) : v.length;
       const shown = remaining >= v.length ? v : v.slice(0, remaining);
-      const className =
-        p.type === 'em' ? 'text-term-code font-semibold' : p.type === 'dim' ? 'text-term-ink-dim italic' : undefined;
-      out.push(
-        <span key={i} className={className}>
-          {shown}
-        </span>,
-      );
+      
+      if (p.type === 'em' || p.type === 'dim') {
+        const className =
+          p.type === 'em' ? 'text-term-code font-semibold' : 'text-term-ink-dim italic';
+        out.push(
+          <span key={i} className={className}>
+            {shown}
+          </span>,
+        );
+      } else {
+        if (!isUser) {
+          out.push(<MarkdownText key={i} text={shown} />);
+        } else {
+          out.push(<span key={i}>{shown}</span>);
+        }
+      }
       used += shown.length;
       if (isLimited && shown.length < v.length) break;
     }
@@ -139,13 +214,13 @@ export function MessageBubble({ msg, onZoom, typing, streaming }: Props) {
       {!isUser && <RobotFace state={faceState} />}
 
       {/* 버블 */}
-      <div className="relative bg-term-inset border border-term-line max-w-[82%] px-3 py-2.5">
+      <div className="relative bg-term-inset border border-term-line max-w-[92%] w-full px-3 py-2.5">
         {/* accent bar */}
         <div className={`absolute top-2 bottom-2 w-0.5 ${isUser ? 'right-0 bg-term-user' : 'left-0 bg-term-ai'}`} />
 
         {/* 헤더: ▸ ROLE · time */}
         <div
-          className={`flex items-center gap-1.5 mb-1.5 font-mono text-[10px] tracking-[.10em] uppercase select-none ${
+          className={`flex items-center gap-1.5 mb-1 font-mono text-[9.5px] tracking-[.10em] uppercase select-none ${
             isUser ? 'flex-row-reverse' : 'flex-row'
           }`}
         >
@@ -157,11 +232,11 @@ export function MessageBubble({ msg, onZoom, typing, streaming }: Props) {
 
         {/* 본문 */}
         <div
-          className={`font-mono text-[13px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
+          className={`font-mono text-[13.5px] leading-[1.7] text-term-ink break-words [overflow-wrap:anywhere] ${
             isUser ? 'text-right' : 'text-left'
           }`}
         >
-          {renderParts(msg.parts, typing?.charLimit, onZoom, showCursor)}
+          {renderParts(msg.parts, typing?.charLimit, onZoom, showCursor, isUser)}
         </div>
       </div>
     </div>
