@@ -16,6 +16,7 @@ import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../feat
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
+import { KioskObject, KioskCloseupController, KioskCloseupPanel } from '../features/profile/components/kiosk';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
 import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
@@ -28,6 +29,7 @@ import { useAiPanel } from '../features/aiChat/hooks/useAiPanel';
 import { useStarInteractionStore } from '../features/profile/stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../features/profile/stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../features/profile/stores/computerInteractionStore';
+import { useKioskInteractionStore } from '../features/profile/stores/kioskInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
 import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
@@ -53,7 +55,8 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
   const computerMode = useComputerInteractionStore((s) => s.mode);
-  const isCloseup = starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup';
+  const kioskMode = useKioskInteractionStore((s) => s.mode);
+  const isCloseup = starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup' || kioskMode === 'closeup';
   return (
     <OrbitControls
       ref={orbitRef}
@@ -69,7 +72,8 @@ function ReadmePanel({ showReadme, isFirstOpen, user, techStack }: { showReadme:
   const starMode = useStarInteractionStore((s) => s.mode);
   const repoMode = useRepoListInteractionStore((s) => s.mode);
   const computerMode = useComputerInteractionStore((s) => s.mode);
-  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup') return null;
+  const kioskMode = useKioskInteractionStore((s) => s.mode);
+  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup' || kioskMode === 'closeup') return null;
   return <ProfileReadme user={user} techStack={techStack} isFirstOpen={isFirstOpen} />;
 }
 
@@ -132,6 +136,9 @@ export default function ProfilePage() {
   const enterRepoListZone = useRepoListInteractionStore((s) => s.enterZone);
   const exitRepoListZone = useRepoListInteractionStore((s) => s.exitZone);
 
+  const enterKioskZone = useKioskInteractionStore((s) => s.enterZone);
+  const exitKioskZone = useKioskInteractionStore((s) => s.exitZone);
+
 
   const isMoving = useIsMoving();
 
@@ -166,6 +173,16 @@ export default function ProfilePage() {
     sizeX: { value: 1.5, min: 0.5, max: 8, step: 0.1 },
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
     sizeZ: { value: 1.5, min: 0.5, max: 8, step: 0.1 },
+  });
+
+  const kioskDev = useDevControls('KioskZone', {
+    posX: { value: 3.5, min: -10, max: 10, step: 0.1 },
+    posY: { value: 0.5, min: 0, max: 5, step: 0.1 },
+    posZ: { value: -2.3, min: -10, max: 10, step: 0.1 },
+    sizeX: { value: 1.7, min: 0.5, max: 8, step: 0.1 },
+    sizeY: { value: 2.0, min: 0.5, max: 5, step: 0.1 },
+    sizeZ: { value: 2.0, min: 0.5, max: 8, step: 0.1 },
+    debug: { value: false },
   });
 
   const repoListDev = useDevControls('RepoListZone', {
@@ -229,6 +246,7 @@ export default function ProfilePage() {
       )}
 
       <ComputerCloseupScreen />
+      <KioskCloseupPanel />
 
       <Canvas
         shadows="basic"
@@ -308,6 +326,17 @@ export default function ProfilePage() {
 
             {/* RepoList 반대편: 컴퓨터 오브젝트 */}
             <ComputerObject characterRef={characterRef} />
+
+            {/* 키오스크 — 기여 통계 */}
+            <KioskObject characterRef={characterRef} />
+            <HitboxZone
+              position={[kioskDev.posX, kioskDev.posY, kioskDev.posZ]}
+              size={[kioskDev.sizeX, kioskDev.sizeY, kioskDev.sizeZ]}
+              characterRef={characterRef}
+              onEnter={enterKioskZone}
+              onExit={exitKioskZone}
+              debug={kioskDev.debug}
+            />
           </group>
 
           <DomeStars count={5000} radius={45} sizeMultiplier={4} />
@@ -317,6 +346,7 @@ export default function ProfilePage() {
         <StarCloseupController />
         <RepoListCloseupController />
         <ComputerCloseupController />
+        <KioskCloseupController />
         <EffectComposer multisampling={0} autoClear={false}>
           <Bloom
             intensity={1.0}

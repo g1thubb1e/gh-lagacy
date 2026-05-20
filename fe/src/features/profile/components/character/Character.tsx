@@ -9,6 +9,7 @@ import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
+import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 
 interface CharacterProps {
   initialPosition?: [number, number, number];
@@ -100,7 +101,8 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
     const starMode = useStarInteractionStore.getState().mode;
     const repoListMode = useRepoListInteractionStore.getState().mode;
     const computerMode = useComputerInteractionStore.getState().mode;
-    const isAnyCloseup = starMode === 'closeup' || repoListMode === 'closeup' || computerMode === 'closeup';
+    const kioskMode = useKioskInteractionStore.getState().mode;
+    const isAnyCloseup = starMode === 'closeup' || repoListMode === 'closeup' || computerMode === 'closeup' || kioskMode === 'closeup';
     const target = isAnyCloseup ? 0 : 1;
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
 

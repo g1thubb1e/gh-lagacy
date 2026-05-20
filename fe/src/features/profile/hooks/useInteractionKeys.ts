@@ -3,6 +3,7 @@ import { useStarInteractionStore } from '../stores/starInteractionStore';
 import { useTelescopeInteractionStore } from '../stores/telescopeInteractionStore';
 import { useRepoListInteractionStore } from '../stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../stores/computerInteractionStore';
+import { useKioskInteractionStore } from '../stores/kioskInteractionStore';
 import { useInputLockStore } from '../stores/inputLockStore';
 // 추후: import { useProjectBoxStore } from '../stores/projectBoxStore';
 
@@ -10,6 +11,17 @@ export function useInteractionKeys() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
+
+      // === Kiosk Escape ===
+      const kiosk = useKioskInteractionStore.getState();
+      if (e.key === 'Escape' && kiosk.mode === 'closeup') {
+        kiosk.exitCloseup();
+        return;
+      }
+      if (key === 'e' && kiosk.mode === 'closeup') {
+        kiosk.exitCloseup();
+        return;
+      }
 
       // === Computer Escape ===
       const computer = useComputerInteractionStore.getState();
@@ -65,6 +77,20 @@ export function useInteractionKeys() {
       }
       if (key === 'e' && computer.mode === 'closeup') {
         computer.exitCloseup();
+        return;
+      }
+
+      // === Kiosk ===
+      if (key === 'e' && kiosk.mode === 'inZone') {
+        kiosk.enterCloseup();
+        return;
+      }
+      if (e.key === 'Escape' && kiosk.mode === 'closeup') {
+        kiosk.exitCloseup();
+        return;
+      }
+      if (key === 'e' && kiosk.mode === 'closeup') {
+        kiosk.exitCloseup();
         return;
       }
 

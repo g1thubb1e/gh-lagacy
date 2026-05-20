@@ -6,6 +6,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
+import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 
 interface CameraFollowProps {
   targetRef: React.RefObject<THREE.Group | null>;
@@ -47,6 +48,7 @@ export default function CameraFollow({ targetRef, orbitRef, viewMode, isIntroAct
     return (
       useStarInteractionStore.getState().mode === 'closeup' ||
       useRepoListInteractionStore.getState().mode === 'closeup' ||
+      useKioskInteractionStore.getState().mode === 'closeup' ||
       computerMode === 'closeup'
     );
   };
