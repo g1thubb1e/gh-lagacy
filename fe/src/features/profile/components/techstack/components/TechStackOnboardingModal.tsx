@@ -11,9 +11,15 @@ interface TechStackOnboardingModalProps {
   username: string;
   minSelectCount?: number;
   onClose: () => void;
+  skipInputLock?: boolean;
 }
 
-export function TechStackOnboardingModal({ username, minSelectCount = 0, onClose }: TechStackOnboardingModalProps) {
+export function TechStackOnboardingModal({
+  username,
+  minSelectCount = 0,
+  onClose,
+  skipInputLock = false,
+}: TechStackOnboardingModalProps) {
   const allQuery = useAllTechStacks();
   const myQuery = useMyTechStacks();
   const mutation = useUpdateMyTechStacks();
@@ -21,9 +27,11 @@ export function TechStackOnboardingModal({ username, minSelectCount = 0, onClose
   const { selected, toggle, size, setInitial } = useTechStackSelection();
 
   useEffect(() => {
-    useInputLockStore.getState().lock();
-    return () => useInputLockStore.getState().unlock();
-  }, []);
+    if (!skipInputLock) {
+      useInputLockStore.getState().lock();
+      return () => useInputLockStore.getState().unlock();
+    }
+  }, [skipInputLock]);
 
   useEffect(() => {
     if (myQuery.data) {

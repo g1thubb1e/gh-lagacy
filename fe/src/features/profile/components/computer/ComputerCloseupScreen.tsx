@@ -1,12 +1,25 @@
 // src/features/profile/components/computer/ComputerCloseupScreen.tsx
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
 import { useInputLockStore } from '../../stores/inputLockStore';
+import { BrowserChrome } from './BrowserChrome';
+import { ProfileTab } from './tabs/ProfileTab';
+import { AchievementTab } from './tabs/AchievementTab';
+import { HelpTab } from './tabs/HelpTab';
+import { TechStackOnboardingModal } from '../techstack/components/TechStackOnboardingModal';
+import { useMyProfile } from '../../hooks/useProfile';
+
+type TabType = 'Profile' | 'Achievement' | 'Help';
 
 export default function ComputerCloseupScreen() {
   const mode = useComputerInteractionStore((s) => s.mode);
   const exitCloseup = useComputerInteractionStore((s) => s.exitCloseup);
   const isReady = useComputerInteractionStore((s) => s.isCloseupReady);
+
+  const [activeTab, setActiveTab] = useState<TabType>('Profile');
+  const [showTechModal, setShowTechModal] = useState(false);
+
+  const { data: profile } = useMyProfile();
 
   // closeup 상태 진입 시 키보드 인풋 잠금 (움직임 등 방지)
   useEffect(() => {
@@ -21,102 +34,35 @@ export default function ComputerCloseupScreen() {
   if (mode !== 'closeup' || !isReady) return null;
 
   return (
-    <div> test </div>
-    // <div
-    //   style={{
-    //     position: 'fixed',
-    //     inset: 0,
-    //     zIndex: 200,
-    //     backgroundColor: 'rgba(5, 8, 20, 0.95)',
-    //     display: 'flex',
-    //     flexDirection: 'column',
-    //     alignItems: 'center',
-    //     justifyContent: 'center',
-    //     color: '#00ffff', // cyan-neon
-    //     fontFamily: 'monospace',
-    //     textAlign: 'center',
-    //     padding: '20px',
-    //   }}
-    // >
-    //   <div
-    //     style={{
-    //       border: '2px solid rgba(0, 255, 255, 0.4)',
-    //       boxShadow: '0 0 20px rgba(0, 255, 255, 0.2), inset 0 0 20px rgba(0, 255, 255, 0.1)',
-    //       padding: '40px 60px',
-    //       backgroundColor: '#0a0e1f',
-    //       position: 'relative',
-    //     }}
-    //   >
-    //     {/* 닫기 버튼 */}
-    //     <button
-    //       type="button"
-    //       onClick={exitCloseup}
-    //       style={{
-    //         position: 'absolute',
-    //         top: '15px',
-    //         right: '15px',
-    //         background: 'none',
-    //         border: 'none',
-    //         color: '#00ffff',
-    //         fontSize: '24px',
-    //         cursor: 'pointer',
-    //         opacity: 0.7,
-    //         transition: 'opacity 0.2s',
-    //       }}
-    //       onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-    //       onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.7')}
-    //       aria-label="close"
-    //     >
-    //       ×
-    //     </button>
+    <div className="fixed inset-0 z-[200] bg-black text-[#00ffff] font-mono flex flex-col pointer-events-auto select-none">
+      {/* 상단 브라우저 크롬 */}
+      <BrowserChrome
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onClose={exitCloseup}
+      />
 
-    //     <h1
-    //       style={{
-    //         fontSize: '28px',
-    //         margin: '0 0 20px 0',
-    //         letterSpacing: '0.1em',
-    //         textShadow: '0 0 10px rgba(0, 255, 255, 0.5)',
-    //       }}
-    //     >
-    //       COMPUTER SCREEN
-    //     </h1>
+      {/* 내부 컨텐츠 영역 */}
+      <div className="flex-1 overflow-y-auto bg-[#050814]/95 p-4 md:p-8">
+        <div className="max-w-5xl mx-auto border border-[#00ffff]/20 rounded-md bg-[#0a0e1f]/80 min-h-[450px] shadow-[0_0_30px_rgba(0,255,255,0.02)] flex flex-col justify-between">
+          <div>
+            {activeTab === 'Profile' && (
+              <ProfileTab onEditTechStack={() => setShowTechModal(true)} />
+            )}
+            {activeTab === 'Achievement' && <AchievementTab />}
+            {activeTab === 'Help' && <HelpTab />}
+          </div>
+        </div>
+      </div>
 
-    //     <p
-    //       style={{
-    //         fontSize: '14px',
-    //         color: 'rgba(216, 220, 239, 0.7)',
-    //         marginBottom: '30px',
-    //       }}
-    //     >
-    //       {`// Phase 1 Placeholder. Details will be implemented in Phase 2.`}
-    //     </p>
-
-    //     <button
-    //       type="button"
-    //       onClick={exitCloseup}
-    //       style={{
-    //         background: 'transparent',
-    //         border: '2px solid #00ffff',
-    //         color: '#00ffff',
-    //         padding: '10px 24px',
-    //         fontSize: '12px',
-    //         fontFamily: 'monospace',
-    //         letterSpacing: '0.1em',
-    //         cursor: 'pointer',
-    //         transition: 'all 0.2s',
-    //       }}
-    //       onMouseEnter={(e) => {
-    //         e.currentTarget.style.backgroundColor = '#00ffff';
-    //         e.currentTarget.style.color = '#050814';
-    //       }}
-    //       onMouseLeave={(e) => {
-    //         e.currentTarget.style.backgroundColor = 'transparent';
-    //         e.currentTarget.style.color = '#00ffff';
-    //       }}
-    //     >
-    //       {'>'} DISCONNECT
-    //     </button>
-    //   </div>
-    // </div>
+      {/* 테크스택 온보딩/편집 모달 */}
+      {showTechModal && profile?.username && (
+        <TechStackOnboardingModal
+          username={profile.username}
+          onClose={() => setShowTechModal(false)}
+          skipInputLock={true}
+        />
+      )}
+    </div>
   );
 }
