@@ -24,8 +24,50 @@ const MULTI_MESH_PATHS = new Set<string>([
   '/models/profile/streak/tree_forest.glb',
 ]);
 
+const HIGHLIGHT_PATH = '/models/profile/streak/mushroom_potion.glb';
+
 DECORATION_PRELOAD_PATHS.forEach((path) => useGLTF.preload(path));
 MULTI_MESH_PATHS.forEach((path) => useGLTF.preload(path));
+useGLTF.preload(HIGHLIGHT_PATH);
+
+function HighlightDecorationInstance({
+  path,
+  position,
+  scale,
+  yOffset = 0.02,
+}: {
+  path: string;
+  position: [number, number, number];
+  scale: number;
+  yOffset?: number;
+}) {
+  const { scene } = useGLTF(path);
+  const cloned = useMemo(() => scene.clone(true), [scene]);
+  const groupRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    cloned.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh && mesh.material) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((mat) => {
+          const standardMat = mat as THREE.MeshStandardMaterial;
+          if (standardMat.emissive) {
+            standardMat.emissive.set('#9400d3');
+            standardMat.emissiveIntensity = 1.8;
+            standardMat.needsUpdate = true;
+          }
+        });
+      }
+    });
+  }, [cloned]);
+
+  return (
+    <group ref={groupRef} position={[position[0], position[1] + yOffset, position[2]]}>
+      <primitive object={cloned} scale={scale} />
+    </group>
+  );
+}
 
 interface InstanceData {
   position: [number, number, number];
@@ -113,6 +155,13 @@ interface CellDecorationProps {
   startZ: number;
   cellTopY: number;
   isWinter?: boolean;
+  highlightCell?: {
+    row: number;
+    col: number;
+    decorationFile: string;
+    scale?: number;
+    yOffset?: number;
+  } | null;
 }
 
 const s = (file: string) => ({ value: MESH_META[file]?.scale ?? 0.1, min: 0.01, max: 0.3, step: 0.005 });
@@ -123,6 +172,7 @@ export default function CellDecoration({
   startZ,
   cellTopY,
   isWinter = false,
+  highlightCell,
 }: CellDecorationProps) {
   const meshScales = useDevControls('CellDecoration', {
     '식물 (Plants)': folder(
@@ -196,7 +246,12 @@ export default function CellDecoration({
 
     dataMatrix.forEach((row, zIndex) => {
       row.forEach((level, xIndex) => {
-        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales, bearCells);
+        const isHighlight = highlightCell && highlightCell.row === zIndex && highlightCell.col === xIndex;
+        const highlight = isHighlight
+          ? { decorationFile: highlightCell.decorationFile, scale: highlightCell.scale }
+          : null;
+
+        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales, bearCells, highlight);
         const rotation = getRotationForCell(xIndex, zIndex, level);
 
         choices.forEach((choice) => {
@@ -212,12 +267,16 @@ export default function CellDecoration({
     });
 
     return groups;
-  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username]);
+  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username, highlightCell]);
 
   const multiMeshEntries: Array<[string, InstanceData[]]> = [];
   const regularEntries: Array<[string, InstanceData[]]> = [];
+  const highlightInstances = groupedByPath.get(HIGHLIGHT_PATH) ?? [];
 
   for (const [path, instances] of groupedByPath.entries()) {
+    if (path === HIGHLIGHT_PATH) {
+      continue;
+    }
     if (MULTI_MESH_PATHS.has(path)) {
       multiMeshEntries.push([path, instances]);
     } else {
@@ -235,6 +294,16 @@ export default function CellDecoration({
       {multiMeshEntries.map(([path, instances]) => (
         <Suspense key={path} fallback={null}>
           <MultiMeshGroup path={path} instances={instances} />
+        </Suspense>
+      ))}
+      {highlightInstances.map((inst, i) => (
+        <Suspense key={`highlight-${i}`} fallback={null}>
+          <HighlightDecorationInstance
+            path={HIGHLIGHT_PATH}
+            position={inst.position}
+            scale={inst.scale}
+            yOffset={highlightCell?.yOffset}
+          />
         </Suspense>
       ))}
     </group>

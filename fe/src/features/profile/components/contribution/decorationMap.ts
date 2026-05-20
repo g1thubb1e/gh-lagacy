@@ -404,7 +404,19 @@ export function getDecorationsForCell(
   isWinter = false,
   meshScales?: MeshScales,
   bearCells?: Set<string>,
+  highlight?: { decorationFile: string; scale?: number } | null,
 ): DecorationChoice[] {
+  if (highlight) {
+    return [
+      {
+        path: `${BASE}${highlight.decorationFile}`,
+        scale: highlight.scale ?? 0.1,
+        yOffset: 0,
+        localOffset: { x: 0, z: 0 },
+      },
+    ];
+  }
+
   // 글로벌 곰 분기 — 세션별 랜덤 좌표
   if (bearCells?.has(`${x},${z}`)) {
     const file = 'character_bear.gltf';

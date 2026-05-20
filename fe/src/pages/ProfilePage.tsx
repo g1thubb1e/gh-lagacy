@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.tsx
 
-import { useState, Suspense, useRef, useEffect, useCallback } from 'react';
+import { useState, Suspense, useRef, useEffect, useCallback, useMemo } from 'react';
 import * as THREE from 'three';
 import { useDevControls } from '../hooks/useDevControls';
 import { Canvas } from '@react-three/fiber';
@@ -32,7 +32,9 @@ import { useComputerInteractionStore } from '../features/profile/stores/computer
 import { useKioskInteractionStore } from '../features/profile/stores/kioskInteractionStore';
 import StarCloseupController from '../features/profile/components/star/StarCloseupController';
 import SceneReadyGate from '../features/profile/components/SceneReadyGate';
-import { useMyProfile, useMyMostPopularRepository, useMyRepositories } from '../features/profile/hooks/useProfile';
+import { useMyProfile, useMyMostPopularRepository, useMyRepositories, useMyContributionCalendar } from '../features/profile/hooks/useProfile';
+import { dateToMatrixPosition } from '../features/profile/utils/contributionMatrix';
+import { calculateContributionStats } from '../features/profile/utils/contributionStats';
 import type { MyProfile } from '../features/profile/types/profile';
 import type { Stack } from '../features/profile/components/techstack/types/techStackTypes';
 
@@ -82,6 +84,13 @@ export default function ProfilePage() {
   const { data: topRepo } = useMyMostPopularRepository();
   const { data: repoPage } = useMyRepositories(0, 100);
   const username = profile?.username ?? '';
+
+  const { data: calendar } = useMyContributionCalendar();
+  const highlightCell = useMemo(() => {
+    const stats = calculateContributionStats(calendar);
+    if (!stats.peakDay) return null;
+    return dateToMatrixPosition(stats.peakDay.date);
+  }, [calendar]);
 
   // 마운트 1회만 캡처 (이후 markLoggedIn 호출 영향 받지 않음)
   // username이 로딩 전(빈 값)일 수 있으므로 effect에서 처리
@@ -287,7 +296,7 @@ export default function ProfilePage() {
 
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
             <group position={[2, 0.21, -4]}>
-              <ContributionGrid dataMatrix={data} offsetX={0} />
+              <ContributionGrid dataMatrix={data} offsetX={0} highlightCell={highlightCell} />
             </group>
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
             <ObserveDesk

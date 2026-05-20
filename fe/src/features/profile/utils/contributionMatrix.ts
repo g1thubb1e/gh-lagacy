@@ -56,3 +56,31 @@ export function buildContributionMatrix(
 
   return matrix;
 }
+
+export function dateToMatrixPosition(
+  dateStr: string,
+  today: Date = new Date(),
+): { row: number; col: number } | null {
+  const todayCopy = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayDayOfWeek = todayCopy.getDay();
+  const lastSunday = new Date(todayCopy);
+  lastSunday.setDate(todayCopy.getDate() - todayDayOfWeek);
+
+  const gridStart = new Date(lastSunday);
+  gridStart.setDate(lastSunday.getDate() - (WEEKS - 1) * DAYS_PER_WEEK);
+
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+
+  const diffMs = date.getTime() - gridStart.getTime();
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0 || diffDays >= WEEKS * DAYS_PER_WEEK) {
+    return null;
+  }
+
+  const col = Math.floor(diffDays / DAYS_PER_WEEK);
+  const row = diffDays % DAYS_PER_WEEK;
+
+  return { row, col };
+}

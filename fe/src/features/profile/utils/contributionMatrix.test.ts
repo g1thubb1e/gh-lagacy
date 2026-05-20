@@ -1,5 +1,4 @@
-import { describe, test, expect } from 'vitest';
-import { buildContributionMatrix, WEEKS, DAYS_PER_WEEK } from './contributionMatrix';
+import { buildContributionMatrix, dateToMatrixPosition, WEEKS, DAYS_PER_WEEK } from './contributionMatrix';
 import type { ContributionCalendar } from '../types/profile';
 
 describe('buildContributionMatrix', () => {
@@ -88,5 +87,39 @@ describe('buildContributionMatrix', () => {
     };
     const m = buildContributionMatrix(calendar, today);
     expect(m[6][25]).toBe(4); // 토요일=row 6, 마지막 주=col 25
+  });
+});
+
+describe('dateToMatrixPosition', () => {
+  test('오늘 날짜(2026-05-18 월요일)는 마지막 주의 1행(월요일)으로 계산된다', () => {
+    const today = new Date(2026, 4, 18);
+    const pos = dateToMatrixPosition('2026-05-18', today);
+    expect(pos).toEqual({ row: 1, col: 25 });
+  });
+
+  test('일요일은 0행으로 계산된다 (2026-05-17 일요일)', () => {
+    const today = new Date(2026, 4, 18);
+    const pos = dateToMatrixPosition('2026-05-17', today);
+    expect(pos).toEqual({ row: 0, col: 25 });
+  });
+
+  test('그리드 범위 시작일(26주 전 일요일)이 정확하게 row=0, col=0으로 매핑된다', () => {
+    const today = new Date(2026, 4, 18);
+    // 2026-05-18이 속한 주의 일요일: 2026-05-17
+    // 25주 전 일요일: 2026-05-17 - 25 * 7일 = 2026-05-17 - 175일 = 2025-11-23 일요일
+    const pos = dateToMatrixPosition('2025-11-23', today);
+    expect(pos).toEqual({ row: 0, col: 0 });
+  });
+
+  test('26주 범위 밖의 과거 날짜는 null을 반환한다', () => {
+    const today = new Date(2026, 4, 18);
+    const pos = dateToMatrixPosition('2025-11-22', today);
+    expect(pos).toBeNull();
+  });
+
+  test('미래 날짜는 null을 반환한다', () => {
+    const today = new Date(2026, 4, 18);
+    const pos = dateToMatrixPosition('2026-05-24', today);
+    expect(pos).toBeNull();
   });
 });

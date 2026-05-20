@@ -19,6 +19,7 @@ interface ContributionGridProps {
   dataMatrix: number[][];
   offsetX?: number;
   isWinter?: boolean;
+  highlightCell?: { row: number; col: number } | null;
 }
 
 function CellInstances({ positions, level }: { positions: [number, number, number][]; level: number }) {
@@ -49,7 +50,12 @@ function CellInstances({ positions, level }: { positions: [number, number, numbe
   );
 }
 
-export default function ContributionGrid({ dataMatrix, offsetX = 0, isWinter = false }: ContributionGridProps) {
+export default function ContributionGrid({
+  dataMatrix,
+  offsetX = 0,
+  isWinter = false,
+  highlightCell,
+}: ContributionGridProps) {
   const rows = dataMatrix.length;
   const cols = dataMatrix[0].length;
   const startX = -(cols * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
@@ -81,6 +87,7 @@ export default function ContributionGrid({ dataMatrix, offsetX = 0, isWinter = f
         startZ={startZ}
         cellTopY={CELL_HEIGHT}
         isWinter={isWinter}
+        highlightCell={highlightCell ? { ...highlightCell, decorationFile: 'mushroom_potion.glb', scale: 0.02, yOffset: -0.005 } : null}
       />
     </group>
   );
