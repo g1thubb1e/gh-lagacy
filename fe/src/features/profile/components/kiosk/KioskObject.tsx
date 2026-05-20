@@ -8,6 +8,7 @@ import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import KioskCloseupPanel from './KioskCloseupPanel';
 import KioskLabel from './KioskLabel';
+import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
 
 interface KioskObjectProps {
   position?: [number, number, number];
@@ -104,6 +105,8 @@ export default function KioskObject({ position }: KioskObjectProps) {
   // 매 프레임: screenMesh의 world position & quaternion을 alignGroup에 복사
   const _tmpPos = useMemo(() => new THREE.Vector3(), []);
   const _tmpQuat = useMemo(() => new THREE.Quaternion(), []);
+  const walkMode = useGridWalkInteractionStore((s) => s.mode);
+  const isWalking = walkMode === 'walking' || walkMode === 'transitioning';
 
   useFrame(() => {
     if (!screenMeshRef.current || !alignGroupRef.current) return;
@@ -123,10 +126,9 @@ export default function KioskObject({ position }: KioskObjectProps) {
   return (
     <Fragment>
       {/* 키오스크 3D 모델 */}
-      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
-        <Center bottom>
-          <primitive object={cloned} scale={dev.scale} />
-        </Center>
+      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation} visible={!isWalking}>        <Center bottom>
+        <primitive object={cloned} scale={dev.scale} />
+      </Center>
 
         <group visible={isInZone}>
           <KioskLabel active={isInZone} showPressE={isInZone} />
@@ -136,8 +138,7 @@ export default function KioskObject({ position }: KioskObjectProps) {
       {/* alignGroup: screenMesh의 world transform을 따라가는 형제 group
           KioskCloseupPanel의 Html은 이 좌표계 기준으로 렌더됨 → 화면과 평행 */}
       <group ref={alignGroupRef}>
-        {mode === 'closeup' && isCloseupReady && <KioskCloseupPanel />}
-      </group>
+        {mode === 'closeup' && isCloseupReady && walkMode === 'idle' && <KioskCloseupPanel />}      </group>
     </Fragment>
   );
 }

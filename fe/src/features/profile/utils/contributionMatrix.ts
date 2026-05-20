@@ -1,4 +1,5 @@
 import type { ContributionCalendar, ContributionLevel } from '../types/profile';
+import { CELL_SIZE } from '../../../constants/constants';
 
 const LEVEL_MAP: Record<ContributionLevel, number> = {
   NONE: 0,
@@ -82,5 +83,38 @@ export function dateToMatrixPosition(
   const col = Math.floor(diffDays / DAYS_PER_WEEK);
   const row = diffDays % DAYS_PER_WEEK;
 
+  return { row, col };
+}
+
+/**
+ * 그리드 (row, col) → 월드 좌표 (x, z)
+ * ContributionGrid의 startX/startZ 계산과 동일한 로직
+ */
+export function cellToWorldPosition(
+  row: number,
+  col: number,
+  offsetX = 0,
+): { x: number; z: number } {
+  const startX = -(WEEKS * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
+  const startZ = -(DAYS_PER_WEEK * CELL_SIZE) / 2 + CELL_SIZE / 2;
+  return {
+    x: startX + col * CELL_SIZE,
+    z: startZ + row * CELL_SIZE,
+  };
+}
+
+/**
+ * 월드 좌표 (x, z) → 그리드 (row, col), 범위 밖이면 null
+ */
+export function worldPositionToCell(
+  x: number,
+  z: number,
+  offsetX = 0,
+): { row: number; col: number } | null {
+  const startX = -(WEEKS * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
+  const startZ = -(DAYS_PER_WEEK * CELL_SIZE) / 2 + CELL_SIZE / 2;
+  const col = Math.round((x - startX) / CELL_SIZE);
+  const row = Math.round((z - startZ) / CELL_SIZE);
+  if (col < 0 || col >= WEEKS || row < 0 || row >= DAYS_PER_WEEK) return null;
   return { row, col };
 }

@@ -41,10 +41,10 @@ export const MESH_META: Record<string, MeshMeta> = {
   'flowers.glb': { scale: 0.1, yOffset: 0 },
   'flowers-tall.glb': { scale: 0.1, yOffset: 0 },
   // 돌
-  'rocks.glb': { scale: 0.1, yOffset: 0 },
-  'stones.glb': { scale: 0.1, yOffset: 0 },
+  'rocks.glb': { scale: 0.12, yOffset: 0 },
+  'stones.glb': { scale: 0.17, yOffset: 0 },
   'rocksA_forest.glb': { scale: 0.15, yOffset: 0 },
-  'rocksB_forest.glb': { scale: 0.15, yOffset: 0 },
+  'rocksB_forest.glb': { scale: 0.08, yOffset: 0 },
   // 흙/크리스탈
   'detail-dirt-large.glb': { scale: 0.1, yOffset: 0 },
   'detail-crystal-large.glb': { scale: 0.08, yOffset: 0 },
@@ -380,9 +380,9 @@ function getNormalDecorations(
   const mainOffset = CENTER_PLACED.has(originalFile)
     ? { x: 0, z: 0 }
     : {
-        x: (seededRandom(x + 400, z, level) - 0.5) * 0.04,
-        z: (seededRandom(x, z + 400, level) - 0.5) * 0.04,
-      };
+      x: (seededRandom(x + 400, z, level) - 0.5) * 0.04,
+      z: (seededRandom(x, z + 400, level) - 0.5) * 0.04,
+    };
 
   const main: DecorationChoice = {
     path: `${BASE}${displayFile}`,

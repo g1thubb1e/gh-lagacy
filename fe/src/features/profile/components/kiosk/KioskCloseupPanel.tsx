@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useInputLockStore } from '../../stores/inputLockStore';
+import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
 import { useMyContributionCalendar } from '../../hooks/useProfile';
 import { useWinterThemeStore } from '../../stores/winterThemeStore';
 import { calculateContributionStats } from '../../utils/contributionStats';
@@ -381,7 +382,11 @@ export default function KioskCloseupPanel() {
                 }}
                 onClick={() => {
                   exitCloseup();
-                  console.log('walk mode');
+                  useInputLockStore.getState().lock();
+                  useGridWalkInteractionStore.getState().setTransitioning();
+                  setTimeout(() => {
+                    useGridWalkInteractionStore.getState().enterWalk();
+                  }, 800);
                 }}
                 onMouseEnter={(e) => {
                   const el = e.currentTarget;

@@ -8,8 +8,9 @@ import { PerspectiveCamera, OrbitControls, Preload } from '@react-three/drei';
 import { EffectComposer, Bloom, Outline } from '@react-three/postprocessing';
 import { useOutlineStore } from '../features/profile/stores/outlineStore';
 
-import { Character, CameraFollow } from '../features/profile/components/character';
-import { ContributionGrid } from '../features/profile/components/contribution';
+import { Character, CameraFollow, CharacterOodi } from '../features/profile/components/character';
+import { ContributionGrid, GridWalkCameraController } from '../features/profile/components/contribution';
+import { useGridWalkInteractionStore } from '../features/profile/stores/gridWalkInteractionStore';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
 import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
@@ -59,7 +60,14 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const repoMode = useRepoListInteractionStore((s) => s.mode);
   const computerMode = useComputerInteractionStore((s) => s.mode);
   const kioskMode = useKioskInteractionStore((s) => s.mode);
-  const isCloseup = starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup' || kioskMode === 'closeup';
+  const walkMode = useGridWalkInteractionStore((s) => s.mode);
+  const isCloseup =
+    starMode === 'closeup' ||
+    repoMode === 'closeup' ||
+    computerMode === 'closeup' ||
+    kioskMode === 'closeup' ||
+    walkMode === 'walking' ||
+    walkMode === 'transitioning';
   return (
     <OrbitControls
       ref={orbitRef}
@@ -76,7 +84,16 @@ function ReadmePanel({ showReadme, isFirstOpen, user, techStack }: { showReadme:
   const repoMode = useRepoListInteractionStore((s) => s.mode);
   const computerMode = useComputerInteractionStore((s) => s.mode);
   const kioskMode = useKioskInteractionStore((s) => s.mode);
-  if (!showReadme || starMode === 'closeup' || repoMode === 'closeup' || computerMode === 'closeup' || kioskMode === 'closeup') return null;
+  const walkMode = useGridWalkInteractionStore((s) => s.mode);
+  if (
+    !showReadme ||
+    starMode === 'closeup' ||
+    repoMode === 'closeup' ||
+    computerMode === 'closeup' ||
+    kioskMode === 'closeup' ||
+    walkMode === 'walking' ||
+    walkMode === 'transitioning'
+  ) return null;
   return <ProfileReadme user={user} techStack={techStack} isFirstOpen={isFirstOpen} />;
 }
 
@@ -91,11 +108,14 @@ export default function ProfilePage() {
   const repoListMode = useRepoListInteractionStore((s) => s.mode);
   const computerMode = useComputerInteractionStore((s) => s.mode);
   const kioskMode = useKioskInteractionStore((s) => s.mode);
+  const walkMode = useGridWalkInteractionStore((s) => s.mode);
   const isAnyCloseup =
     starMode === 'closeup' ||
     repoListMode === 'closeup' ||
     computerMode === 'closeup' ||
-    kioskMode === 'closeup';
+    kioskMode === 'closeup' ||
+    walkMode === 'walking' ||
+    walkMode === 'transitioning';
 
   const { data: calendar } = useMyContributionCalendar();
   const highlightCell = useMemo(() => {
@@ -221,12 +241,12 @@ export default function ProfilePage() {
 
   const { data } = useContributionData();
   const characterRef = useRef<THREE.Group>(null);
+  const characterOodiRef = useRef<THREE.Group>(null);
   const orbitRef = useRef(null);
 
   if (!profile) {
     return <div className="w-screen h-screen relative bg-[#0a0e1f]" />;
   }
-
   return (
     <div className="w-screen h-screen relative bg-[#0a0e1f]">
       {!isAnyCloseup && (
@@ -272,6 +292,19 @@ export default function ProfilePage() {
 
       <ComputerCloseupScreen />
 
+      {(walkMode === 'walking' || walkMode === 'transitioning') && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 flex gap-3 pointer-events-none z-50">
+          <div className="flex items-center gap-2 bg-black/60 text-white/80 text-xs px-3 py-2 rounded-lg backdrop-blur-sm border border-white/10">
+            <span className="font-mono bg-white/20 px-1.5 py-0.5 rounded text-[10px]">W A S D</span>
+            <span>이동</span>
+          </div>
+          <div className="flex items-center gap-2 bg-black/60 text-white/80 text-xs px-3 py-2 rounded-lg backdrop-blur-sm border border-white/10">
+            <span className="font-mono bg-white/20 px-1.5 py-0.5 rounded text-[10px]">ESC</span>
+            <span>돌아가기</span>
+          </div>
+        </div>
+      )}
+
       <Canvas
         shadows="basic"
         dpr={isAiOpen ? [1, 1] : [1, 1.5]}
@@ -312,6 +345,12 @@ export default function ProfilePage() {
             {/* 상단 (뒤쪽, -z): 깃허브 잔디 */}
             <group position={[2, 0.21, -4]}>
               <ContributionGrid dataMatrix={data} offsetX={0} isWinter={isWinter} highlightCell={highlightCell} />
+              <CharacterOodi
+                characterRef={characterOodiRef}
+                offsetX={0}
+                visible={walkMode === 'walking' || walkMode === 'transitioning'}
+              />
+              <GridWalkCameraController characterRef={characterOodiRef} orbitRef={orbitRef} />
             </group>
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
             <ObserveDesk
@@ -321,7 +360,7 @@ export default function ProfilePage() {
             />
 
             {/* 우측 (+x): 프로젝트 박스 */}
-            <ProjectBox position={[3.5, 0.15, 0]} count={5} />
+            <ProjectBox position={[3.5, 0.15, 0]} count={repoPage?.content?.length ?? 0} />
 
             {/* 하단 좌측 (-x, +z): 별 */}
             {topRepo && <StarObject characterRef={characterRef} repo={topRepo} />}
