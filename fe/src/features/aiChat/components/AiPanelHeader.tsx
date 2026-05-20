@@ -1,11 +1,13 @@
+import { Minus, X } from 'lucide-react';
 import { DevUnitAvatar } from './DevUnitAvatar';
 
 interface Props {
+  onMinimize: () => void;
   onClose: () => void;
   thinking: boolean;
 }
 
-export function AiPanelHeader({ onClose, thinking }: Props) {
+export function AiPanelHeader({ onMinimize, onClose, thinking }: Props) {
   return (
     <header className="flex items-center gap-3 px-4 py-3.5 border-b border-term-line bg-black/[.18]">
       <DevUnitAvatar size={36} thinking={thinking} />
@@ -22,21 +24,32 @@ export function AiPanelHeader({ onClose, thinking }: Props) {
           <span>궁금한게 있으신가요?</span>
         </div>
       </div>
-      <div className="flex gap-1.5">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onMinimize}
+          aria-label="패널 최소화"
+          title="최소화"
+          className="
+            w-7 h-7 flex items-center justify-center rounded border border-term-line
+            bg-black/20 text-term-ink-dim cursor-pointer transition-all
+            hover:bg-white/10 hover:text-white hover:border-white/20
+          "
+        >
+          <Minus size={14} />
+        </button>
         <button
           type="button"
           onClick={onClose}
           aria-label="패널 닫기"
           title="닫기"
           className="
-            p-1 bg-transparent
-            text-term-ink-dim text-[26px] leading-none
-            flex items-center justify-center
-            cursor-pointer transition-colors
-            hover:text-white
+            w-7 h-7 flex items-center justify-center rounded border border-term-line
+            bg-black/20 text-term-ink-dim cursor-pointer transition-all
+            hover:bg-white/10 hover:text-white hover:border-white/20
           "
         >
-          ×
+          <X size={14} />
         </button>
       </div>
     </header>

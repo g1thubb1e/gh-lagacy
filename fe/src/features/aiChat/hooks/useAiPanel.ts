@@ -1,41 +1,48 @@
-import { useCallback, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { create } from "zustand";
 
-/** URL ?ai=open 으로 패널 열림 상태를 관리. ESC 글로벌 리스너 포함. */
+export type AiPanelMode = 'closed' | 'open' | 'minimized';
+
+interface AiPanelState {
+  mode: AiPanelMode;
+  hasSession: boolean;
+  open: () => void;
+  minimize: () => void;
+  close: () => void;
+  setHasSession: (val: boolean) => void;
+}
+
+export const useAiPanelStore = create<AiPanelState>((set) => ({
+  mode: 'closed',
+  hasSession: false,
+  open: () => set({ mode: 'open' }),
+  minimize: () => set({ mode: 'minimized' }),
+  close: () => set({ mode: 'closed' }),
+  setHasSession: (val) => set({ hasSession: val }),
+}));
+
+/** AI 채팅 패널의 모드(closed | open | minimized)와 세션 존재 여부를 관리. ESC 글로벌 리스너 포함. */
 export function useAiPanel() {
-  const [params, setParams] = useSearchParams();
-  const isOpen = params.get("ai") === "open";
-
-  const open = useCallback(() => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set("ai", "open");
-      return next;
-    });
-  }, [setParams]);
-
-  const close = useCallback(() => {
-    setParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete("ai");
-      return next;
-    });
-  }, [setParams]);
-
-  const toggle = useCallback(() => {
-    isOpen ? close() : open();
-  }, [isOpen, open, close]);
+  const { mode, hasSession, open, minimize, close, setHasSession } = useAiPanelStore();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (mode !== 'open') return;
     const handler = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
-      close();
+      minimize();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [isOpen, close]);
+  }, [mode, minimize]);
 
-  return { isOpen, open, close, toggle };
+  return {
+    mode,
+    hasSession,
+    isOpen: mode === 'open',
+    open,
+    minimize,
+    close,
+    setHasSession,
+  };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useAiChat } from "../hooks/useAiChat";
+import type { Message } from "../types/aiTypes";
 import { AiPanelFooter } from "./AiPanelFooter";
 import { AiPanelHeader } from "./AiPanelHeader";
 import { MessageStream } from "./MessageStream";
@@ -12,18 +12,41 @@ const FOCUSABLE_SEL =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface Props {
+  messages: Message[];
+  thinking: boolean;
+  typingIdx: number;
+  typingChars: number;
+  streamingIdx: number;
+  sendMessage: (question: string) => void;
+  onMinimize: () => void;
   onClose: () => void;
   repoName?: string;
-  repoUuid?: string;
+  visible: boolean;
 }
 
-export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
-  const { messages, thinking, typingIdx, typingChars, streamingIdx, sendMessage: sendAiMessage } = useAiChat(repoUuid);
+export function AiPanel({
+  messages,
+  thinking,
+  typingIdx,
+  typingChars,
+  streamingIdx,
+  sendMessage,
+  onMinimize,
+  onClose,
+  repoName,
+  visible
+}: Props) {
   const panelRef = useRef<HTMLElement>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
 
-  // 포커스 트랩 + 열릴 때 입력창으로 포커스 이동
+  // 포커스 트랩 + 열릴 때 입력창으로 포커스 이동 (visible에 의존)
   useEffect(() => {
+    if (!visible) {
+      // 최소화되거나 닫힐 때 이전 포커스 복원
+      prevFocusRef.current?.focus?.();
+      return;
+    }
+
     prevFocusRef.current = document.activeElement as HTMLElement;
 
     const panel = panelRef.current;
@@ -54,9 +77,8 @@ export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
     return () => {
       clearTimeout(t);
       document.removeEventListener("keydown", trapTab);
-      prevFocusRef.current?.focus?.();
     };
-  }, []);
+  }, [visible]);
 
   return (
     <aside
@@ -76,7 +98,7 @@ export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
         max-[720px]:border-x-0 max-[720px]:border-b-0 max-[720px]:rounded-none
       "
     >
-      <AiPanelHeader onClose={onClose} thinking={thinking} />
+      <AiPanelHeader onMinimize={onMinimize} onClose={onClose} thinking={thinking} />
 
       <MessageStream
         messages={messages}
@@ -89,9 +111,9 @@ export function AiPanel({ onClose, repoName, repoUuid = '' }: Props) {
 
       <div className="px-3.5 pt-2.5 pb-3 border-t border-term-line">
         <div className="mb-2.5">
-          <SuggestionChips items={SUGGESTIONS} onPick={sendAiMessage} />
+          <SuggestionChips items={SUGGESTIONS} onPick={sendMessage} />
         </div>
-        <PromptInput onSend={sendAiMessage} disabled={thinking} />
+        <PromptInput onSend={sendMessage} disabled={thinking} />
       </div>
 
       <AiPanelFooter repoName={repoName} />

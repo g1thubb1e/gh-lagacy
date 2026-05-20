@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useAiPanel } from '../../../aiChat/hooks/useAiPanel';
 
 interface LogbookDockProps {
   onOpenLogbook: () => void;
@@ -7,8 +6,6 @@ interface LogbookDockProps {
 
 export function LogbookDock({ onOpenLogbook }: LogbookDockProps) {
   const [hover, setHover] = useState<string | null>(null);
-
-  const { open: openAiPanel } = useAiPanel();
 
   return (
     <div className="fixed bottom-6 left-6 z-30 pointer-events-auto flex flex-col items-start gap-3">
@@ -48,53 +45,6 @@ export function LogbookDock({ onOpenLogbook }: LogbookDockProps) {
           {hover === 'log' && (
             <span className="absolute -top-9 left-2 ink-line bg-[rgba(46,48,65,0.7)] backdrop-blur-md border border-white/10 rounded-md px-2.5 py-1 text-[10.5px] font-mono text-white/80 whitespace-nowrap">
               GitHub 통계를 책으로 펼치기
-            </span>
-          )}
-        </button>
-
-        {/* Agent — link (separate page) */}
-        <button
-          onClick={openAiPanel}
-          onMouseEnter={() => setHover('ai')}
-          onMouseLeave={() => setHover(null)}
-          className="dock-btn relative group h-[56px] pl-3 pr-5 rounded-2xl flex items-center gap-3 bg-[rgba(39,41,56,0.55)] backdrop-blur-xl border border-white/5 text-left no-underline text-white shadow-lg"
-        >
-          {/* aurora orb */}
-          <span className="relative w-[40px] h-[40px] shrink-0 grid place-items-center" aria-hidden="true">
-            <span className="aurora-halo" />
-            <span
-              className="relative w-[26px] h-[26px] rounded-full"
-              style={{
-                background:
-                  'radial-gradient(circle at 30% 30%, oklch(0.95 0.02 230) 0%, oklch(0.55 0.14 240) 55%, oklch(0.25 0.10 270) 100%)',
-                boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.18), 0 0 18px oklch(0.78 0.14 220 / .45)',
-              }}
-            />
-            <span
-              className="absolute top-[3px] right-[3px] w-1 h-1 rounded-full bg-white/80"
-              style={{ filter: 'blur(.4px)' }}
-            />
-          </span>
-          <span className="flex flex-col">
-            <span className="font-mono text-[9.5px] tracking-[0.22em] text-white/50">AGENT</span>
-            <span className="font-sans text-[14px] font-medium leading-tight">AI 어시스턴트</span>
-          </span>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            className="opacity-60 ml-1"
-          >
-            <path d="M7 17 17 7" strokeLinecap="round" />
-            <path d="M9 7h8v8" strokeLinecap="round" />
-          </svg>
-
-          {hover === 'ai' && (
-            <span className="absolute -top-9 left-2 ink-line bg-[rgba(46,48,65,0.7)] backdrop-blur-md border border-white/10 rounded-md px-2.5 py-1 text-[10.5px] font-mono text-white/80 whitespace-nowrap">
-              AI Agent와 채팅
             </span>
           )}
         </button>
