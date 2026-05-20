@@ -22,12 +22,8 @@ export function TopHUD({ onReturn }: HUDProps) {
 
       {/* Brand */}
       <div className="flex items-center gap-3.5 pointer-events-auto min-w-[200px]">
-        <div className="w-10 h-10 grid place-items-center rounded-xl bg-(--surface) backdrop-blur-[14px] text-(--accent) shadow-(--shadow-tile)">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-            <ellipse cx="12" cy="12" rx="10" ry="3" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
-            <circle cx="12" cy="12" r="1.4" fill="currentColor" />
-          </svg>
+        <div className="w-10 h-10 rounded-xl bg-(--surface) backdrop-blur-[14px] shadow-(--shadow-tile) flex items-center justify-center overflow-hidden">
+          <img src="/githubble_240p.png" alt="Githubble Logo" className="w-[30px] h-[30px] rounded-md object-cover" />
         </div>
         <div className="flex flex-col gap-0.5">
           <div className="font-display text-[12px] tracking-[0.32em] text-(--text) font-semibold">GITHUBBLE</div>
