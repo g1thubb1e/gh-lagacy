@@ -43,7 +43,7 @@ export function BackgroundSky({ intensity }: BackgroundSkyProps) {
   )
 }
 
-useTexture.preload('/models/starmap_2020_4k.jpg')
+useTexture.preload('/models/night_sky_4k.jpg')
 
 
 
