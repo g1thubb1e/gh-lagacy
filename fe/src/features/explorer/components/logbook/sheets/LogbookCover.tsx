@@ -3,6 +3,21 @@ import type { RepoData } from '../../../../../types/github';
 
 export const Cover = React.memo(({ repo }: { repo: RepoData }) => {
   const owner = repo?.parseData?.owner || repo?.full_name?.split('/')[0] || '';
+  const repoName = repo?.name || '';
+  
+  const maxLen = Math.max(owner.length, repoName.length);
+  
+  // Maximize font sizes for short names (<= 7 chars) to fill the screen boldly (128px / 120px),
+  // while scaling down larger ones to wrap cleanly without breaking words.
+  let fontSize = 90;
+  if (maxLen <= 6) {
+    fontSize = 128;
+  } else if (maxLen === 7) {
+    fontSize = 120;
+  } else {
+    fontSize = Math.min(80, Math.max(36, Math.floor(450 / (maxLen * 0.75))));
+  }
+
   return (
     <div className="cover-face">
       <div className="cover-vertical">
@@ -19,17 +34,11 @@ export const Cover = React.memo(({ repo }: { repo: RepoData }) => {
           <div className="cover-repo-owner">@{owner}</div>
           <h1 
             className="cover-repo-name"
-            style={{
-              fontSize: (owner.length + (repo?.name?.length || 0)) > 30 
-                ? 'clamp(24px, 5vw, 48px)'
-                : (owner.length + (repo?.name?.length || 0)) > 20 
-                  ? 'clamp(32px, 7vw, 72px)'
-                  : 'clamp(48px, 10vw, 128px)'
-            }}
+            style={{ fontSize: `${fontSize}px` }}
           >
-            <span>{owner}</span>
+            <span className="owner-part">{owner}</span>
             <span className="slash">/</span>
-            {repo?.name}
+            <span className="name-part">{repoName}</span>
           </h1>
           <div className="cover-rule">
             <span>github.com/{repo.full_name}</span>

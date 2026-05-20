@@ -24,9 +24,8 @@ export const LogbookOverviewLeft = React.memo(({ repo }: { repo: RepoData }) => 
           <div className="pn">PAGE 002</div>
         </div>
         <h1 className="headline">
-          <span className="italic">실시간</span>으로<br />
-          레포지토리의<br />
-          <span className="hl">요약</span>을 제공합니다.
+          레포지토리<br />
+          <span className="hl">요약</span>
           <span className="sub">
             09 FIELD NOTES · <span className="accent">{repo?.parseData?.owner}/{repo?.name}</span> · TRANSPORT — SSE
           </span>
