@@ -25,14 +25,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -130,11 +127,23 @@ public class GitHubRepositoryGenerationService {
                 jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING);
 
         log.info("diagram generation start for {}/{}", owner, repo);
-
+        Optional<GitHubRepositorySummary> summary = gitHubRepositoryDiagramRepository
+                .findByRepositoryRepoId(gitHubRepositoryEntity.getRepoId());
         // gitdiagram 관련 작업
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "다이어그램 생성 작업 시작");
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "설명 생성 작업 시작");
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "테크 스택 생성 작업 시작");
+        if(summary.isPresent()){
+            jobManager.jobCompleted(
+                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
+            jobManager.jobCompleted(
+                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
+            jobManager.jobCompleted(
+                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG);
+            jobManager.jobCompleted(
+                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.TECH_STACK);
+            return;
+        }
 
         // API 호출 종료되었으니 다이어그램은 생성 종료
         List<GitDiagramStreamEvent> events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha);
