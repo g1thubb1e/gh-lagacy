@@ -17,6 +17,16 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
   const idealTarget = useMemo(() => new THREE.Vector3(), [])
   const offset = useMemo(() => new THREE.Vector3(), [])
   const transitionTimeRemaining = useRef(0);
+  const lastTrackedPos = useRef<THREE.Vector3 | null>(null);
+
+  // Sync prop changes immediately during render to avoid frame-loop race conditions
+  const prevTrackedObject = useRef<THREE.Object3D | null>(null);
+  const prevSelectedPart = useRef<SelectedPart | null>(null);
+  if (trackedObject !== prevTrackedObject.current || selectedPart !== prevSelectedPart.current) {
+    prevTrackedObject.current = trackedObject;
+    prevSelectedPart.current = selectedPart;
+    lastTrackedPos.current = null;
+  }
 
   // ── Manual zoom state ──
   // Instead of relying on CameraControls' built-in wheel→dolly (which conflicts
@@ -66,6 +76,8 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
     transitionTimeRemaining.current = 1.5;
     // Reset zoom when switching targets
     zoomMultiplier.current = 1.0;
+    // Reset last tracked position when changing targets
+    lastTrackedPos.current = null;
   }, [trackedObject, selectedPart])
 
   useFrame((_, delta) => {
@@ -126,6 +138,29 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
     } else if (trackedObject) {
       trackedObject.getWorldPosition(vec);
 
+      // Orbital follow: Translate the camera position and target by the movement delta of the tracked object
+      if (lastTrackedPos.current) {
+        const deltaVec = vec.clone().sub(lastTrackedPos.current);
+        if (deltaVec.lengthSq() > 0.000001) {
+          controlsRef.current.getPosition(currentPos);
+          controlsRef.current.getTarget(currentTarget);
+          controlsRef.current.setLookAt(
+            currentPos.x + deltaVec.x,
+            currentPos.y + deltaVec.y,
+            currentPos.z + deltaVec.z,
+            currentTarget.x + deltaVec.x,
+            currentTarget.y + deltaVec.y,
+            currentTarget.z + deltaVec.z,
+            false
+          );
+        }
+      }
+
+      if (!lastTrackedPos.current) {
+        lastTrackedPos.current = new THREE.Vector3();
+      }
+      lastTrackedPos.current.copy(vec);
+
       if (transitionTimeRemaining.current > 0) {
         transitionTimeRemaining.current -= dt;
 
@@ -159,11 +194,6 @@ export function SceneControls({ trackedObject, selectedPart, planetScale = 1 }: 
           false
         );
       } else {
-        // Tracking steady-state: update the target so camera follows the planet
-        if (!controlsRef.current.active && !isWheeling.current) {
-          controlsRef.current.setTarget(vec.x, vec.y, vec.z, false);
-        }
-
         // Apply zoom by adjusting distance
         controlsRef.current.getPosition(currentPos);
         const baseDistance = currentPos.distanceTo(vec);

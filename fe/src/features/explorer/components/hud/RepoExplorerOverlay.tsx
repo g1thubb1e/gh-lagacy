@@ -75,12 +75,94 @@ export function RepoExplorerOverlay({
 
   if (isHidden) return null; // Fully removed from DOM when done
 
+  const suggestions = [
+    'facebook/react',
+    'mrdoob/three.js',
+    'vercel/next.js',
+    'tailwindlabs/tailwindcss'
+  ];
+
   return (
     <div className="absolute inset-0 z-20 pointer-events-none">
       {/* Nebulae Backgrounds */}
       <div className={`nebula-glow nebula-1 ${!isSearchVisible && !isLoadingVisible ? 'clearing' : ''}`} />
       <div className={`nebula-glow nebula-2 ${!isSearchVisible && !isLoadingVisible ? 'clearing' : ''}`} />
       <div className={`nebula-glow nebula-3 ${!isSearchVisible && !isLoadingVisible ? 'clearing' : ''}`} />
+
+      {/* Telescope Vignette Overlay */}
+      <div
+        className="absolute inset-0 z-0 pointer-events-none"
+        style={{
+          background: 'radial-gradient(circle at center, transparent min(290px, 35vw), rgba(0, 0, 0, 0.75) min(295px, 36vw), rgba(0, 0, 0, 0.98) min(320px, 40vw), #000000 100%)',
+          transform: isSearchVisible ? 'scale(1)' : 'scale(4.5)',
+          opacity: isSearchVisible ? 1 : 0,
+          transition: 'transform 1400ms cubic-bezier(0.25, 1, 0.3, 1), opacity 1200ms ease-in-out',
+        }}
+      />
+
+      {/* Telescope Eyepiece & Reticle Interface */}
+      <div
+        className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center"
+        style={{
+          transform: isSearchVisible ? 'scale(1)' : 'scale(4.5)',
+          opacity: isSearchVisible ? 1 : 0,
+          transition: 'transform 1400ms cubic-bezier(0.25, 1, 0.3, 1), opacity 1200ms ease-in-out',
+        }}
+      >
+        {/* Eyepiece Inner Rim */}
+        <div
+          className="absolute rounded-full border border-white/15 shadow-[0_0_20px_rgba(255,255,255,0.03),inset_0_0_20px_rgba(255,255,255,0.03)]"
+          style={{
+            width: 'calc(min(290px, 35vw) * 2)',
+            height: 'calc(min(290px, 35vw) * 2)',
+          }}
+        />
+        {/* Eyepiece Outer Rim Border */}
+        <div
+          className="absolute rounded-full border border-white/5"
+          style={{
+            width: 'calc(min(295px, 36vw) * 2)',
+            height: 'calc(min(295px, 36vw) * 2)',
+          }}
+        />
+
+        {/* Reticle Fine Outer Ticks */}
+        <div className="absolute w-[10px] h-[1px] bg-white/20 -translate-x-[calc(min(290px,35vw)-5px)]" style={{ left: '50%' }} />
+        <div className="absolute w-[10px] h-[1px] bg-white/20 translate-x-[calc(min(290px,35vw)-15px)]" style={{ left: '50%' }} />
+        <div className="absolute w-[1px] h-[10px] bg-white/20 -translate-y-[calc(min(290px,35vw)-5px)]" style={{ top: '50%' }} />
+        <div className="absolute w-[1px] h-[10px] bg-white/20 translate-y-[calc(min(290px,35vw)-15px)]" style={{ top: '50%' }} />
+
+        {/* Reticle Central Guidelines (extremely subtle, short line anchors) */}
+        <div className="absolute w-4 h-[1px] bg-white/10" />
+        <div className="absolute h-4 w-[1px] bg-white/10" />
+
+        {/* Inner concentric ring guide */}
+        <div
+          className="absolute rounded-full border border-dashed border-white/5"
+          style={{
+            width: 'calc(min(180px, 22vw) * 2)',
+            height: 'calc(min(180px, 22vw) * 2)',
+          }}
+        />
+
+        {/* Monospace telemetry data overlays on the rim */}
+        <div
+          className="absolute font-mono-jb text-[9px] tracking-[0.25em] text-white/30 uppercase select-none"
+          style={{
+            transform: 'translateY(calc(-1 * min(290px, 35vw) + 16px))',
+          }}
+        >
+          FOV: 0.5° // MAG: 40X
+        </div>
+        <div
+          className="absolute font-mono-jb text-[8px] tracking-[0.18em] text-white/20 select-none"
+          style={{
+            transform: 'translateY(calc(min(290px, 35vw) - 18px))',
+          }}
+        >
+          RA 14H 29M / DEC -62°15'
+        </div>
+      </div>
 
       {/* Circle Wipe Overlay */}
       <div className={`circle-wipe ${isWipeIn || isWipeOut ? 'in' : ''} ${isWipeOut ? 'out' : ''}`} />
@@ -159,7 +241,7 @@ export function RepoExplorerOverlay({
 
           {/* Suggestions */}
           <div className="flex flex-wrap gap-2.5 justify-center max-w-[560px]">
-            {[].map((repo) => (
+            {suggestions.map((repo) => (
               <button
                 key={repo}
                 type="button"
