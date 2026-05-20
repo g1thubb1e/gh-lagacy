@@ -1,6 +1,6 @@
 // src/features/profile/ProjectBox.tsx
 
-import { useGLTF, Text } from '@react-three/drei';
+import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useDevControls } from '../../../../hooks/useDevControls';
 
@@ -17,9 +17,6 @@ function getAssetPath(count: number): string | null {
   if (count <= 10) return '/models/profile/repoList/Containers_Pile_Medium.glb';
   return '/models/profile/repoList/Containers_Pile_Large.glb';
 }
-
-const CYAN = '#00ffff';
-const ZONE_SIZE = 1.4; // 바닥 라인 박스 크기
 
 export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectBoxProps) {
   const path = getAssetPath(count);
