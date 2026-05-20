@@ -8,7 +8,7 @@ import java.util.Optional;
 
 public interface GitHubRepositorySummaryRepository extends JpaRepository<GitHubRepositorySummary, Long> {
 
-    List<GitHubRepositorySummary> findByRepositoryRepoId(Long repoId);
+    Optional<GitHubRepositorySummary> findByRepositoryRepoId(Long repoId);
 
     Optional<GitHubRepositorySummary> findFirstByRepositoryRepoIdOrderByCreatedAtDesc(Long repoId);
 }
