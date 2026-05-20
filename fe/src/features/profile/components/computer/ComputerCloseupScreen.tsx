@@ -2,26 +2,50 @@
 import { useEffect, useState } from 'react';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
 import { useInputLockStore } from '../../stores/inputLockStore';
-import { BrowserChrome } from './BrowserChrome';
-import { ProfileTab } from './tabs/ProfileTab';
-import { AchievementTab } from './tabs/AchievementTab';
-import { HelpTab } from './tabs/HelpTab';
-import { TechStackOnboardingModal } from '../techstack/components/TechStackOnboardingModal';
 import { useMyProfile } from '../../hooks/useProfile';
+import BrowserChrome from './BrowserChrome';
+import ComputerFooter from './ComputerFooter';
+import ProfileTab from './tabs/ProfileTab';
+import AchievementTab from './tabs/AchievementTab';
+import HelpTab from './tabs/HelpTab';
+import { TechStackOnboardingModal } from '../techstack/components/TechStackOnboardingModal';
 
-type TabType = 'Profile' | 'Achievement' | 'Help';
+type TabId = 'profile' | 'achievement' | 'help';
+
+function CornerMarkers() {
+  const arm = { position: 'absolute' as const };
+  const s = 18;
+  const t = 1.5;
+  const off = 10;
+  return (
+    <>
+      {/* top-left */}
+      <span style={{ ...arm, left: off, top: off, width: s, height: t, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      <span style={{ ...arm, left: off, top: off, width: t, height: s, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      {/* top-right */}
+      <span style={{ ...arm, right: off, top: off, width: s, height: t, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      <span style={{ ...arm, right: off, top: off, width: t, height: s, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      {/* bottom-left */}
+      <span style={{ ...arm, left: off, bottom: off, width: s, height: t, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      <span style={{ ...arm, left: off, bottom: off, width: t, height: s, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      {/* bottom-right */}
+      <span style={{ ...arm, right: off, bottom: off, width: s, height: t, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+      <span style={{ ...arm, right: off, bottom: off, width: t, height: s, background: '#00d4ff', boxShadow: '0 0 6px #00d4ff' }} />
+    </>
+  );
+}
 
 export default function ComputerCloseupScreen() {
   const mode = useComputerInteractionStore((s) => s.mode);
   const exitCloseup = useComputerInteractionStore((s) => s.exitCloseup);
   const isReady = useComputerInteractionStore((s) => s.isCloseupReady);
 
-  const [activeTab, setActiveTab] = useState<TabType>('Profile');
+  const [activeTab, setActiveTab] = useState<TabId>('profile');
   const [showTechModal, setShowTechModal] = useState(false);
 
   const { data: profile } = useMyProfile();
 
-  // closeup 상태 진입 시 키보드 인풋 잠금 (움직임 등 방지)
+  // closeup 진입 시 캐릭터 이동 입력 잠금
   useEffect(() => {
     if (mode === 'closeup') {
       useInputLockStore.getState().lock();
@@ -34,28 +58,71 @@ export default function ComputerCloseupScreen() {
   if (mode !== 'closeup' || !isReady) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black text-[#00ffff] font-mono flex flex-col pointer-events-auto select-none">
-      {/* 상단 브라우저 크롬 */}
-      <BrowserChrome
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        onClose={exitCloseup}
-      />
+    <div className="fixed inset-0 z-[200] bg-[#05070f] pointer-events-auto select-none">
+      {/* CRT flicker & effects wrapper */}
+      <div className="relative w-full h-full p-10 grid place-items-center computer-crt-flicker">
+        {/* CRT 배경 — bg-grid */}
+        <div className="absolute inset-0 computer-crt-bg-grid opacity-60 pointer-events-none" />
 
-      {/* 내부 컨텐츠 영역 */}
-      <div className="flex-1 overflow-y-auto bg-[#050814]/95 p-4 md:p-8">
-        <div className="max-w-5xl mx-auto border border-[#00ffff]/20 rounded-md bg-[#0a0e1f]/80 min-h-[450px] shadow-[0_0_30px_rgba(0,255,255,0.02)] flex flex-col justify-between">
-          <div>
-            {activeTab === 'Profile' && (
-              <ProfileTab onEditTechStack={() => setShowTechModal(true)} />
-            )}
-            {activeTab === 'Achievement' && <AchievementTab />}
-            {activeTab === 'Help' && <HelpTab />}
+        {/* 스캔라인 */}
+        <div className="absolute inset-0 computer-crt-scanlines pointer-events-none" />
+
+        {/* 느린 스캔 sweep */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="computer-crt-scan-sweep" style={{ animationDuration: '11s' }} />
+        </div>
+
+      {/* 터미널 윈도우 */}
+      <div
+        className="crt-on relative w-full h-full"
+        style={{ maxWidth: '1040px', maxHeight: '680px', transformOrigin: '50% 50%' }}
+      >
+        {/* 윈도우 헤일로 */}
+        <div
+          className="absolute pointer-events-none"
+          style={{
+            inset: '-6px',
+            background:
+              'radial-gradient(ellipse at center, rgba(0,212,255,0.18) 0%, rgba(0,212,255,0.06) 40%, transparent 70%)',
+            filter: 'blur(6px)',
+          }}
+        />
+
+        {/* 링 프레임 */}
+        <div
+          className="absolute inset-0 crt-ring-frame overflow-hidden"
+          style={{ background: '#060810' }}
+        >
+          <CornerMarkers />
+
+          <div className="absolute inset-0 flex flex-col">
+            {/* 상단 브라우저 크롬 */}
+            <BrowserChrome
+              active={activeTab}
+              setActive={setActiveTab}
+              username={profile?.username ?? '...'}
+              onClose={exitCloseup}
+            />
+
+            {/* 탭 콘텐츠 */}
+            <div
+              className="flex-1 min-h-0 overflow-auto"
+              style={{ background: '#07091a', scrollbarWidth: 'none' }}
+            >
+              {activeTab === 'profile' && (
+                <ProfileTab onEditTechStack={() => setShowTechModal(true)} />
+              )}
+              {activeTab === 'achievement' && <AchievementTab />}
+              {activeTab === 'help' && <HelpTab />}
+            </div>
+
+            {/* 하단 푸터 */}
+            <ComputerFooter />
           </div>
         </div>
       </div>
 
-      {/* 테크스택 온보딩/편집 모달 */}
+      {/* 테크스택 편집 모달 */}
       {showTechModal && profile?.username && (
         <TechStackOnboardingModal
           username={profile.username}
@@ -63,6 +130,7 @@ export default function ComputerCloseupScreen() {
           skipInputLock={true}
         />
       )}
+      </div>
     </div>
   );
 }

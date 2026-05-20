@@ -1,0 +1,126 @@
+/* CRT terminal overlay effects — used by ComputerCloseupScreen */
+
+@keyframes crt-screen-on {
+  0%   { transform: scaleY(0.001) scaleX(0.6); opacity: 0;   filter: brightness(2.4); }
+  18%  { transform: scaleY(0.004) scaleX(1);   opacity: 0.9; filter: brightness(3);   }
+  32%  { transform: scaleY(0.05)  scaleX(1);   opacity: 0.6; filter: brightness(2);   }
+  60%  { transform: scaleY(1)     scaleX(1);   opacity: 1;   filter: brightness(1.4); }
+  72%  { transform: scaleY(1.01)  scaleX(1);   opacity: 1;   filter: brightness(1.05); }
+  100% { transform: scaleY(1)     scaleX(1);   opacity: 1;   filter: brightness(1);   }
+}
+
+@keyframes computer-crt-flicker {
+  0%, 100% { filter: brightness(1); }
+  47%       { filter: brightness(1); }
+  48%       { filter: brightness(0.85); }
+  49%       { filter: brightness(1); }
+  72%       { filter: brightness(0.95); }
+  73%       { filter: brightness(1); }
+}
+
+@keyframes crt-sweep {
+  0%   { transform: translateY(-30%); opacity: 0; }
+  10%  { opacity: 0.5; }
+  90%  { opacity: 0.5; }
+  100% { transform: translateY(130%); opacity: 0; }
+}
+
+@keyframes crt-blink {
+  0%, 49%   { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+@keyframes crt-blink-soft {
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 0.3; }
+}
+
+.crt-on {
+  animation: crt-screen-on 380ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  transform-origin: 50% 50%;
+}
+
+.computer-crt-flicker {
+  animation: computer-crt-flicker 6.4s infinite;
+}
+
+/* Background grid — uses cyan-neon color value (#00d4ff) */
+.computer-crt-bg-grid {
+  background-color: #060810;
+  background-image:
+    linear-gradient(rgba(0, 212, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Scanlines overlay — apply to an absolute inset-0 div */
+.computer-crt-scanlines::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 212, 255, 0.05) 0px,
+    rgba(0, 212, 255, 0.05) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 40;
+}
+
+.computer-crt-scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+  z-index: 41;
+}
+
+/* Slow scan sweep — place inside overflow:hidden wrapper */
+.computer-crt-scan-sweep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14vh;
+  background: linear-gradient(to bottom, transparent 0%, rgba(0, 212, 255, 0.06) 50%, transparent 100%);
+  animation: crt-sweep 7s linear infinite;
+  pointer-events: none;
+  z-index: 42;
+}
+
+/* Ring frame glow */
+.crt-ring-frame {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 212, 255, 0.15),
+    inset 0 0 60px rgba(0, 212, 255, 0.06),
+    0 0 0 1px rgba(0, 212, 255, 0.18),
+    0 0 60px rgba(0, 212, 255, 0.05);
+}
+
+.crt-blink {
+  animation: crt-blink 1.05s steps(1) infinite;
+}
+
+.crt-blink-soft {
+  animation: crt-blink-soft 1.8s ease-in-out infinite;
+}
+
+.crt-glow-text {
+  text-shadow: 0 0 6px rgba(0, 212, 255, 0.55), 0 0 14px rgba(0, 212, 255, 0.22);
+}
+
+.crt-glow-text-soft {
+  text-shadow: 0 0 4px rgba(0, 212, 255, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-on,
+  .crt-flicker,
+  .crt-scan-sweep,
+  .crt-blink,
+  .crt-blink-soft {
+    animation: none !important;
+  }
+}
