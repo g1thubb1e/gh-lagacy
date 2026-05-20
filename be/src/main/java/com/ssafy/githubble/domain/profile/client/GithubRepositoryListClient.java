@@ -40,6 +40,7 @@ public class GithubRepositoryListClient {
                 .uri(uriBuilder -> {
                     UriBuilder builder = uriBuilder
                             .path("/user/repos")
+                            .queryParam("affiliation", "owner,collaborator,organization_member")
                             .queryParam("sort", "updated")
                             .queryParam("direction", "desc")
                             .queryParam("per_page", safePerPage)
