@@ -14,11 +14,11 @@ interface KioskLabelProps {
 export default function KioskLabel({ position = [0, 1.8, 0], showPressE }: KioskLabelProps) {
   const dev = useDevControls('KioskLabel', {
     labelRotX: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotY: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
+    labelRotY: { value: -1.59, min: -Math.PI, max: Math.PI, step: 0.01 },
     labelRotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    pressEOffsetX: { value: -0.8, min: -2, max: 2, step: 0.05 },
-    pressEOffsetY: { value: -0.4, min: -2, max: 2, step: 0.05 },
-    pressEOffsetZ: { value: 0.1, min: -2, max: 2, step: 0.05 },
+    pressEOffsetX: { value: 0.50, min: -2, max: 2, step: 0.05 },
+    pressEOffsetY: { value: -1.95, min: -5, max: 2, step: 0.05 },
+    pressEOffsetZ: { value: 0.20, min: -2, max: 2, step: 0.05 },
   });
 
   const PRESS_E_BOX_SIZE = 0.28;
