@@ -14,7 +14,8 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
     let mat: THREE.Material | THREE.Material[] | null = null
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh && !geo) {
-        geo = (child as THREE.Mesh).geometry
+        geo = (child as THREE.Mesh).geometry.clone()
+        geo.center()
         mat = ((child as THREE.Mesh).material as THREE.MeshStandardMaterial).clone()
         // Make it silver-blue emissive comet like
         const stdMat = mat as THREE.MeshStandardMaterial;
@@ -44,8 +45,8 @@ export function IssueAsteroids({ count, radius, onCardClick }: { count: number; 
 
       dummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r)
       dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
-      // smaller than normal asteroids
-      const scale = isRepresentative ? 0.04 : 0.005 + Math.random() * 0.015
+      // smaller than normal asteroids (increased minimum size)
+      const scale = isRepresentative ? 0.04 : 0.020 + Math.random() * 0.015
       dummy.scale.set(scale, scale, scale)
       dummy.updateMatrix()
       meshRef.current.setMatrixAt(i, dummy.matrix)

@@ -33,6 +33,8 @@ export interface GithubRepoParseData {
   stars: number;
   forks: number;
   openIssueCount: number;
+  openPullRequestCount: number;
+  openIssueAndPullRequestCount: number;
   languages: Record<string, number>;
   treeTruncated: boolean;
   treeFiles: TreeFile[];

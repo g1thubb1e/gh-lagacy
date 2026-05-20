@@ -12,8 +12,8 @@ export function BackgroundSky({ intensity }: BackgroundSkyProps) {
   const texture = useTexture('/models/night_sky_4k.jpg')
   const groupRef = useRef<THREE.Group>(null)
 
-  // Calculate dynamic brightness
-  const brightness = 4.0 + intensity * 1.5
+  // Calculate dynamic brightness - lowered to prevent stars in the JPG from being blindingly white
+  const brightness = 0.8 + intensity * 0.5
 
   useFrame(({ camera }) => {
     if (groupRef.current) {

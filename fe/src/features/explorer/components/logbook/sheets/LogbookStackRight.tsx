@@ -23,7 +23,7 @@ export const LogbookStackRight = React.memo(({ repo }: { repo: RepoData }) => {
         </div>
         <h1 className="headline">
           <span className="italic">핵심</span>&nbsp;개발<br />
-          <span className="hl">기술 스택</span>.
+          <span className="hl">기술 스택</span>
           <span className="sub flex items-center gap-2">
             STACK · {stack.length} INSTRUMENTS
             <button

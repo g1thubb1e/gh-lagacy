@@ -64,10 +64,15 @@ export function useLogbookContent(owner?: string, repo?: string, path?: string, 
   return useQuery({
     queryKey: ['logbook-content', owner, repo, path, ref],
     queryFn: async () => {
-      let url = `/v1/github/repositories/${normalizedOwner}/${normalizedRepo}/contents?path=${encodeURIComponent(path!)}`;
-      if (ref) url += `&ref=${encodeURIComponent(ref)}`;
-      const res = await apiFetch<any>(url);
-      return res.data;
+      try {
+        let url = `/v1/github/repositories/${normalizedOwner}/${normalizedRepo}/contents?path=${encodeURIComponent(path!)}`;
+        if (ref) url += `&ref=${encodeURIComponent(ref)}`;
+        const res = await apiFetch<any>(url);
+        return res.data;
+      } catch (err) {
+        console.warn('Failed to fetch file content in useLogbookContent:', err);
+        return { error: true };
+      }
     },
     enabled: !!owner && !!repo && !!path,
   });

@@ -407,6 +407,10 @@ foreignObject div {
 }
 
 .nav-buttons {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10px;
   display: flex;
   gap: 10px;
 }
@@ -485,9 +489,22 @@ foreignObject div {
       var(--paper)      0px, var(--paper)      1px,
       var(--paper-deep) 1px, var(--paper-deep) 2px,
       var(--paper-edge) 2px, var(--paper-edge) 3px);
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
 }
-.edge.left  { left: -8px;  border-right: 1px solid oklch(0.78 0.012 85); }
-.edge.right { right: -8px; border-left:  1px solid oklch(0.78 0.012 85); }
+.edge.left  { 
+  left: -8px;  
+  border-right: 1px solid oklch(0.78 0.012 85); 
+  transform-origin: right center; 
+  transform: scaleX(var(--left-scale, 1));
+  opacity: var(--left-opacity, 1);
+}
+.edge.right { 
+  right: -8px; 
+  border-left:  1px solid oklch(0.78 0.012 85); 
+  transform-origin: left center; 
+  transform: scaleX(var(--right-scale, 1));
+  opacity: var(--right-opacity, 1);
+}
 
 /* Fake drop-shadow underneath the book (can't use CSS filter — flattens 3D). */
 .book-shadow {
@@ -1755,6 +1772,9 @@ foreignObject div {
    transform-style:preserve-3d is required so the scale() transform doesn't
    flatten the 3D book inside. */
 .book-scale {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   width: 1240px;
   height: 800px;
   transform-origin: center center;
@@ -1823,7 +1843,7 @@ foreignObject div {
 .ovL .headline {
   font-family: 'Fraunces', serif;
   font-weight: 400;
-  font-size: 56px; line-height: 1.0;
+  font-size: 56px; line-height: 1.15;
   letter-spacing: -0.025em; color: var(--ink);
   padding-top: 4px;
 }
@@ -1831,7 +1851,7 @@ foreignObject div {
 .ovL .headline .hl {
   display: inline-block;
   background: var(--accent); color: var(--ink);
-  padding: 2px 10px 8px; line-height: 0.9;
+  padding: 4px 10px 6px; line-height: 1.1;
   font-style: italic;
   vertical-align: baseline;
 }
@@ -1912,7 +1932,7 @@ foreignObject div {
 .stL .headline {
   font-family: 'Fraunces', serif;
   font-weight: 400;
-  font-size: 42px; line-height: 1.02;
+  font-size: 42px; line-height: 1.2;
   letter-spacing: -0.025em; color: var(--ink);
   padding-top: 4px;
 }
@@ -1920,7 +1940,7 @@ foreignObject div {
 .stL .headline .hl {
   display: inline-block;
   background: var(--accent); color: var(--ink);
-  padding: 2px 10px 8px; line-height: 0.9;
+  padding: 4px 10px 6px; line-height: 1.1;
   font-style: italic;
   white-space: nowrap;
 }
@@ -1992,7 +2012,7 @@ foreignObject div {
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.015em;
-  line-height: 1;
+  line-height: 1.25;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -2071,7 +2091,7 @@ foreignObject div {
 .stR .headline {
   font-family: 'Fraunces', serif;
   font-weight: 400;
-  font-size: 42px; line-height: 1.02;
+  font-size: 42px; line-height: 1.2;
   letter-spacing: -0.025em; color: var(--ink);
   padding-top: 4px;
 }
@@ -2079,7 +2099,7 @@ foreignObject div {
 .stR .headline .hl {
   display: inline-block;
   background: var(--accent); color: var(--ink);
-  padding: 2px 10px 8px; line-height: 0.9;
+  padding: 4px 10px 6px; line-height: 1.1;
   font-style: italic;
   white-space: nowrap;
 }

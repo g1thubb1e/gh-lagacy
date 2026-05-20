@@ -65,6 +65,9 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
     { front: <FileDetailPage repo={repo} filePath={selectedFile} active />, back: <BackCover repo={repo} /> },
   ], [repo, diagram, diagramReady, diagramLoading, diagramFailed, fetchDiagram, selectedFile, onSelectFile]);
 
+  const [leftScale, setLeftScale] = useState(flipped / TOTAL_SHEETS);
+  const [rightScale, setRightScale] = useState((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+
   const [animatingIndex, setAnimatingIndex] = useState<number | null>(null);
   const prevFlipped = useRef(flipped);
 
@@ -92,15 +95,52 @@ function Book({ open, flipped, onPrev, onNext, selectedFile, onSelectFile, repo,
       }, 500);
     }
 
-    return () => clearTimeout(t);
+    let timerId: any;
+    if (flipped > prev) {
+      // Flipping forward (right to left):
+      // Right stack thickness decreases immediately
+      setRightScale((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+      // Left stack thickness increases only after the page lands
+      timerId = setTimeout(() => {
+        setLeftScale(flipped / TOTAL_SHEETS);
+      }, FLIP_MS);
+    } else {
+      // Flipping backward (left to right):
+      // Left stack thickness decreases immediately
+      setLeftScale(flipped / TOTAL_SHEETS);
+      // Right stack thickness increases only after the page lands
+      timerId = setTimeout(() => {
+        setRightScale((TOTAL_SHEETS - flipped) / TOTAL_SHEETS);
+      }, FLIP_MS);
+    }
+
+    return () => {
+      clearTimeout(t);
+      if (timerId) clearTimeout(timerId);
+    };
   }, [flipped]);
 
+  const isClosedFront = flipped === 0;
+  const isClosedBack = flipped === TOTAL_SHEETS;
   const canPrev = flipped > 0;
   const canNext = flipped < TOTAL_SHEETS;
 
+  const leftOpacity = leftScale === 0 ? 0 : 0.3 + 0.7 * leftScale;
+  const rightOpacity = rightScale === 0 ? 0 : 0.3 + 0.7 * rightScale;
+
+  const bookStyle = {
+    '--left-scale': leftScale,
+    '--left-opacity': leftOpacity,
+    '--right-scale': rightScale,
+    '--right-opacity': rightOpacity,
+  } as React.CSSProperties;
+
   return (
     <div className="book-stage">
-      <div className={`book${open ? ' entering' : ''}`}>
+      <div 
+        className={`book${open ? ' entering' : ''}${isClosedFront ? ' closed-front' : ''}${isClosedBack ? ' closed-back' : ''}`}
+        style={bookStyle}
+      >
         <div className="book-shadow" />
         <div className="book-base-left" />
         <div className="book-base-right" />
@@ -179,14 +219,15 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
   useEffect(() => {
     const fit = () => {
       const paddingX = 80;
-      const sx = (window.innerWidth - paddingX) / 1240;
-      const sy = window.innerHeight / 800;
+      const paddingY = 120; // Exact space needed for top and bottom chrome
+      const sx = Math.max(0.1, (window.innerWidth - paddingX) / 1240);
+      const sy = Math.max(0.1, (window.innerHeight - paddingY) / 800);
       setScale(Math.min(1, Math.min(sx, sy)));
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [open]);
 
   useKey('Escape', onClose, open);
   useKey('ArrowRight', () => setFlipped(f => Math.min(TOTAL_SHEETS, f + 1)), open);
@@ -212,7 +253,7 @@ export function Logbook({ open, onClose, repo, diagram, diagramReady, diagramLoa
         </button>
       </div>
 
-      <div className="book-scale" style={{ transform: `scale3d(${scale}, ${scale}, 1)` }}>
+      <div className="book-scale" style={{ transform: `translate3d(-50%, -50%, 0) scale3d(${scale}, ${scale}, 1)` }}>
         <Book
           open={open}
           flipped={flipped}
