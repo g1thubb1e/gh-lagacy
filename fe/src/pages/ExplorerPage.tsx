@@ -223,7 +223,7 @@ export default function ExplorerPage() {
         </>
       )}
 
-      <AiPanelPortal repoUuid={activeRepoUuid} />
+    {urlQuery && <AiPanelPortal repoUuid={activeRepoUuid} />}
     </div>
   )
 }
