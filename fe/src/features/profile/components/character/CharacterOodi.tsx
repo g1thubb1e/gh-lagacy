@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF, useAnimations } from '@react-three/drei';
 import { SkeletonUtils } from 'three-stdlib';
 import useKeyboard from '../../../../hooks/useKeyboard';
-import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
+import { ROTATION_SPEED } from '../../../../constants/constants';
 import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
 import { cellToWorldPosition, WEEKS, DAYS_PER_WEEK } from '../../utils/contributionMatrix';
 import { CELL_SIZE } from '../../../../constants/constants';
@@ -18,7 +18,6 @@ interface CharacterOodiProps {
 }
 
 const direction = new THREE.Vector3();
-const yAxis = new THREE.Vector3(0, 1, 0);
 
 export default function CharacterOodi({
   visible,
@@ -105,7 +104,7 @@ export default function CharacterOodi({
 
     // 2. 키 입력 및 이동 처리 (walking 모드에서만 활성화)
     const mode = useGridWalkInteractionStore.getState().mode;
-     if (mode !== 'walking') {
+    if (mode !== 'walking') {
       // transitioning (ESC 복귀 중) 이면 작별 애니메이션 재생
       if (mode === 'transitioning' && currentAnim.current !== 'interact-right') {
         const prev = actions[currentAnim.current];
