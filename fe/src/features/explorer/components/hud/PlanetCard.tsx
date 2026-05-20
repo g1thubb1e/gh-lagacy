@@ -62,7 +62,7 @@ export function PlanetCard({
             <h3 className="text-accent text-sm font-mono-jb mb-2">◎ 고리 분석</h3>
             <p className="text-[13px] text-text-dim leading-relaxed mb-2">
               행성을 둘러싼 거대한 고리는 관심과 성원이 모여 형성된 인기도 고리입니다.
-              총 {formatNum(repo.commits_count)}개의 별(Stars)과 분기(Forks)의 중력이 고리의 궤적을 유지하고 있습니다.
+              총 <strong>{formatNum(repo.commits_count)}</strong>개의 인기도 수치는 별(Stars) <strong>{formatNum(repo.stargazers_count)}</strong>개와 분기(Forks) <strong>{formatNum(repo.forks_count)}</strong>개의 중력이 결합하여 고리의 궤적을 유지하고 있음을 보여줍니다.
             </p>
           </div>
         );
@@ -173,7 +173,15 @@ export function PlanetCard({
                     <div className={`font-mono-jb text-[10px] tracking-widest mb-2 flex items-center gap-1.5 transition-colors ${isSelected ? 'text-white' : 'text-text-muted'}`}>
                       <span className="text-accent">{p.icon}</span> {p.label}
                     </div>
-                    <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
+                    <div className="flex items-baseline justify-between w-full">
+                      <div className="text-2xl font-semibold tracking-tight">{p.value}</div>
+                      {p.id === 'commits' && (
+                        <div className="text-[10px] font-mono-jb text-text-dim flex items-center gap-1.5 opacity-80">
+                          <span>★ {formatNum(repo.stargazers_count)}</span>
+                          <span>⑂ {formatNum(repo.forks_count)}</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
               })}
