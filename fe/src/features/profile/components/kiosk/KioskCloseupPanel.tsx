@@ -296,12 +296,23 @@ export default function KioskCloseupPanel() {
         )}
         {/* Heading */}
         <div className="mb-4 pb-3" style={{ borderBottom: '1px solid #112030', position: 'relative', zIndex: 1 }}>
-          <h2
-            className="font-sans font-bold text-[28px] leading-none tracking-tight m-0 flex items-center"
-            style={{ color: '#d6f4ff', textShadow: '0 0 24px rgba(0,212,255,0.45)' }}
-          >
-            <ArrowIcon /> <Typewriter text="CONTRIBUTIONS" active={visible} delay={100} speed={30} />
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2
+              className="font-sans font-bold text-[28px] leading-none tracking-tight m-0 flex items-center"
+              style={{ color: '#d6f4ff', textShadow: '0 0 24px rgba(0,212,255,0.45)' }}
+            >
+              <ArrowIcon /> <Typewriter text="CONTRIBUTIONS" active={visible} delay={100} speed={30} />
+            </h2>
+            <div className="font-pixel text-[11px] tracking-wide flex items-center gap-1.5" style={{ color: '#6892b0' }}>
+              <kbd
+                className="font-pixel text-[10px] px-1.5 py-0.5"
+                style={{ border: '1px solid #1f7a99', background: 'rgba(0,212,255,0.08)', color: '#9cc8e0' }}
+              >
+                E
+              </kbd>
+              <span><Typewriter text="to close" active={visible} delay={200} speed={30} /></span>
+            </div>
+          </div>
           <div className="font-pixel text-[10px] tracking-wide mt-1.5" style={{ color: '#6892b0' }}>
             <Typewriter text="LAST 26 WEEKS · GITHUB ACTIVITY" active={visible} delay={300} speed={20} />
           </div>
