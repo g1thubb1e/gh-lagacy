@@ -92,8 +92,8 @@ export default function TelescopeCameraTransition() {
 
             if (t >= 1) setPhase('circleExpand');
         }
-        return null;
     });
+    return null;
 }
 
 function easeInOutCubic(t: number) {
