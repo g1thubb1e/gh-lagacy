@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useInputLockStore } from '../../stores/inputLockStore';
@@ -27,7 +27,7 @@ const CELL_STYLE: CSSProperties[] = [
 
 const ArrowIcon = () => (
   <span className="inline-flex items-center justify-center mr-1.5" style={{ width: '10px', height: '10px' }}>
-    <svg className="w-2.5 h-2.5 fill-current text-[#00d4ff]" viewBox="0 0 100 100" style={{ display: 'block' }}>
+    <svg className="w-2.5 h-2.5 fill-current " viewBox="0 0 100 100" style={{ display: 'block' }}>
       <polygon points="20,10 80,50 20,90" />
     </svg>
   </span>
@@ -138,6 +138,15 @@ function SkeletonPanel() {
   );
 }
 
+const SNOW_PARTICLES = Array.from({ length: 24 }, (_, i) => ({
+  id: i,
+  left: `${(i * 37 + 7) % 100}%`,
+  delay: `${(i * 0.3) % 3}s`,
+  duration: `${2.5 + (i * 0.2) % 2}s`,
+  size: i % 3 === 0 ? 5 : i % 3 === 1 ? 3 : 4,
+  opacity: 0.6 + (i % 4) * 0.1,
+}));
+
 export default function KioskCloseupPanel() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -150,6 +159,31 @@ export default function KioskCloseupPanel() {
   const isWinter = useWinterThemeStore((s) => s.isWinter);
   const toggleWinter = useWinterThemeStore((s) => s.toggleWinter);
 
+  const [winterLabel, setWinterLabel] = useState(isWinter ? '여름 테마' : '겨울 테마');
+  useEffect(() => {
+    setWinterLabel(isWinter ? '겨울' : '여름');
+  }, [isWinter]);
+
+  // 토글 켤 때만 3초간 눈 표시 (꺼지면 즉시 중단)
+  const [showSnow, setShowSnow] = useState(false);
+  const [snowFading, setSnowFading] = useState(false);
+
+  useEffect(() => {
+    if (isWinter) {
+      setSnowFading(false);
+      setShowSnow(true);
+      const fadeTimer = setTimeout(() => setSnowFading(true), 3000);
+      const removeTimer = setTimeout(() => setShowSnow(false), 3000 + 3000); // 최대 파티클 duration만큼 대기
+      return () => {
+        clearTimeout(fadeTimer);
+        clearTimeout(removeTimer);
+      };
+    } else {
+      setSnowFading(true);
+      const removeTimer = setTimeout(() => setShowSnow(false), 3000);
+      return () => clearTimeout(removeTimer);
+    }
+  }, [isWinter]);
   const dev = useDevControls('Kiosk CloseupPanel', {
     offsetX: { value: 0.10, min: -1, max: 1, step: 0.001 },
     offsetZ: { value: 0.05, min: -1, max: 1, step: 0.001 },
@@ -224,8 +258,44 @@ export default function KioskCloseupPanel() {
           boxShadow: 'none',
         }}
       >
+        {/* 눈 효과 — 겨울 토글 시 3초간만 표시 */}
+        {showSnow && (
+          <>
+            <style>{`
+              @keyframes snowfall {
+                0%   { transform: translateY(0px);   opacity: 0; }
+                5%   { opacity: 0; }
+                15%  { opacity: 1; }
+                90%  { opacity: 1; }
+                100% { transform: translateY(650px); opacity: 0; }
+              }
+            `}</style>
+            <div style={{
+              position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 0,
+              opacity: snowFading ? 0 : 1,
+              transition: 'opacity 2s ease',
+            }}>
+              {SNOW_PARTICLES.map(p => (
+                <div
+                  key={p.id}
+                  style={{
+                    position: 'absolute',
+                    top: -10,
+                    left: p.left,
+                    width: p.size,
+                    height: p.size,
+                    borderRadius: '50%',
+                    background: '#e8f4ff',
+                    opacity: p.opacity,
+                    animation: `snowfall ${p.duration} ${p.delay} infinite linear`,
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
         {/* Heading */}
-        <div className="mb-4 pb-3" style={{ borderBottom: '1px solid #112030' }}>
+        <div className="mb-4 pb-3" style={{ borderBottom: '1px solid #112030', position: 'relative', zIndex: 1 }}>
           <h2
             className="font-sans font-bold text-[28px] leading-none tracking-tight m-0 flex items-center"
             style={{ color: '#d6f4ff', textShadow: '0 0 24px rgba(0,212,255,0.45)' }}
@@ -237,263 +307,265 @@ export default function KioskCloseupPanel() {
           </div>
         </div>
 
-        {isLoading ? (
-          <SkeletonPanel />
-        ) : error ? (
-          <div className="font-pixel text-[12px] py-4 text-center" style={{ color: '#ff6b6b' }}>
-            {'> ERR: 데이터를 불러오지 못했습니다'}
-          </div>
-        ) : (
-          <>
-            {/* Matrix & BEST DAY */}
-            <div className="grid grid-cols-[1fr_auto] gap-3 mb-4">
-              {/* Left: Matrix */}
-              <div className="flex-1 min-w-0">
-                {/* Month axis */}
-                <div
-                  className="mb-1.5 font-pixel text-[9px] tracking-wide"
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: `18px repeat(${WEEKS}, 1fr)`,
-                    gap: '2px',
-                    color: '#6892b0',
-                  }}
-                >
-                  <span />
-                  {monthLabels.map((label, i) => (
-                    <span key={i}>
-                      <Typewriter text={label} active={visible} delay={400 + i * 30} speed={20} />
-                    </span>
-                  ))}
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '18px 1fr', gap: '4px', alignItems: 'start' }}>
-                  {/* Day-of-week axis */}
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          {isLoading ? (
+            <SkeletonPanel />
+          ) : error ? (
+            <div className="font-pixel text-[12px] py-4 text-center" style={{ color: '#ff6b6b' }}>
+              {'> ERR: 데이터를 불러오지 못했습니다'}
+            </div>
+          ) : (
+            <>
+              {/* Matrix & BEST DAY */}
+              <div className="grid grid-cols-[1fr_auto] gap-3 mb-4">
+                {/* Left: Matrix */}
+                <div className="flex-1 min-w-0">
+                  {/* Month axis */}
                   <div
-                    className="font-pixel text-[9px]"
+                    className="mb-1.5 font-pixel text-[9px] tracking-wide"
                     style={{
                       display: 'grid',
-                      gridTemplateRows: `repeat(${DAYS_PER_WEEK}, 1fr)`,
+                      gridTemplateColumns: `18px repeat(${WEEKS}, 1fr)`,
                       gap: '2px',
                       color: '#6892b0',
                     }}
                   >
-                    {['', 'M', '', 'W', '', 'F', ''].map((d, i) => (
-                      <span key={i} style={{ height: '12px', lineHeight: '12px' }}>
-                        <Typewriter text={d} active={visible} delay={400 + i * 50} speed={20} />
+                    <span />
+                    {monthLabels.map((label, i) => (
+                      <span key={i}>
+                        <Typewriter text={label} active={visible} delay={400 + i * 30} speed={20} />
                       </span>
                     ))}
                   </div>
 
-                  {/* Cells */}
+                  <div style={{ display: 'grid', gridTemplateColumns: '18px 1fr', gap: '4px', alignItems: 'start' }}>
+                    {/* Day-of-week axis */}
+                    <div
+                      className="font-pixel text-[9px]"
+                      style={{
+                        display: 'grid',
+                        gridTemplateRows: `repeat(${DAYS_PER_WEEK}, 1fr)`,
+                        gap: '2px',
+                        color: '#6892b0',
+                      }}
+                    >
+                      {['', 'M', '', 'W', '', 'F', ''].map((d, i) => (
+                        <span key={i} style={{ height: '12px', lineHeight: '12px' }}>
+                          <Typewriter text={d} active={visible} delay={400 + i * 50} speed={20} />
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Cells */}
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: `repeat(${WEEKS}, 1fr)`,
+                        gridTemplateRows: `repeat(${DAYS_PER_WEEK}, 1fr)`,
+                        gridAutoFlow: 'column',
+                        gap: '2px',
+                      }}
+                    >
+                      {cells.map(({ row, col, level }) => (
+                        <div
+                          key={`${col}-${row}`}
+                          style={{
+                            aspectRatio: '1 / 1',
+                            transition: 'opacity 0.2s ease, filter 0.12s ease',
+                            opacity: visible ? 1 : 0,
+                            transitionDelay: visible ? `${300 + (col * DAYS_PER_WEEK + row) * 1.5}ms` : '0ms',
+                            ...CELL_STYLE[level]
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Legend */}
                   <div
+                    className="mt-2.5 flex items-center justify-between font-pixel text-[10px] tracking-wide"
+                    style={{ color: '#6892b0' }}
+                  >
+                    <span><Typewriter text={`n = ${totalCells}`} active={visible} delay={1200} speed={20} /></span>
+                    <span className="flex items-center gap-1">
+                      <span><Typewriter text="LESS" active={visible} delay={1300} speed={20} /></span>
+                      {[0, 1, 2, 3, 4].map((l) => (
+                        <div
+                          key={l}
+                          style={{
+                            width: '10px',
+                            height: '10px',
+                            background: CELL_STYLE[l].background as string,
+                            boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.08)',
+                            transition: 'opacity 0.2s ease',
+                            opacity: visible ? 1 : 0,
+                            transitionDelay: visible ? `${1400 + l * 50}ms` : '0ms',
+                          }}
+                        />
+                      ))}
+                      <span><Typewriter text="MORE" active={visible} delay={1600} speed={20} /></span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Right: BEST DAY Card */}
+                {stats.peakDay && (
+                  <div
+                    className="w-[125px] p-3 flex flex-col justify-between"
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: `repeat(${WEEKS}, 1fr)`,
-                      gridTemplateRows: `repeat(${DAYS_PER_WEEK}, 1fr)`,
-                      gridAutoFlow: 'column',
-                      gap: '2px',
+                      border: '1px solid #1f7a99',
+                      background: 'rgba(0,212,255,0.025)',
                     }}
                   >
-                    {cells.map(({ row, col, level }) => (
+                    <div>
+                      <div className="font-pixel text-[10px] tracking-wide uppercase mb-1 flex items-center" style={{ color: '#6892b0' }}>
+                        <ArrowIcon /> <Typewriter text="BEST" active={visible} delay={500} speed={30} />
+                      </div>
+                      <div className="font-sans text-[9px] normal-case tracking-normal mb-2" style={{ color: '#9cc8e0' }}>
+                        <Typewriter text="최고 기여일" active={visible} delay={600} speed={40} />
+                      </div>
                       <div
-                        key={`${col}-${row}`}
-                        style={{
-                          aspectRatio: '1 / 1',
-                          transition: 'opacity 0.2s ease, filter 0.12s ease',
-                          opacity: visible ? 1 : 0,
-                          transitionDelay: visible ? `${300 + (col * DAYS_PER_WEEK + row) * 1.5}ms` : '0ms',
-                          ...CELL_STYLE[level]
-                        }}
-                      />
-                    ))}
+                        className="font-sans font-bold text-[14px] leading-tight tracking-tight break-all"
+                        style={{ color: '#00d4ff', textShadow: '0 0 8px rgba(0,212,255,0.4)' }}
+                      >
+                        <Typewriter text={peakDateFormatted} active={visible} delay={700} speed={30} />
+                      </div>
+                    </div>
+                    <div className="font-pixel text-[10px] tracking-wide mt-2" style={{ color: '#4cd09a' }}>
+                      <Typewriter text={`+${stats.peakDay.count} EVTS`} active={visible} delay={850} speed={20} />
+                    </div>
                   </div>
-                </div>
-
-                {/* Legend */}
-                <div
-                  className="mt-2.5 flex items-center justify-between font-pixel text-[10px] tracking-wide"
-                  style={{ color: '#6892b0' }}
-                >
-                  <span><Typewriter text={`n = ${totalCells}`} active={visible} delay={1200} speed={20} /></span>
-                  <span className="flex items-center gap-1">
-                    <span><Typewriter text="LESS" active={visible} delay={1300} speed={20} /></span>
-                    {[0, 1, 2, 3, 4].map((l) => (
-                      <div
-                        key={l}
-                        style={{
-                          width: '10px',
-                          height: '10px',
-                          background: CELL_STYLE[l].background as string,
-                          boxShadow: 'inset 0 0 0 0.5px rgba(255,255,255,0.08)',
-                          transition: 'opacity 0.2s ease',
-                          opacity: visible ? 1 : 0,
-                          transitionDelay: visible ? `${1400 + l * 50}ms` : '0ms',
-                        }}
-                      />
-                    ))}
-                    <span><Typewriter text="MORE" active={visible} delay={1600} speed={20} /></span>
-                  </span>
-                </div>
+                )}
               </div>
 
-              {/* Right: BEST DAY Card */}
-              {stats.peakDay && (
-                <div
-                  className="w-[125px] p-3 flex flex-col justify-between"
+              {/* Actions: WALK & WINTER MODE */}
+              <div className="grid grid-cols-2 gap-2.5 mb-4">
+                <button
+                  type="button"
+                  className="font-pixel text-[12px] tracking-wide uppercase py-3 px-3 cursor-pointer transition-colors duration-150"
                   style={{
                     border: '1px solid #1f7a99',
-                    background: 'rgba(0,212,255,0.025)',
+                    background: 'transparent',
+                    color: '#d6f4ff',
+                    display: 'grid',
+                    gap: '4px',
+                    justifyItems: 'center',
                   }}
-                >
-                  <div>
-                    <div className="font-pixel text-[10px] tracking-wide uppercase mb-1 flex items-center" style={{ color: '#6892b0' }}>
-                      <ArrowIcon /> <Typewriter text="BEST" active={visible} delay={500} speed={30} />
-                    </div>
-                    <div className="font-sans text-[9px] normal-case tracking-normal mb-2" style={{ color: '#9cc8e0' }}>
-                      <Typewriter text="최고 기여일" active={visible} delay={600} speed={40} />
-                    </div>
-                    <div
-                      className="font-sans font-bold text-[14px] leading-tight tracking-tight break-all"
-                      style={{ color: '#00d4ff', textShadow: '0 0 8px rgba(0,212,255,0.4)' }}
-                    >
-                      <Typewriter text={peakDateFormatted} active={visible} delay={700} speed={30} />
-                    </div>
-                  </div>
-                  <div className="font-pixel text-[10px] tracking-wide mt-2" style={{ color: '#4cd09a' }}>
-                    <Typewriter text={`+${stats.peakDay.count} EVTS`} active={visible} delay={850} speed={20} />
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Actions: WALK & WINTER MODE */}
-            <div className="grid grid-cols-2 gap-2.5 mb-4">
-              <button
-                type="button"
-                className="font-pixel text-[12px] tracking-wide uppercase py-3 px-3 cursor-pointer transition-colors duration-150"
-                style={{
-                  border: '1px solid #1f7a99',
-                  background: 'transparent',
-                  color: '#d6f4ff',
-                  display: 'grid',
-                  gap: '4px',
-                  justifyItems: 'center',
-                }}
-                onClick={() => {
-                  exitCloseup();
-                  useInputLockStore.getState().lock();
-                  useGridWalkInteractionStore.getState().setTransitioning();
-                  setTimeout(() => {
-                    useGridWalkInteractionStore.getState().enterWalk();
-                  }, 800);
-                }}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget;
-                  el.style.background = 'rgba(0,212,255,0.1)';
-                  el.style.borderColor = '#00d4ff';
-                  el.style.boxShadow = '0 0 16px rgba(0,212,255,0.25)';
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget;
-                  el.style.background = 'transparent';
-                  el.style.borderColor = '#1f7a99';
-                  el.style.boxShadow = 'none';
-                }}
-              >
-                <span className="text-[10px] flex items-center" style={{ color: '#6892b0' }}>
-                  <ArrowIcon /> <Typewriter text="WALK" active={visible} delay={700} speed={30} />
-                </span>
-                <span className="font-sans text-[15px] font-semibold normal-case tracking-normal" style={{ color: '#d6f4ff' }}>
-                  <Typewriter text="걷기" active={visible} delay={800} speed={40} />
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="font-pixel text-[12px] tracking-wide uppercase py-3 px-3 cursor-pointer transition-all duration-150"
-                style={{
-                  border: `1px solid ${isWinter ? '#00d4ff' : '#1f7a99'}`,
-                  background: isWinter ? '#00d4ff' : 'transparent',
-                  boxShadow: isWinter ? '0 0 18px rgba(0,212,255,0.5)' : 'none',
-                  display: 'grid',
-                  gap: '4px',
-                  justifyItems: 'center',
-                }}
-                onClick={toggleWinter}
-                onMouseEnter={(e) => {
-                  const el = e.currentTarget;
-                  if (!isWinter) {
+                  onClick={() => {
+                    exitCloseup();
+                    useInputLockStore.getState().lock();
+                    useGridWalkInteractionStore.getState().setTransitioning();
+                    setTimeout(() => {
+                      useGridWalkInteractionStore.getState().enterWalk();
+                    }, 800);
+                  }}
+                  onMouseEnter={(e) => {
+                    const el = e.currentTarget;
                     el.style.background = 'rgba(0,212,255,0.1)';
                     el.style.borderColor = '#00d4ff';
                     el.style.boxShadow = '0 0 16px rgba(0,212,255,0.25)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  const el = e.currentTarget;
-                  if (!isWinter) {
+                  }}
+                  onMouseLeave={(e) => {
+                    const el = e.currentTarget;
                     el.style.background = 'transparent';
                     el.style.borderColor = '#1f7a99';
                     el.style.boxShadow = 'none';
-                  }
-                }}
-              >
-                <span
-                  className="text-[10px] flex items-center"
-                  style={{ color: isWinter ? 'rgba(5,16,30,0.65)' : '#6892b0' }}
+                  }}
                 >
-                  <ArrowIcon /> <Typewriter text="WINTER" active={visible} delay={750} speed={30} />
-                </span>
-                <span
-                  className="font-sans text-[15px] font-semibold normal-case tracking-normal"
-                  style={{ color: isWinter ? '#05101e' : '#d6f4ff' }}
+                  <span className="text-[10px] flex items-center" style={{ color: '#6892b0' }}>
+                    <ArrowIcon /> <Typewriter text="WALK" active={visible} delay={700} speed={30} />
+                  </span>
+                  <span className="font-sans text-[15px] font-semibold normal-case tracking-normal" style={{ color: '#d6f4ff' }}>
+                    <Typewriter text="걷기" active={visible} delay={800} speed={40} />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="font-pixel text-[12px] tracking-wide uppercase py-3 px-3 cursor-pointer transition-all duration-150"
+                  style={{
+                    border: `1px solid ${isWinter ? '#00d4ff' : '#1f7a99'}`,
+                    background: isWinter ? '#00d4ff' : 'transparent',
+                    boxShadow: isWinter ? '0 0 18px rgba(0,212,255,0.5)' : 'none',
+                    display: 'grid',
+                    gap: '4px',
+                    justifyItems: 'center',
+                  }}
+                  onClick={toggleWinter}
+                  onMouseEnter={(e) => {
+                    const el = e.currentTarget;
+                    if (!isWinter) {
+                      el.style.background = 'rgba(0,212,255,0.1)';
+                      el.style.borderColor = '#00d4ff';
+                      el.style.boxShadow = '0 0 16px rgba(0,212,255,0.25)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    const el = e.currentTarget;
+                    if (!isWinter) {
+                      el.style.background = 'transparent';
+                      el.style.borderColor = '#1f7a99';
+                      el.style.boxShadow = 'none';
+                    }
+                  }}
                 >
-                  <Typewriter text="겨울 테마" active={visible} delay={850} speed={40} />
-                </span>
-              </button>
-            </div>
-
-            {/* Total Contributions */}
-            <section className="mb-4">
-              <div
-                className="font-pixel text-[11px] tracking-wide uppercase mb-2 flex items-center"
-                style={{ color: '#6892b0' }}
-              >
-                <ArrowIcon /> <Typewriter text="TOTAL CONTRIBUTIONS" active={visible} delay={600} speed={20} />
-                <span className="font-sans text-[11px] font-medium normal-case tracking-normal ml-2">
-                  <Typewriter text="이번 기간 총 기여 수" active={visible} delay={750} speed={40} />
-                </span>
+                  <span
+                    className="text-[10px] flex items-center"
+                    style={{ color: isWinter ? 'rgba(5,16,30,0.65)' : '#6892b0' }}
+                  >
+                    <ArrowIcon /> <Typewriter text="현재 테마" active={visible} delay={750} speed={30} />
+                  </span>
+                  <span
+                    className="font-sans text-[15px] font-semibold normal-case tracking-normal"
+                    style={{ color: isWinter ? '#05101e' : '#d6f4ff' }}
+                  >
+                    <Typewriter text={winterLabel} active={visible} delay={750} speed={60} />
+                  </span>
+                </button>
               </div>
-              <div
-                className="font-sans font-bold text-[56px] leading-none tracking-tight"
-                style={{ color: '#d6f4ff', textShadow: '0 0 20px rgba(0,212,255,0.5)' }}
-              >
-                <Typewriter text={stats.totalContributions} active={visible} delay={850} speed={40} />
-                <span className="font-pixel text-[12px] ml-2 font-normal" style={{ color: '#6892b0' }}>
-                  <Typewriter text="EVENTS" active={visible} delay={1000} speed={20} />
-                </span>
+
+              {/* Total Contributions */}
+              <section className="mb-4">
+                <div
+                  className="font-pixel text-[11px] tracking-wide uppercase mb-2 flex items-center"
+                  style={{ color: '#6892b0' }}
+                >
+                  <ArrowIcon /> <Typewriter text="TOTAL CONTRIBUTIONS" active={visible} delay={600} speed={20} />
+                  <span className="font-sans text-[11px] font-medium normal-case tracking-normal ml-2">
+                    <Typewriter text="이번 기간 총 기여 수" active={visible} delay={750} speed={40} />
+                  </span>
+                </div>
+                <div
+                  className="font-sans font-bold text-[56px] leading-none tracking-tight"
+                  style={{ color: '#d6f4ff', textShadow: '0 0 20px rgba(0,212,255,0.5)' }}
+                >
+                  <Typewriter text={stats.totalContributions} active={visible} delay={850} speed={40} />
+                  <span className="font-pixel text-[12px] ml-2 font-normal" style={{ color: '#6892b0' }}>
+                    <Typewriter text="EVENTS" active={visible} delay={1000} speed={20} />
+                  </span>
+                </div>
+              </section>
+
+              {/* Stats 2×2 */}
+              <div className="grid grid-cols-2 gap-2.5 mb-4">
+                <StatBox label="MAX STREAK" labelKr="최장 연속 일수" active={visible} delay={800}>
+                  <BigNum value={stats.longestStreak} unit="DAYS" tone={stats.longestStreak > 0 ? 'cyan' : 'muted'} active={visible} delay={1000} />
+                </StatBox>
+                <StatBox label="CURRENT STREAK" labelKr="현재 연속 일수" active={visible} delay={900}>
+                  <BigNum value={stats.currentStreak} unit="DAYS" tone={stats.currentStreak > 0 ? 'cyan' : 'muted'} active={visible} delay={1100} />
+                </StatBox>
+                <StatBox label="ACTIVE DAYS" labelKr="활동일 수" active={visible} delay={1000}>
+                  <BigNum value={stats.activeDays} unit={`/ ${totalCells}`} active={visible} delay={1200} />
+                </StatBox>
+                <StatBox label="DENSITY" labelKr="활동 밀도" active={visible} delay={1100}>
+                  <BigNum value={density} unit="%" active={visible} delay={1300} />
+                </StatBox>
               </div>
-            </section>
-
-            {/* Stats 2×2 */}
-            <div className="grid grid-cols-2 gap-2.5 mb-4">
-              <StatBox label="MAX STREAK" labelKr="최장 연속 일수" active={visible} delay={800}>
-                <BigNum value={stats.longestStreak} unit="DAYS" tone={stats.longestStreak > 0 ? 'cyan' : 'muted'} active={visible} delay={1000} />
-              </StatBox>
-              <StatBox label="CURRENT STREAK" labelKr="현재 연속 일수" active={visible} delay={900}>
-                <BigNum value={stats.currentStreak} unit="DAYS" tone={stats.currentStreak > 0 ? 'cyan' : 'muted'} active={visible} delay={1100} />
-              </StatBox>
-              <StatBox label="ACTIVE DAYS" labelKr="활동일 수" active={visible} delay={1000}>
-                <BigNum value={stats.activeDays} unit={`/ ${totalCells}`} active={visible} delay={1200} />
-              </StatBox>
-              <StatBox label="DENSITY" labelKr="활동 밀도" active={visible} delay={1100}>
-                <BigNum value={density} unit="%" active={visible} delay={1300} />
-              </StatBox>
-            </div>
 
 
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </Html>
   );
