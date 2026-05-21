@@ -28,7 +28,7 @@ export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectB
     offsetX: { value: 1.0, min: -2, max: 2, step: 0.05 },
     offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
     offsetZ: { value: 0.3, min: -2, max: 2, step: 0.05 },
-    debug: { value: true },
+    debug: { value: false },
   });
 
   const model = useDevControls('ProjectBox Model', {

@@ -245,7 +245,7 @@ export default function ProfilePage() {
     offsetX: { value: 0, min: -3, max: 3, step: 0.05 },
     offsetY: { value: 0.09, min: -2, max: 2, step: 0.05 },
     offsetZ: { value: 0, min: -3, max: 3, step: 0.05 },
-    debug: { value: true },
+    debug: { value: false },
   });
 
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
