@@ -92,12 +92,8 @@ export default function RepoListObject({
     }
   });
 
-  // 내부 데이터 라인 위치 (패널 안에 표현)
-  const lineCount = 6;
-  const linePositions = Array.from({ length: lineCount }, (_, i) => {
-    const y = PANEL_H / 2 - 0.22 - i * ((PANEL_H - 0.4) / (lineCount - 1));
-    return y;
-  });
+  const showLoadingScreen = mode === 'closeup' && isCloseupReady && !isContentLoaded;
+
 
   return (
     <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
@@ -116,13 +112,7 @@ export default function RepoListObject({
           <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
         </lineSegments>
 
-        {/* 내부 데이터 라인 (리스트 항목 암시) */}
-        {linePositions.map((y, i) => (
-          <mesh key={i} position={[0, y, PANEL_D / 2 + 0.001]}>
-            <planeGeometry args={[PANEL_W * 0.82, 0.006]} />
-            <meshBasicMaterial color={CYAN} transparent opacity={i === 0 ? 0.6 : 0.2} />
-          </mesh>
-        ))}
+
 
         {/* 상단 헤더 강조 바 */}
         <mesh position={[0, PANEL_H / 2 - 0.12, PANEL_D / 2 + 0.001]}>
@@ -142,11 +132,37 @@ export default function RepoListObject({
             <meshBasicMaterial color={CYAN} transparent opacity={0.9} />
           </mesh>
         ))}
-        {/* 로딩 텍스트 (closeup 도달 후 HTML 등장 전까지) */}
-        <group visible={mode === 'closeup' && isCloseupReady && !isContentLoaded}>
+        {/* 시안 외곽선 */}
+        <lineSegments>
+          <edgesGeometry args={[new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D)]} />
+          <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
+        </lineSegments>
+
+        {/* 로딩 화면 (closeup 진입 후 컨텐츠 로드 전까지) */}
+        <group visible={showLoadingScreen}>
+          {/* 쌓인 상자 3개 (와이어프레임) */}
+          <group position={[0, 0.15, PANEL_D / 2 + 0.01]}>
+            {/* 맨 아래 상자 */}
+            <lineSegments position={[0, -0.18, 0]}>
+              <edgesGeometry args={[new THREE.BoxGeometry(0.32, 0.18, 0.001)]} />
+              <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+            </lineSegments>
+            {/* 중간 상자 (살짝 왼쪽으로) */}
+            <lineSegments position={[-0.04, 0, 0]}>
+              <edgesGeometry args={[new THREE.BoxGeometry(0.28, 0.16, 0.001)]} />
+              <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+            </lineSegments>
+            {/* 맨 위 상자 (살짝 오른쪽으로) */}
+            <lineSegments position={[0.05, 0.16, 0]}>
+              <edgesGeometry args={[new THREE.BoxGeometry(0.24, 0.14, 0.001)]} />
+              <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+            </lineSegments>
+          </group>
+
+          {/* 로딩 텍스트 */}
           <Text
             font={R3F_FONTS.pixelKrSmall}
-            position={[0, 0, PANEL_D / 2 + 0.01]}
+            position={[0, -0.25, PANEL_D / 2 + 0.01]}
             fontSize={0.07}
             color={CYAN}
             anchorX="center"
