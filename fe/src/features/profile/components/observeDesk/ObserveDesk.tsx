@@ -1,12 +1,14 @@
 // src/features/profile/components/observe-desk/ObserveDesk.tsx
 import { useMemo, useEffect, useRef } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { useDevControls } from '../../../../hooks/useDevControls';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import HitboxZone from '../star/HitboxZone';
 import TelescopeLabel from './TelescopeLabel';
+import { useFrame } from '@react-three/fiber';
+import { SkeletonUtils } from 'three-stdlib';
 
 // 모델 프리로드
 useGLTF.preload('/models/profile/observeDesk/table.glb');
@@ -147,16 +149,81 @@ function Books() {
 }
 
 function Orrery() {
+
+  const groupRef = useRef<THREE.Group>(null);
+  const setOrreryWorldPos = useTelescopeInteractionStore((s) => s.setOrreryWorldPos);
+  const transitionPhase = useTelescopeInteractionStore((s) => s.transitionPhase);
+
+  const { scene, animations } = useGLTF('/models/profile/observeDesk/orrery.glb');
+  const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
+  const { actions, mixer } = useAnimations(animations, cloned);
+
+  // 머티리얼 opaque 보정 (기존 materialFix='opaque' 대체)
+  useEffect(() => {
+    cloned.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.Material;
+      mat.transparent = false;
+      mat.depthWrite = true;
+
+    });
+  }, [cloned]);
+
+  // 마운트 시 월드 좌표 저장
+  useEffect(() => {
+    if (groupRef.current) {
+      const pos = new THREE.Vector3();
+      groupRef.current.getWorldPosition(pos);
+      setOrreryWorldPos(pos);
+    }
+  }, [setOrreryWorldPos]);
+
+  // 핑퐁 재생 — 모든 클립을 LoopPingPong으로 무한 재생
+  useEffect(() => {
+    const names = Object.keys(actions);
+    names.forEach((name) => {
+      const action = actions[name];
+      if (!action) return;
+      action.reset();
+      action.setLoop(THREE.LoopPingPong, Infinity);
+      action.clampWhenFinished = false;
+      action.play();
+    });
+    return () => {
+      names.forEach((name) => actions[name]?.stop());
+    };
+  }, [actions]);
+
+  // 전환 phase에 따라 재생 속도 조절
+  useFrame(() => {
+    const speed =
+      transitionPhase === 'zooming' ? 6 :
+        transitionPhase === 'focusing' ? 2.5 :
+          0.4; // 평소 1배속
+    mixer.timeScale = speed;
+  });
+
+  const dev = useDevControls('ObserveDesk:Orrery', {
+    posX: { value: -0.02, min: -10, max: 5, step: 0.02 },
+    posY: { value: 0.91, min: -2, max: 5, step: 0.02 },
+    posZ: { value: 0.4, min: -5, max: 5, step: 0.02 },
+    rotY: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
+    scale: { value: 3.69, min: 0.001, max: 5, step: 0.001 },
+  });
+
   return (
-    <DeskItem
-      name="Orrery"
-      url="/models/profile/observeDesk/orrery.glb"
-      defaultPos={[-0.02, 0.91, 0.4]}
-      defaultScale={3.69}
-      materialFix="opaque"
-    />
+    <group
+      ref={groupRef}
+      position={[dev.posX, dev.posY, dev.posZ]}
+      rotation={[0, dev.rotY, 0]}
+      scale={dev.scale}
+    >
+      <primitive object={cloned} />
+    </group>
   );
 }
+
 
 function GalaxTea() {
   return (
