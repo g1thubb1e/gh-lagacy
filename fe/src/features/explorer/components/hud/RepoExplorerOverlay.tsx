@@ -17,15 +17,15 @@ interface RepoExplorerOverlayProps {
   initialHidden?: boolean;
 }
 
-export function RepoExplorerOverlay({ 
-  onSearch, 
-  searchComplete, 
-  onReveal, 
-  isReturning, 
-  onReturnComplete, 
-  externalSearchQuery, 
-  isSearching, 
-  initialHidden = false 
+export function RepoExplorerOverlay({
+  onSearch,
+  searchComplete,
+  onReveal,
+  isReturning,
+  onReturnComplete,
+  externalSearchQuery,
+  isSearching,
+  initialHidden = false
 }: RepoExplorerOverlayProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -173,9 +173,11 @@ export function RepoExplorerOverlay({
               <img src="/githubble_240p.png" alt="Githubble Logo" className="w-[42px] h-[42px] rounded-full object-cover z-10" />
               <div className="absolute w-[46px] h-[46px] rounded-full border border-dashed border-[oklch(0.78_0.14_220/0.45)] animate-[orbit-ring_12s_linear_infinite]" />
             </div>
-            <div className="font-display text-[13px] tracking-[0.35em] font-medium text-(--text-dim) pl-[0.35em]">
-              GITHUBBLE
-            </div>
+            <img
+              src="/githubble.png"
+              alt="GitHubble"
+              className="h-[50px] w-auto ml-4"
+            />
           </div>
 
           {/* Headline */}
