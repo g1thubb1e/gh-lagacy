@@ -1,12 +1,28 @@
-const MOCK_ACHIEVEMENTS = [
-  { id: '1', title: '첫 발걸음', desc: '첫 GitHub 레포지토리 생성', unlocked: true, date: '2023-03-15' },
-  { id: '2', title: '별빛 수집가', desc: '받은 스타 100개 달성', unlocked: true, date: '2024-08-22' },
-  { id: '3', title: '잔디 농부', desc: '연속 30일 커밋', unlocked: false, date: undefined },
-  { id: '4', title: '오픈소스 항해사', desc: '외부 레포에 PR 머지', unlocked: false, date: undefined },
-];
+import { ACHIEVEMENTS, isUnlocked, getUnlockedAt } from '../../../../../utils/archievements';
+
+function formatDate(iso?: string): string | undefined {
+  if (!iso) return undefined;
+  try {
+    return new Date(iso).toISOString().slice(0, 10);
+  } catch {
+    return undefined;
+  }
+}
 
 export default function AchievementTab() {
-  const unlockedCount = MOCK_ACHIEVEMENTS.filter((a) => a.unlocked).length;
+  const entries = ACHIEVEMENTS.map((def, idx) => {
+    const unlocked = isUnlocked(def.id);
+    return {
+      id: def.id,
+      index: idx + 1,
+      title: unlocked ? def.title : def.hiddenTitle,
+      desc: unlocked ? def.desc : def.hiddenDesc,
+      unlocked,
+      date: formatDate(getUnlockedAt(def.id)),
+    };
+  });
+
+  const unlockedCount = entries.filter((a) => a.unlocked).length;
 
   return (
     <div className="px-8 py-6 overflow-auto h-full flex flex-col gap-4">
@@ -15,12 +31,12 @@ export default function AchievementTab() {
           // ACHIEVEMENTS
         </span>
         <span className="font-mono-code text-[11px] text-space-muted">
-          ({unlockedCount}/{MOCK_ACHIEVEMENTS.length} unlocked)
+          ({unlockedCount}/{entries.length} unlocked)
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {MOCK_ACHIEVEMENTS.map((a) => (
+        {entries.map((a) => (
           <div
             key={a.id}
             className="relative p-4 font-mono-code"
@@ -30,7 +46,9 @@ export default function AchievementTab() {
               filter: a.unlocked ? 'none' : 'grayscale(1) opacity(0.45)',
             }}
           >
-            <div className="font-pixel text-[10px] text-cyan-neon/60 mb-1">#{a.id}</div>
+            <div className="font-pixel text-[10px] text-cyan-neon/60 mb-1">
+              #{String(a.index).padStart(2, '0')}
+            </div>
             <div
               className="font-pixel-lg text-[12px] mb-1"
               style={{ color: a.unlocked ? 'var(--color-cyan-neon)' : '#5a7aaa' }}
@@ -51,7 +69,7 @@ export default function AchievementTab() {
       </div>
 
       <div className="font-mono-code text-[10px] text-space-muted/35 text-center mt-auto pt-2">
-        // mock data — 추후 백엔드 연동
+        // session-based — 백엔드 연동 예정
       </div>
     </div>
   );

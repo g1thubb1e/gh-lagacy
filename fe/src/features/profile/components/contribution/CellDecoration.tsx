@@ -15,6 +15,8 @@ import {
   setUserSeed,
 } from './decorationMap';
 import { useMyProfile } from '../../hooks/useProfile';
+import { toast } from 'sonner';
+import { unlock as unlockAchievement, ACHIEVEMENTS } from '../../../../utils/archievements';
 
 // multi-mesh GLB: InstancedMesh 대신 scene 전체를 primitive clone 방식으로 렌더링
 const MULTI_MESH_PATHS = new Set<string>([
@@ -272,7 +274,57 @@ export default function CellDecoration({
     const cols = dataMatrix[0]?.length ?? 0;
     return pickBearCells(rows, cols, DECORATION_PROBABILITIES.globalBearRate);
   }, [dataMatrix.length, dataMatrix[0]?.length]);
+  useEffect(() => {
+    if (bearCells.size === 0) return;
+    const wasUnlocked = unlockAchievement('bear');
+    if (!wasUnlocked) return;
+    const def = ACHIEVEMENTS.find((a) => a.id === 'bear');
+    if (!def) return;
 
+    toast.custom(
+      () => (
+        <div
+          className="relative flex items-start gap-3 px-4 py-3 min-w-[280px] max-w-[340px]"
+          style={{
+            background: 'rgba(20, 8, 18, 0.92)',
+            border: '1px solid rgba(255, 0, 170, 0.55)',
+            boxShadow:
+              '0 0 12px rgba(255, 0, 170, 0.35), inset 0 0 8px rgba(255, 0, 170, 0.08)',
+            backdropFilter: 'blur(6px)',
+          }}
+        >
+          <span
+            className="font-pixel-emoji-color text-[32px] leading-none shrink-0"
+            style={{ textShadow: '0 0 8px rgba(255, 0, 170, 0.6)' }}
+            aria-hidden
+          >
+            🐻
+          </span>
+          <div className="flex flex-col gap-1 min-w-0">
+            <div className="font-pixel text-[9px] text-magenta-neon/70 tracking-wider">
+              // ACHIEVEMENT UNLOCKED
+            </div>
+            <div
+              className="font-pixel-lg text-[14px] leading-tight"
+              style={{
+                color: 'var(--color-magenta-neon)',
+                textShadow: '0 0 6px rgba(255, 0, 170, 0.5)',
+              }}
+            >
+              {def.title}
+            </div>
+            <div className="font-mono-code text-[11px] text-space-text/80 leading-snug">
+              {def.desc}
+            </div>
+          </div>
+        </div>
+      ),
+      {
+        duration: 5000,
+        style: { marginRight: '40px' },
+      },
+    );
+  }, [bearCells]);
   const groupedByPath = useMemo(() => {
     const groups = new Map<string, InstanceData[]>();
 
