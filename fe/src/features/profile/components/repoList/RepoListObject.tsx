@@ -26,9 +26,9 @@ export default function RepoListObject({
   repos,
 }: RepoListObjectProps) {
   const dev = useDevControls('RepoListObject', {
-    posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
+    posX: { value: 3.1, min: -10, max: 10, step: 0.1 },
     posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
+    posZ: { value: 1.7, min: -10, max: 10, step: 0.1 },
     rotY: { value: -2, min: -Math.PI, max: Math.PI, step: 0.01 },
   });
 

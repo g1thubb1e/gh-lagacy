@@ -11,10 +11,11 @@ interface ProjectBoxProps {
 
 // 레포 개수 → 에셋 매핑
 function getAssetPath(count: number): string | null {
+  count = 4
   if (count <= 0) return null;
   if (count <= 2) return '/models/profile/repoList/Containers_Box_Small.glb';
-  if (count <= 5) return '/models/profile/repoList/Containers_Box_Large.glb';
-  if (count <= 10) return '/models/profile/repoList/Containers_Pile_Small.glb';
+  if (count <= 4) return '/models/profile/repoList/Containers_Box_Large.glb';
+  if (count <= 7) return '/models/profile/repoList/Containers_Pile_Small.glb';
   return '/models/profile/repoList/Containers_Pile_Medium.glb';
 }
 
@@ -39,9 +40,9 @@ function BoxModel({ path }: { path: string }) {
   const cloned = useMemo(() => scene.clone(), [scene]);
 
   const dev = useDevControls('ProjectBox Model', {
-    posX: { value: 0, min: -2, max: 2, step: 0.01 },
+    posX: { value: 1.05, min: -2, max: 2, step: 0.01 },
     posY: { value: 0, min: -2, max: 2, step: 0.01 },
-    posZ: { value: 0, min: -2, max: 2, step: 0.01 },
+    posZ: { value: 0.41, min: -2, max: 2, step: 0.01 },
     rotX: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
     rotY: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
     rotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
