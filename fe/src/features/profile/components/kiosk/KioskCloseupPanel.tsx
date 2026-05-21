@@ -303,11 +303,24 @@ export default function KioskCloseupPanel() {
             >
               <ArrowIcon /> <Typewriter text="CONTRIBUTIONS" active={visible} delay={100} speed={30} />
             </h2>
-            <div className="font-pixel text-[11px] tracking-wide flex items-center gap-1.5" style={{ color: '#6892b0' }}>
-              <kbd
-                className="font-pixel text-[10px] px-1.5 py-0.5"
-                style={{ border: '1px solid #1f7a99', background: 'rgba(0,212,255,0.08)', color: '#9cc8e0' }}
-              >
+            <div
+              className="font-pixel text-[11px] tracking-wide flex items-center gap-1.5 cursor-pointer transition-colors duration-150"
+              style={{ color: '#6892b0' }}
+              onClick={exitCloseup}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#d6f4ff';
+                (e.currentTarget.querySelector('kbd') as HTMLElement).style.borderColor = '#00d4ff';
+                (e.currentTarget.querySelector('kbd') as HTMLElement).style.color = '#d6f4ff';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = '#6892b0';
+                (e.currentTarget.querySelector('kbd') as HTMLElement).style.borderColor = '#1f7a99';
+                (e.currentTarget.querySelector('kbd') as HTMLElement).style.color = '#9cc8e0';
+              }}
+            >              <kbd
+              className="font-pixel text-[10px] px-1.5 py-0.5"
+              style={{ border: '1px solid #1f7a99', background: 'rgba(0,212,255,0.08)', color: '#9cc8e0' }}
+            >
                 E
               </kbd>
               <span><Typewriter text="to close" active={visible} delay={200} speed={30} /></span>
