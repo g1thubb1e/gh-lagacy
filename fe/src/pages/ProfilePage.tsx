@@ -353,7 +353,10 @@ export default function ProfilePage() {
         <Suspense fallback={null}>
           <group>
             <Airboard neonStyle="cyan-only" />
-
+            <CollisionBox position={[0, 0.5, -6.25]} size={[13, 2, 0.5]} /> {/* 뒤 (-z) */}
+            <CollisionBox position={[0, 0.5, 6.25]} size={[13, 2, 0.5]} />  {/* 앞 (+z) */}
+            <CollisionBox position={[-6.25, 0.5, 0]} size={[0.5, 2, 13]} /> {/* 좌 (-x) */}
+            <CollisionBox position={[6.25, 0.5, 0]} size={[0.5, 2, 13]} />  {/* 우 (+x) */}
             {/* 중앙: 캐릭터 */}
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
