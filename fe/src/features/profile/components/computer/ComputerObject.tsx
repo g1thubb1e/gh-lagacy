@@ -7,6 +7,7 @@ import { useComputerInteractionStore } from '../../stores/computerInteractionSto
 import { useOutlineStore } from '../../stores/outlineStore';
 import ComputerLabel from './ComputerLabel';
 import HitboxZone from '../star/HitboxZone';
+import CollisionBox from '../CollisionBox';
 
 interface ComputerObjectProps {
   position?: [number, number, number];
@@ -22,6 +23,16 @@ export default function ComputerObject({ position, characterRef }: ComputerObjec
     posZ: { value: -0.8, min: -10, max: 10, step: 0.1 },
     rotY: { value: -0.05, min: -Math.PI, max: Math.PI, step: 0.05 },
     scale: { value: 0.60, min: 0.1, max: 3, step: 0.05 },
+  });
+
+  const collisionDev = useDevControls('ComputerObject Collision', {
+    sizeX: { value: 1.4, min: 0.1, max: 5, step: 0.05 },
+    sizeY: { value: 1.5, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 1.0, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
+    debug: { value: true },
   });
 
   const zone = useDevControls('ComputerZone', {
@@ -106,28 +117,39 @@ export default function ComputerObject({ position, characterRef }: ComputerObjec
   }, [cloned, isInZone]);
 
   return (
-    <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
-      <Center bottom>
-        <primitive object={cloned} scale={dev.scale} />
-      </Center>
+    <>
+      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
+        <Center bottom>
+          <primitive object={cloned} scale={dev.scale} />
+        </Center>
 
-      <group visible={showLabel}>
-        <ComputerLabel
-          active={showLabel}
-          showPressE={isInZone}
-        />
+        <group visible={showLabel}>
+          <ComputerLabel
+            active={showLabel}
+            showPressE={isInZone}
+          />
+        </group>
+
+        {characterRef && (
+          <HitboxZone
+            position={[zone.posX, zone.posY, zone.posZ]}
+            size={[zone.sizeX, zone.sizeY, zone.sizeZ]}
+            characterRef={characterRef}
+            onEnter={enterComputerZone}
+            onExit={exitComputerZone}
+            debug={zone.debug}
+          />
+        )}
       </group>
-
-      {characterRef && (
-        <HitboxZone
-          position={[zone.posX, zone.posY, zone.posZ]}
-          size={[zone.sizeX, zone.sizeY, zone.sizeZ]}
-          characterRef={characterRef}
-          onEnter={enterComputerZone}
-          onExit={exitComputerZone}
-          debug={zone.debug}
-        />
-      )}
-    </group>
+      <CollisionBox
+        position={[
+          finalPosition[0] + collisionDev.offsetX,
+          finalPosition[1] + collisionDev.offsetY,
+          finalPosition[2] + collisionDev.offsetZ,
+        ]}
+        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
+        debug={collisionDev.debug}
+      />
+    </>
   );
 }

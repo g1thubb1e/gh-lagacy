@@ -3,6 +3,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useDevControls } from '../../../../hooks/useDevControls';
+import CollisionBox from '../CollisionBox';
 
 interface ProjectBoxProps {
   position?: [number, number, number];
@@ -20,6 +21,16 @@ function getAssetPath(count: number): string | null {
 export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectBoxProps) {
   const path = getAssetPath(count);
 
+  const collisionDev = useDevControls('ProjectBox Collision', {
+    sizeX: { value: 1.3, min: 0.1, max: 5, step: 0.05 },
+    sizeY: { value: 1.0, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 1.3, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 1.0, min: -2, max: 2, step: 0.05 },
+    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0.3, min: -2, max: 2, step: 0.05 },
+    debug: { value: true },
+  });
+
   const model = useDevControls('ProjectBox Model', {
     posX: { value: 1.05, min: -2, max: 2, step: 0.01 },
     posY: { value: 0, min: -2, max: 2, step: 0.01 },
@@ -31,10 +42,21 @@ export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectB
   });
 
   return (
-    <group position={position}>
-      {path && <CargoZoneDecal centerX={model.posX} centerZ={model.posZ} />}
-      {path && <BoxModel path={path} model={model} />}
-    </group>
+    <>
+      <group position={position}>
+        {path && <CargoZoneDecal centerX={model.posX} centerZ={model.posZ} />}
+        {path && <BoxModel path={path} model={model} />}
+      </group>
+      <CollisionBox
+        position={[
+          position[0] + collisionDev.offsetX,
+          position[1] + collisionDev.offsetY,
+          position[2] + collisionDev.offsetZ,
+        ]}
+        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
+        debug={collisionDev.debug}
+      />
+    </>
   );
 }
 

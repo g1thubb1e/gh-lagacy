@@ -6,6 +6,7 @@ import { useDevControls } from '../../../../hooks/useDevControls';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import HitboxZone from '../star/HitboxZone';
+import CollisionBox from '../CollisionBox';
 import TelescopeLabel from './TelescopeLabel';
 import { useFrame } from '@react-three/fiber';
 import { SkeletonUtils } from 'three-stdlib';
@@ -53,14 +54,37 @@ export default function ObserveDesk({
     scale: { value: 1, min: 0.1, max: 5, step: 0.01 },
   });
 
+  const collisionDev = useDevControls('ObserveDesk Collision', {
+    sizeX: { value: 2.15, min: 0.1, max: 5, step: 0.05 },
+    sizeY: { value: 1.5, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 1.2, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
+    rotY: { value: 0.80, min: -Math.PI, max: Math.PI, step: 0.01 },
+    debug: { value: true },
+  });
+
   return (
-    <group position={[desk.posX, desk.posY, desk.posZ]} rotation={[0, desk.rotY, 0]} scale={desk.scale}>
-      <Table />
-      <Books />
-      {centerpiece === 'orrery' ? <Orrery /> : null}
-      <GalaxTea />
-      <Telescope characterRef={characterRef} />
-    </group>
+    <>
+      <group position={[desk.posX, desk.posY, desk.posZ]} rotation={[0, desk.rotY, 0]} scale={desk.scale}>
+        <Table />
+        <Books />
+        {centerpiece === 'orrery' ? <Orrery /> : null}
+        <GalaxTea />
+        <Telescope characterRef={characterRef} />
+      </group>
+      <CollisionBox
+        position={[
+          desk.posX + collisionDev.offsetX,
+          desk.posY + collisionDev.offsetY,
+          desk.posZ + collisionDev.offsetZ,
+        ]}
+        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
+        rotation={[0, collisionDev.rotY, 0]}
+        debug={collisionDev.debug}
+      />
+    </>
   );
 }
 

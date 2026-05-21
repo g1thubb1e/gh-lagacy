@@ -20,6 +20,7 @@ import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from
 import { KioskObject, KioskCloseupController } from '../features/profile/components/kiosk';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import CollisionBox from '../features/profile/components/CollisionBox';
 import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
@@ -237,6 +238,16 @@ export default function ProfilePage() {
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
     sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
   });
+  const grassCollisionDev = useDevControls('Grass Patch Collision', {
+    sizeX: { value: 5.0, min: 0.1, max: 10, step: 0.05 },
+    sizeY: { value: 1.0, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 1.6, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 0, min: -3, max: 3, step: 0.05 },
+    offsetY: { value: 0.09, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0, min: -3, max: 3, step: 0.05 },
+    debug: { value: true },
+  });
+
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
@@ -356,6 +367,11 @@ export default function ProfilePage() {
               />
               <GridWalkCameraController characterRef={characterOodiRef} orbitRef={orbitRef} />
             </group>
+            <CollisionBox
+              position={[2 + grassCollisionDev.offsetX, 0.21 + grassCollisionDev.offsetY, -4 + grassCollisionDev.offsetZ]}
+              size={[grassCollisionDev.sizeX, grassCollisionDev.sizeY, grassCollisionDev.sizeZ]}
+              debug={grassCollisionDev.debug}
+            />
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
             <ObserveDesk
               position={[-4, 0, -3.9]}

@@ -9,6 +9,7 @@ import { useOutlineStore } from '../../stores/outlineStore';
 import KioskCloseupPanel from './KioskCloseupPanel';
 import KioskLabel from './KioskLabel';
 import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
+import CollisionBox from '../CollisionBox';
 
 interface KioskObjectProps {
   position?: [number, number, number];
@@ -24,6 +25,16 @@ export default function KioskObject({ position }: KioskObjectProps) {
     posZ: { value: -2.5, min: -10, max: 10, step: 0.1 },
     rotY: { value: 1.55, min: -Math.PI, max: Math.PI, step: 0.05 },
     scale: { value: 1.0, min: 0.1, max: 3, step: 0.05 },
+  });
+
+  const collisionDev = useDevControls('KioskObject Collision', {
+    sizeX: { value: 0.9, min: 0.1, max: 5, step: 0.05 },
+    sizeY: { value: 1.8, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 0.9, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
+    debug: { value: true },
   });
 
   const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
@@ -126,19 +137,31 @@ export default function KioskObject({ position }: KioskObjectProps) {
   return (
     <Fragment>
       {/* 키오스크 3D 모델 */}
-      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation} visible={!isWalking}>        <Center bottom>
-        <primitive object={cloned} scale={dev.scale} />
-      </Center>
+      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation} visible={!isWalking}>
+        <Center bottom>
+          <primitive object={cloned} scale={dev.scale} />
+        </Center>
 
         <group visible={isInZone}>
           <KioskLabel active={isInZone} showPressE={isInZone} />
         </group>
       </group>
 
+      <CollisionBox
+        position={[
+          finalPosition[0] + collisionDev.offsetX,
+          finalPosition[1] + collisionDev.offsetY,
+          finalPosition[2] + collisionDev.offsetZ,
+        ]}
+        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
+        debug={collisionDev.debug}
+      />
+
       {/* alignGroup: screenMesh의 world transform을 따라가는 형제 group
           KioskCloseupPanel의 Html은 이 좌표계 기준으로 렌더됨 → 화면과 평행 */}
       <group ref={alignGroupRef}>
-        {mode === 'closeup' && isCloseupReady && walkMode === 'idle' && <KioskCloseupPanel />}      </group>
+        {mode === 'closeup' && isCloseupReady && walkMode === 'idle' && <KioskCloseupPanel />}
+      </group>
     </Fragment>
   );
 }

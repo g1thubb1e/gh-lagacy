@@ -26,28 +26,28 @@ export const ACHIEVEMENTS: AchievementDef[] = [
         title: '???',
         desc: '???',
         hiddenTitle: '???',
-        hiddenDesc: '아직 발견되지 않은 비밀.',
+        hiddenDesc: '추후 공개 예정입니다.',
     },
     {
         id: 'slot3',
         title: '???',
         desc: '???',
         hiddenTitle: '???',
-        hiddenDesc: '아직 발견되지 않은 비밀.',
+        hiddenDesc: '추후 공개 예정입니다.',
     },
     {
         id: 'slot4',
         title: '???',
         desc: '???',
         hiddenTitle: '???',
-        hiddenDesc: '아직 발견되지 않은 비밀.',
+        hiddenDesc: '추후 공개 예정입니다.',
     },
     {
         id: 'slot5',
         title: '???',
         desc: '???',
         hiddenTitle: '???',
-        hiddenDesc: '아직 발견되지 않은 비밀.',
+        hiddenDesc: '추후 공개 예정입니다.',
     },
 ];
 
