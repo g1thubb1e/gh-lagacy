@@ -1,4 +1,4 @@
-// src/features/profile/ProjectBox.tsx
+// src/features/profile/components/project-box/ProjectBox.tsx
 
 import { useGLTF } from '@react-three/drei';
 import { useMemo } from 'react';
@@ -9,9 +9,8 @@ interface ProjectBoxProps {
   count?: number;
 }
 
-// 레포 개수 → 에셋 매핑
 function getAssetPath(count: number): string | null {
-  count = 4
+  count = 8
   if (count <= 0) return null;
   if (count <= 2) return '/models/profile/repoList/Containers_Box_Small.glb';
   if (count <= 4) return '/models/profile/repoList/Containers_Box_Large.glb';
@@ -21,25 +20,8 @@ function getAssetPath(count: number): string | null {
 
 export default function ProjectBox({ position = [0, 0, 0], count = 0 }: ProjectBoxProps) {
   const path = getAssetPath(count);
-  return (
-    <group position={position}>
-      {/* 바닥 데칼: 시안 라인 박스 + 코너 마커 */}
-      {/* <CargoZoneDecal /> */}
 
-      {/* 박스 모델 */}
-      {path && <BoxModel path={path} />}
-
-
-    </group>
-  );
-}
-
-
-function BoxModel({ path }: { path: string }) {
-  const { scene } = useGLTF(path);
-  const cloned = useMemo(() => scene.clone(), [scene]);
-
-  const dev = useDevControls('ProjectBox Model', {
+  const model = useDevControls('ProjectBox Model', {
     posX: { value: 1.05, min: -2, max: 2, step: 0.01 },
     posY: { value: 0, min: -2, max: 2, step: 0.01 },
     posZ: { value: 0.41, min: -2, max: 2, step: 0.01 },
@@ -50,16 +32,78 @@ function BoxModel({ path }: { path: string }) {
   });
 
   return (
+    <group position={position}>
+      {path && <CargoZoneDecal centerX={model.posX} centerZ={model.posZ} />}
+      {path && <BoxModel path={path} model={model} />}
+    </group>
+  );
+}
+
+function CargoZoneDecal({ centerX, centerZ }: { centerX: number; centerZ: number }) {
+  const dev = useDevControls('ProjectBox CargoZone', {
+    size: { value: 1.8, min: 0.5, max: 3, step: 0.01 },
+    cornerLen: { value: 0.35, min: 0.05, max: 1, step: 0.01 },
+    lineWidth: { value: 0.025, min: 0.005, max: 0.08, step: 0.005 },
+    yOffset: { value: 0.001, min: -0.2, max: 0.5, step: 0.005 },
+    color: { value: '#5BE9FF' },
+    opacity: { value: 0.75, min: 0, max: 1, step: 0.01 },
+  });
+
+  const half = dev.size / 2;
+  const lw = dev.lineWidth;
+  const cl = dev.cornerLen;
+
+  const corners = useMemo(() => {
+    const positions: Array<{ pos: [number, number, number]; scale: [number, number, number] }> = [];
+    const signs: Array<[number, number]> = [
+      [-1, -1], [1, -1], [-1, 1], [1, 1],
+    ];
+
+    for (const [sx, sz] of signs) {
+      positions.push({
+        pos: [sx * (half - cl / 2), 0, sz * half],
+        scale: [cl, lw, 1],
+      });
+      positions.push({
+        pos: [sx * half, 0, sz * (half - cl / 2)],
+        scale: [lw, cl, 1],
+      });
+    }
+    return positions;
+  }, [half, cl, lw]);
+
+  return (
+    <group position={[centerX, dev.yOffset, centerZ]}>
+      {corners.map((c, i) => (
+        <mesh key={i} position={c.pos} scale={c.scale} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            color={dev.color}
+            transparent
+            opacity={dev.opacity}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function BoxModel({ path, model }: { path: string; model: { posX: number; posY: number; posZ: number; rotX: number; rotY: number; rotZ: number; scale: number } }) {
+  const { scene } = useGLTF(path);
+  const cloned = useMemo(() => scene.clone(), [scene]);
+
+  return (
     <primitive
       object={cloned}
-      position={[dev.posX, dev.posY, dev.posZ]}
-      rotation={[dev.rotX, dev.rotY, dev.rotZ]}
-      scale={dev.scale}
+      position={[model.posX, model.posY, model.posZ]}
+      rotation={[model.rotX, model.rotY, model.rotZ]}
+      scale={model.scale}
     />
   );
 }
 
-// preload (선택, 초기 깜빡임 줄이기)
 useGLTF.preload('/models/profile/repoList/Containers_Box_Small.glb');
 useGLTF.preload('/models/profile/repoList/Containers_Box_Large.glb');
 useGLTF.preload('/models/profile/repoList/Containers_Pile_Medium.glb');
