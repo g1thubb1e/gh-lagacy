@@ -1,4 +1,5 @@
 import type { ContributionCalendar, ContributionLevel } from '../types/profile';
+import { CELL_SIZE } from '../../../constants/constants';
 
 const LEVEL_MAP: Record<ContributionLevel, number> = {
   NONE: 0,
@@ -55,4 +56,65 @@ export function buildContributionMatrix(
   }
 
   return matrix;
+}
+
+export function dateToMatrixPosition(
+  dateStr: string,
+  today: Date = new Date(),
+): { row: number; col: number } | null {
+  const todayCopy = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayDayOfWeek = todayCopy.getDay();
+  const lastSunday = new Date(todayCopy);
+  lastSunday.setDate(todayCopy.getDate() - todayDayOfWeek);
+
+  const gridStart = new Date(lastSunday);
+  gridStart.setDate(lastSunday.getDate() - (WEEKS - 1) * DAYS_PER_WEEK);
+
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+
+  const diffMs = date.getTime() - gridStart.getTime();
+  const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0 || diffDays >= WEEKS * DAYS_PER_WEEK) {
+    return null;
+  }
+
+  const col = Math.floor(diffDays / DAYS_PER_WEEK);
+  const row = diffDays % DAYS_PER_WEEK;
+
+  return { row, col };
+}
+
+/**
+ * 그리드 (row, col) → 월드 좌표 (x, z)
+ * ContributionGrid의 startX/startZ 계산과 동일한 로직
+ */
+export function cellToWorldPosition(
+  row: number,
+  col: number,
+  offsetX = 0,
+): { x: number; z: number } {
+  const startX = -(WEEKS * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
+  const startZ = -(DAYS_PER_WEEK * CELL_SIZE) / 2 + CELL_SIZE / 2;
+  return {
+    x: startX + col * CELL_SIZE,
+    z: startZ + row * CELL_SIZE,
+  };
+}
+
+/**
+ * 월드 좌표 (x, z) → 그리드 (row, col), 범위 밖이면 null
+ */
+export function worldPositionToCell(
+  x: number,
+  z: number,
+  offsetX = 0,
+): { row: number; col: number } | null {
+  const startX = -(WEEKS * CELL_SIZE) / 2 + offsetX + CELL_SIZE / 2;
+  const startZ = -(DAYS_PER_WEEK * CELL_SIZE) / 2 + CELL_SIZE / 2;
+  const col = Math.round((x - startX) / CELL_SIZE);
+  const row = Math.round((z - startZ) / CELL_SIZE);
+  if (col < 0 || col >= WEEKS || row < 0 || row >= DAYS_PER_WEEK) return null;
+  return { row, col };
 }

@@ -21,7 +21,6 @@ interface CloseupControllerProps {
 const DEFAULT_CAMERA_OFFSET: [number, number, number] = [2, 0, 4];
 const DEFAULT_LOOK_OFFSET: [number, number, number] = [1, 0, 0];
 const DEFAULT_LERP = 0.06;
-const SNAP_THRESHOLD = 0.05;
 
 export default function CloseupController({
   active,
@@ -82,12 +81,17 @@ export default function CloseupController({
       tmpForward.lerp(tmpDesired, Math.min(lerpFactor * 2, 1));
       camera.lookAt(camera.position.clone().add(tmpForward));
 
-      // 도달 체크
-      if (!finishedRef.current && camera.position.distanceTo(tmpTargetPos) < SNAP_THRESHOLD) {
-        camera.position.copy(tmpTargetPos);
-        camera.lookAt(tmpLookPos);
-        finishedRef.current = true;
-        onReady?.(true);
+      // 도달 체크: 위치 + 회전 모두 수렴 확인
+      if (!finishedRef.current) {
+        const posClose = camera.position.distanceTo(tmpTargetPos) < 0.005;
+        camera.getWorldDirection(tmpForward);
+        const angleClose = tmpForward.angleTo(tmpDesired) < 0.01;
+        if (posClose && angleClose) {
+          camera.position.copy(tmpTargetPos);
+          camera.lookAt(tmpLookPos);
+          finishedRef.current = true;
+          onReady?.(true);
+        }
       }
     }
     // 복귀 lerp는 CameraFollow가 처리하도록 위임

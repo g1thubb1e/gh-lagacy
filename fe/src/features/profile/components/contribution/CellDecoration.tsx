@@ -24,8 +24,60 @@ const MULTI_MESH_PATHS = new Set<string>([
   '/models/profile/streak/tree_forest.glb',
 ]);
 
+// 겨울 tint를 적용할 식물 계열 파일
+const WINTER_TINT_FILES = new Set([
+  'grass.glb',
+  'plant.glb',
+  'plantA_forest.glb',
+  'plantB_forest.glb',
+  'flowers.glb',
+  'flowers-tall.glb',
+]);
+
+const HIGHLIGHT_PATH = '/models/profile/streak/mushroom_potion.glb';
+
 DECORATION_PRELOAD_PATHS.forEach((path) => useGLTF.preload(path));
 MULTI_MESH_PATHS.forEach((path) => useGLTF.preload(path));
+useGLTF.preload(HIGHLIGHT_PATH);
+
+function HighlightDecorationInstance({
+  path,
+  position,
+  scale,
+  yOffset = 0.02,
+}: {
+  path: string;
+  position: [number, number, number];
+  scale: number;
+  yOffset?: number;
+}) {
+  const { scene } = useGLTF(path);
+  const cloned = useMemo(() => scene.clone(true), [scene]);
+  const groupRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    cloned.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh && mesh.material) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((mat) => {
+          const standardMat = mat as THREE.MeshStandardMaterial;
+          if (standardMat.emissive) {
+            standardMat.emissive.set('#9400d3');
+            standardMat.emissiveIntensity = 1.8;
+            standardMat.needsUpdate = true;
+          }
+        });
+      }
+    });
+  }, [cloned]);
+
+  return (
+    <group ref={groupRef} position={[position[0], position[1] + yOffset, position[2]]}>
+      <primitive object={cloned} scale={scale} />
+    </group>
+  );
+}
 
 interface InstanceData {
   position: [number, number, number];
@@ -34,7 +86,7 @@ interface InstanceData {
 }
 
 // One InstancedMesh per GLB — uses the first mesh found in the scene
-function DecorationGroup({ path, instances }: { path: string; instances: InstanceData[] }) {
+function DecorationGroup({ path, instances, isWinter = false }: { path: string; instances: InstanceData[]; isWinter?: boolean }) {
   const { scene } = useGLTF(path);
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
@@ -65,14 +117,36 @@ function DecorationGroup({ path, instances }: { path: string; instances: Instanc
     meshRef.current.instanceMatrix.needsUpdate = true;
   }, [instances, firstMesh]);
 
-  if (!firstMesh || instances.length === 0) return null;
+  const mat = useMemo(() => {
+    if (!firstMesh) return null;
+    return Array.isArray(firstMesh.material) ? firstMesh.material[0] : firstMesh.material;
+  }, [firstMesh]);
 
-  const mat = Array.isArray(firstMesh.material) ? firstMesh.material[0] : firstMesh.material;
+  // 겨울 tint: WINTER_TINT_FILES에 해당하는 식물 계열에만 흰청색 tint 적용
+  const winterMat = useMemo(() => {
+    if (!mat || !isWinter || !WINTER_TINT_FILES.has(path.split('/').pop() ?? '')) return mat;
+    const cloned = (mat as THREE.MeshStandardMaterial).clone();
+    cloned.color.set('#dde8f0');    // 흰청색 — 눈 덮인 식물
+    cloned.emissive.set('#ffffff'); // 은은한 청색 발광
+    cloned.emissiveIntensity = 0.15;
+    return cloned;
+  }, [mat, isWinter, path]);
+
+  // winterMat이 clone된 경우 unmount 시 dispose
+  useEffect(() => {
+    return () => {
+      if (winterMat && winterMat !== mat) {
+        (winterMat as THREE.MeshStandardMaterial).dispose();
+      }
+    };
+  }, [winterMat, mat]);
+
+  if (!firstMesh || !winterMat || instances.length === 0) return null;
 
   return (
     <instancedMesh
       ref={meshRef}
-      args={[firstMesh.geometry, mat, instances.length]}
+      args={[firstMesh.geometry, winterMat, instances.length]}
       castShadow
       receiveShadow
       frustumCulled={false}
@@ -113,6 +187,13 @@ interface CellDecorationProps {
   startZ: number;
   cellTopY: number;
   isWinter?: boolean;
+  highlightCell?: {
+    row: number;
+    col: number;
+    decorationFile: string;
+    scale?: number;
+    yOffset?: number;
+  } | null;
 }
 
 const s = (file: string) => ({ value: MESH_META[file]?.scale ?? 0.1, min: 0.01, max: 0.3, step: 0.005 });
@@ -123,6 +204,7 @@ export default function CellDecoration({
   startZ,
   cellTopY,
   isWinter = false,
+  highlightCell,
 }: CellDecorationProps) {
   const meshScales = useDevControls('CellDecoration', {
     '식물 (Plants)': folder(
@@ -196,7 +278,12 @@ export default function CellDecoration({
 
     dataMatrix.forEach((row, zIndex) => {
       row.forEach((level, xIndex) => {
-        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales, bearCells);
+        const isHighlight = highlightCell && highlightCell.row === zIndex && highlightCell.col === xIndex;
+        const highlight = isHighlight
+          ? { decorationFile: highlightCell.decorationFile, scale: highlightCell.scale }
+          : null;
+
+        const choices = getDecorationsForCell(xIndex, zIndex, level, isWinter, meshScales, bearCells, highlight);
         const rotation = getRotationForCell(xIndex, zIndex, level);
 
         choices.forEach((choice) => {
@@ -212,12 +299,16 @@ export default function CellDecoration({
     });
 
     return groups;
-  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username]);
+  }, [dataMatrix, startX, startZ, cellTopY, isWinter, meshScales, bearCells, profile?.username, highlightCell]);
 
   const multiMeshEntries: Array<[string, InstanceData[]]> = [];
   const regularEntries: Array<[string, InstanceData[]]> = [];
+  const highlightInstances = groupedByPath.get(HIGHLIGHT_PATH) ?? [];
 
   for (const [path, instances] of groupedByPath.entries()) {
+    if (path === HIGHLIGHT_PATH) {
+      continue;
+    }
     if (MULTI_MESH_PATHS.has(path)) {
       multiMeshEntries.push([path, instances]);
     } else {
@@ -229,12 +320,22 @@ export default function CellDecoration({
     <group>
       {regularEntries.map(([path, instances]) => (
         <Suspense key={path} fallback={null}>
-          <DecorationGroup path={path} instances={instances} />
+          <DecorationGroup path={path} instances={instances} isWinter={isWinter} />
         </Suspense>
       ))}
       {multiMeshEntries.map(([path, instances]) => (
         <Suspense key={path} fallback={null}>
           <MultiMeshGroup path={path} instances={instances} />
+        </Suspense>
+      ))}
+      {highlightInstances.map((inst, i) => (
+        <Suspense key={`highlight-${i}`} fallback={null}>
+          <HighlightDecorationInstance
+            path={HIGHLIGHT_PATH}
+            position={inst.position}
+            scale={inst.scale}
+            yOffset={highlightCell?.yOffset}
+          />
         </Suspense>
       ))}
     </group>

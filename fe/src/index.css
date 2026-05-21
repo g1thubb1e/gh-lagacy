@@ -94,6 +94,14 @@
       transform: scale(1);
     }
   }
+
+  --animate-kiosk-blink: kiosk-blink 1.1s steps(2) infinite;
+
+  @keyframes kiosk-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
 }
 
 /* ==========================================================================

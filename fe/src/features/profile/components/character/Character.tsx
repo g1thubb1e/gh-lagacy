@@ -9,6 +9,8 @@ import { SPEED, ROTATION_SPEED } from '../../../../constants/constants';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
+import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
+import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
 
 interface CharacterProps {
   initialPosition?: [number, number, number];
@@ -53,16 +55,16 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (!mat) return;
 
-      // 거칠기를 낮춰서 빛 반사를 늘림
       mat.roughness = 0.1;
 
-      // 자체 발광을 살짝 추가 — 텍스처를 emissiveMap으로 재활용
       if (mat.map) {
         mat.emissiveMap = mat.map;
         mat.emissive = new THREE.Color(0xffffff);
-        mat.emissiveIntensity = 0.25; // 0.1~0.3 사이로 조절
+        mat.emissiveIntensity = 0.25;
       }
 
+      // 렌더링 도중 셰이더 재컴파일 렉을 방지하기 위해 초기부터 투명도 활성화
+      mat.transparent = true;
       mat.needsUpdate = true;
     });
   }, [clonedScene]);
@@ -100,7 +102,15 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
     const starMode = useStarInteractionStore.getState().mode;
     const repoListMode = useRepoListInteractionStore.getState().mode;
     const computerMode = useComputerInteractionStore.getState().mode;
-    const isAnyCloseup = starMode === 'closeup' || repoListMode === 'closeup' || computerMode === 'closeup';
+    const kioskMode = useKioskInteractionStore.getState().mode;
+    const walkMode = useGridWalkInteractionStore.getState().mode;
+    const isAnyCloseup =
+      starMode === 'closeup' ||
+      repoListMode === 'closeup' ||
+      computerMode === 'closeup' ||
+      kioskMode === 'closeup' ||
+      walkMode === 'walking' ||
+      walkMode === 'transitioning';
     const target = isAnyCloseup ? 0 : 1;
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
 
@@ -108,8 +118,13 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh || !mesh.material) return;
       const mat = mesh.material as THREE.MeshStandardMaterial;
-      mat.transparent = true;
+
       mat.opacity = opacityRef.current;
+
+      // 발광(emissive) 효과도 투명도에 비례해서 같이 줄여줌
+      if (mat.emissive) {
+        mat.emissiveIntensity = 0.25 * opacityRef.current;
+      }
     });
 
     if (isAnyCloseup) return;
