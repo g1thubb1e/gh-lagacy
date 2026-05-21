@@ -43,9 +43,8 @@ export default function StarCloseupBox({ position, repo }: StarCloseupBoxProps) 
   return (
     <Html position={position} occlude={false} style={{ pointerEvents: visible ? 'auto' : 'none' }}>
       <div
-        className={`relative w-[420px] bg-black/60 border-[3px] border-yellow-300 px-7 py-6 font-pixel text-yellow-300 transition-all duration-500 ${
-          visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-        }`}
+        className={`relative w-[420px] bg-black/60 border-[3px] border-yellow-300 px-7 py-6 font-pixel text-yellow-300 transition-all duration-500 ${visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+          }`}
         style={{ boxShadow: '0 0 24px rgba(251, 251, 91, 0.3)' }}
       >
         {/* X 버튼 */}
@@ -59,7 +58,7 @@ export default function StarCloseupBox({ position, repo }: StarCloseupBoxProps) 
         </button>
 
         {/* STAR NAME */}
-        <div className="text-[11px] tracking-wider opacity-80 mb-1">STAR NAME:</div>
+        <div className="text-[11px] tracking-wider opacity-80 mb-1">Most Popular</div>
         <div className="text-[22px] mb-5 break-all">{repo.repoName}</div>
 
         {/* 구분선 */}
