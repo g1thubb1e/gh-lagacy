@@ -24,6 +24,16 @@ const MULTI_MESH_PATHS = new Set<string>([
   '/models/profile/streak/tree_forest.glb',
 ]);
 
+// 겨울 tint를 적용할 식물 계열 파일
+const WINTER_TINT_FILES = new Set([
+  'grass.glb',
+  'plant.glb',
+  'plantA_forest.glb',
+  'plantB_forest.glb',
+  'flowers.glb',
+  'flowers-tall.glb',
+]);
+
 const HIGHLIGHT_PATH = '/models/profile/streak/mushroom_potion.glb';
 
 DECORATION_PRELOAD_PATHS.forEach((path) => useGLTF.preload(path));
@@ -76,7 +86,7 @@ interface InstanceData {
 }
 
 // One InstancedMesh per GLB — uses the first mesh found in the scene
-function DecorationGroup({ path, instances }: { path: string; instances: InstanceData[] }) {
+function DecorationGroup({ path, instances, isWinter = false }: { path: string; instances: InstanceData[]; isWinter?: boolean }) {
   const { scene } = useGLTF(path);
   const meshRef = useRef<THREE.InstancedMesh>(null);
 
@@ -107,14 +117,36 @@ function DecorationGroup({ path, instances }: { path: string; instances: Instanc
     meshRef.current.instanceMatrix.needsUpdate = true;
   }, [instances, firstMesh]);
 
-  if (!firstMesh || instances.length === 0) return null;
+  const mat = useMemo(() => {
+    if (!firstMesh) return null;
+    return Array.isArray(firstMesh.material) ? firstMesh.material[0] : firstMesh.material;
+  }, [firstMesh]);
 
-  const mat = Array.isArray(firstMesh.material) ? firstMesh.material[0] : firstMesh.material;
+  // 겨울 tint: WINTER_TINT_FILES에 해당하는 식물 계열에만 흰청색 tint 적용
+  const winterMat = useMemo(() => {
+    if (!mat || !isWinter || !WINTER_TINT_FILES.has(path.split('/').pop() ?? '')) return mat;
+    const cloned = (mat as THREE.MeshStandardMaterial).clone();
+    cloned.color.set('#dde8f0');    // 흰청색 — 눈 덮인 식물
+    cloned.emissive.set('#ffffff'); // 은은한 청색 발광
+    cloned.emissiveIntensity = 0.15;
+    return cloned;
+  }, [mat, isWinter, path]);
+
+  // winterMat이 clone된 경우 unmount 시 dispose
+  useEffect(() => {
+    return () => {
+      if (winterMat && winterMat !== mat) {
+        (winterMat as THREE.MeshStandardMaterial).dispose();
+      }
+    };
+  }, [winterMat, mat]);
+
+  if (!firstMesh || !winterMat || instances.length === 0) return null;
 
   return (
     <instancedMesh
       ref={meshRef}
-      args={[firstMesh.geometry, mat, instances.length]}
+      args={[firstMesh.geometry, winterMat, instances.length]}
       castShadow
       receiveShadow
       frustumCulled={false}
@@ -288,7 +320,7 @@ export default function CellDecoration({
     <group>
       {regularEntries.map(([path, instances]) => (
         <Suspense key={path} fallback={null}>
-          <DecorationGroup path={path} instances={instances} />
+          <DecorationGroup path={path} instances={instances} isWinter={isWinter} />
         </Suspense>
       ))}
       {multiMeshEntries.map(([path, instances]) => (
