@@ -67,6 +67,16 @@ def _stream_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
         for key in ("status", "session_id")
         if key in payload
     }
+    for key in (
+        "error",
+        "error_code",
+        "failure_stage",
+        "validation_error",
+        "cost_summary",
+        "latest_session_audit",
+    ):
+        if key in payload:
+            event[key] = payload[key]
     if payload.get("status") == "explanation" and "explanation" in payload:
         event["data"] = {"explanation": payload["explanation"]}
     if payload.get("status") == "tech_stack" and "tech_stacks" in payload:
@@ -138,6 +148,22 @@ def _extract_tagged_section(text: str, tag: str) -> str:
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _repo_log_fields(parsed: GenerateRequest, audit: dict[str, Any] | None = None) -> dict[str, Any]:
+    fields = {
+        "username": parsed.username,
+        "repo": parsed.repo,
+        "commit_sha": parsed.commit_sha,
+        "owner_repo": parsed.owner_repo,
+    }
+    if audit is not None:
+        fields["session_id"] = audit.get("sessionId")
+    return fields
+
+
+def _safe_len(value: str | None) -> int:
+    return len(value or "")
 
 
 def _is_openai_quota_exhausted_error(message: str) -> bool:
@@ -327,6 +353,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
         timer = Timer()
         model = get_model()
         audit = _create_session_audit(session_id=str(uuid4()), model=model)
+        log_event(
+            "generate.stream.started",
+            **_repo_log_fields(parsed, audit),
+            elapsed_ms=timer.elapsed_ms(),
+            model=model,
+        )
         actual_usages = []
         has_complete_measured_usage = True
         storage_visibility = "public"
@@ -347,9 +379,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             except Exception as exc:
                 log_event(
                     "generate.persistence.audit_failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error=str(exc),
                 )
 
@@ -391,9 +421,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             except Exception as exc:
                 log_event(
                     "generate.persistence.success_state_failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error=str(exc),
                 )
                 return {
@@ -408,24 +436,18 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 if result.get("ok"):
                     log_event(
                         "generate.ingest.success",
-                        username=parsed.username,
-                        repo=parsed.repo,
-                        session_id=audit["sessionId"],
+                        **_repo_log_fields(parsed, audit),
                     )
                 elif result.get("status") == "skipped":
                     log_event(
                         "generate.ingest.skipped",
-                        username=parsed.username,
-                        repo=parsed.repo,
-                        session_id=audit["sessionId"],
+                        **_repo_log_fields(parsed, audit),
                         error=result.get("error"),
                     )
                 else:
                     log_event(
                         "generate.ingest.failed",
-                        username=parsed.username,
-                        repo=parsed.repo,
-                        session_id=audit["sessionId"],
+                        **_repo_log_fields(parsed, audit),
                         error=result.get("error"),
                         status_code=result.get("status_code"),
                     )
@@ -433,9 +455,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             except Exception as exc:
                 log_event(
                     "generate.ingest.failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error=str(exc),
                 )
                 return {
@@ -449,12 +469,26 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
 
         try:
             await _ensure_client_connected(request)
+            log_event(
+                "generate.github.fetch_started",
+                **_repo_log_fields(parsed, audit),
+                elapsed_ms=timer.elapsed_ms(),
+            )
             github_data = await asyncio.to_thread(
                 _get_github_data,
                 parsed.username,
                 parsed.repo,
                 parsed.commit_sha,
                 parsed.github_pat,
+            )
+            log_event(
+                "generate.github.fetch_succeeded",
+                **_repo_log_fields(parsed, audit),
+                default_branch=github_data.default_branch,
+                file_tree_chars=_safe_len(github_data.file_tree),
+                readme_chars=_safe_len(github_data.readme),
+                stargazer_count=github_data.stargazer_count,
+                elapsed_ms=timer.elapsed_ms(),
             )
             storage_visibility = "public"
             estimate = await estimate_generation_cost(
@@ -465,6 +499,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 repo=parsed.repo,
             )
             token_count = estimate["explanation_input_tokens"]
+            log_event(
+                "generate.cost.estimated",
+                **_repo_log_fields(parsed, audit),
+                estimated_input_tokens=token_count,
+                estimated_output_tokens=estimate.get("estimated_output_tokens"),
+                pricing_model=estimate.get("pricing_model"),
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
 
             audit = _append_stage_usage(
                 _set_estimated_cost(audit, estimate["cost_summary"]),
@@ -483,9 +526,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 await persist_terminal_audit()
                 log_event(
                     "generate.stream.failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error_code="TOKEN_LIMIT_EXCEEDED",
                     failure_stage="started",
                     validation_error=error_message,
@@ -512,6 +553,13 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             await _ensure_client_connected(request)
 
             audit = _timeline(audit, "explanation", "Analyzing repository structure...")
+            log_event(
+                "generate.explanation.started",
+                **_repo_log_fields(parsed, audit),
+                input_tokens=token_count,
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
 
             explanation_response = ""
             explanation_stream, explanation_usage_future = await openai_service.stream_completion(
@@ -551,6 +599,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             explanation = _extract_tagged_section(explanation_response, "explanation")
             if not explanation.strip():
                 raise ValueError("OpenAI explanation generation returned no usable output.")
+            log_event(
+                "generate.explanation.succeeded",
+                **_repo_log_fields(parsed, audit),
+                response_chars=_safe_len(explanation_response),
+                explanation_chars=_safe_len(explanation),
+                usage_available=explanation_usage is not None,
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             audit["explanation"] = explanation
             audit["updatedAt"] = _now_iso()
             yield send(
@@ -575,6 +632,16 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     else f"Retrying graph planning ({attempt}/{MAX_GRAPH_ATTEMPTS})..."
                 )
                 audit = _timeline(audit, status, message)
+                log_event(
+                    "generate.graph.attempt_started",
+                    **_repo_log_fields(parsed, audit),
+                    attempt=attempt,
+                    max_attempts=MAX_GRAPH_ATTEMPTS,
+                    has_validation_feedback=validation_feedback is not None,
+                    previous_graph_chars=_safe_len(previous_graph),
+                    elapsed_ms=timer.elapsed_ms(),
+                    model=model,
+                )
 
                 graph, raw_output, usage = await openai_service.generate_structured_output(
                     model=model,
@@ -632,6 +699,17 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 if issues:
                     validation_feedback = feedback
                     previous_graph = raw_output
+                    log_event(
+                        "generate.graph.validation_failed",
+                        **_repo_log_fields(parsed, audit),
+                        attempt=attempt,
+                        max_attempts=MAX_GRAPH_ATTEMPTS,
+                        issue_count=len(issues),
+                        validation_feedback_chars=_safe_len(feedback),
+                        raw_output_chars=_safe_len(raw_output),
+                        elapsed_ms=timer.elapsed_ms(),
+                        model=model,
+                    )
                     audit = _timeline(
                         audit,
                         "graph_validating",
@@ -640,6 +718,19 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     continue
 
                 valid_graph = graph
+                log_event(
+                    "generate.graph.validation_succeeded",
+                    **_repo_log_fields(parsed, audit),
+                    attempt=attempt,
+                    max_attempts=MAX_GRAPH_ATTEMPTS,
+                    node_count=len(graph.nodes),
+                    edge_count=len(graph.edges),
+                    tech_stack_count=len(graph.techStacks),
+                    raw_output_chars=_safe_len(raw_output),
+                    usage_available=usage is not None,
+                    elapsed_ms=timer.elapsed_ms(),
+                    model=model,
+                )
                 audit["graph"] = graph_payload
                 audit["techStacks"] = graph.techStacks
                 audit["updatedAt"] = _now_iso()
@@ -651,9 +742,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 await persist_terminal_audit()
                 log_event(
                     "generate.stream.failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error_code="GRAPH_VALIDATION_FAILED",
                     failure_stage="graph_validating",
                     validation_error=error_message,
@@ -688,6 +777,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             )
 
             await _ensure_client_connected(request)
+            log_event(
+                "generate.diagram.compile_started",
+                **_repo_log_fields(parsed, audit),
+                node_count=len(valid_graph.nodes),
+                edge_count=len(valid_graph.edges),
+                tech_stack_count=len(valid_graph.techStacks),
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             diagram = compile_diagram_graph(
                 valid_graph,
                 parsed.username,
@@ -708,9 +806,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 await persist_terminal_audit()
                 log_event(
                     "generate.stream.failed",
-                    username=parsed.username,
-                    repo=parsed.repo,
-                    session_id=audit["sessionId"],
+                    **_repo_log_fields(parsed, audit),
                     error_code="COMPILER_VALIDATION_FAILED",
                     failure_stage="diagram_compiling",
                     validation_error=compiler_error,
@@ -731,6 +827,13 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     }
                 )
                 return
+            log_event(
+                "generate.diagram.compile_succeeded",
+                **_repo_log_fields(parsed, audit),
+                diagram_chars=_safe_len(diagram),
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             yield send(
                 {
                     "status": "diagram",
@@ -770,6 +873,15 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=getattr(github_data, "stargazer_count", None),
                 visibility=storage_visibility,
             )
+            log_event(
+                "generate.persistence.started",
+                **_repo_log_fields(parsed, audit),
+                diagram_chars=_safe_len(diagram),
+                explanation_chars=_safe_len(explanation),
+                tech_stack_count=len(valid_graph.techStacks),
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
             storage_result = await persist_successful_state(
                 explanation=explanation,
                 graph=final_graph_payload,
@@ -778,6 +890,14 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=getattr(github_data, "stargazer_count", None),
             )
             ingest_result = await post_successful_state(_ingest_payload(successful_state_payload))
+            log_event(
+                "generate.stream.completed",
+                **_repo_log_fields(parsed, audit),
+                storage_status=storage_result.get("status"),
+                ingest_status=ingest_result.get("status"),
+                elapsed_ms=timer.elapsed_ms(),
+                model=model,
+            )
 
             yield send(
                 {
@@ -805,9 +925,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             )
             log_event(
                 "generate.stream.failed",
-                username=parsed.username,
-                repo=parsed.repo,
-                session_id=audit["sessionId"],
+                **_repo_log_fields(parsed, audit),
                 error_code="PRIVATE_REPOSITORY_UNSUPPORTED",
                 failure_stage=audit.get("failureStage"),
                 validation_error=PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE,
@@ -839,9 +957,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 pass
             log_event(
                 "generate.stream.failed",
-                username=parsed.username,
-                repo=parsed.repo,
-                session_id=audit["sessionId"],
+                **_repo_log_fields(parsed, audit),
                 error_code=error_code,
                 failure_stage=audit.get("failureStage"),
                 validation_error=error_message,
@@ -864,8 +980,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
         finally:
             log_event(
                 "generate.stream.finished",
-                username=parsed.username,
-                repo=parsed.repo,
+                **_repo_log_fields(parsed, audit),
                 elapsed_ms=timer.elapsed_ms(),
                 model=model,
             )

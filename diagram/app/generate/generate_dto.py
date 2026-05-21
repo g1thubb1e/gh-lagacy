@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 ArtifactVisibility = Literal["public", "private"]
@@ -35,6 +35,12 @@ class GenerateRequest(BaseModel):
         min_length=1,
         description="GitHub 저장소 접근에 사용할 Personal Access Token입니다. 모든 생성/비용 조회 요청에서 필수입니다.",
         examples=["github_pat_..."],
+    )
+    owner_repo: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("ownerRepo", "jobId", "owner_repo", "job_id"),
+        description="BE/GD 로그를 연결하기 위한 owner/repo 형식의 저장소 식별자입니다.",
+        examples=["openai/openai-python"],
     )
 
 
@@ -88,6 +94,8 @@ class StreamEventExample(BaseModel):
     graph: dict[str, Any] | None = Field(default=None, description="생성된 그래프 구조입니다.")
     error: str | None = Field(default=None, description="오류 메시지입니다.")
     error_code: str | None = Field(default=None, description="오류 코드입니다.")
+    failure_stage: str | None = Field(default=None, description="실패한 생성 단계입니다.")
+    validation_error: str | None = Field(default=None, description="검증 또는 생성 실패 원인 설명입니다.")
 
 
 @dataclass(frozen=True)
