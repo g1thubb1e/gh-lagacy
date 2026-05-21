@@ -86,7 +86,7 @@ export default function CharacterOodi({
   // 최종 위치 설정 (col=20, row=3 기준 기본 포지션 계산)
   const defaultPos = useMemo(() => {
     if (initialPosition) return initialPosition;
-    const cellPos = cellToWorldPosition(3, 20, offsetX);
+    const cellPos = cellToWorldPosition(3, 9, offsetX);
     return [cellPos.x, 0.15, cellPos.z] as [number, number, number];
   }, [initialPosition, offsetX]);
 

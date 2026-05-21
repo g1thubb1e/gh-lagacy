@@ -10,7 +10,6 @@ interface ProjectBoxProps {
 }
 
 function getAssetPath(count: number): string | null {
-  count = 8
   if (count <= 0) return null;
   if (count <= 2) return '/models/profile/repoList/Containers_Box_Small.glb';
   if (count <= 4) return '/models/profile/repoList/Containers_Box_Large.glb';
