@@ -42,9 +42,8 @@ export default function IntroOverlay({ username, onFadeStart, onFinished }: Intr
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md transition-opacity duration-700 ease-in-out ${
-        isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md transition-opacity duration-700 ease-in-out ${isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
     >
       <div className="flex items-end justify-center gap-8 px-12 w-full max-w-6xl">
         {/* 좌측: 우주비행사 캐릭터 */}
@@ -69,7 +68,7 @@ export default function IntroOverlay({ username, onFadeStart, onFinished }: Intr
 
             {/* 메인 텍스트 */}
             <div className="text-space-text text-lg leading-relaxed font-sans">
-              여기가 <span className="text-cyan-neon font-semibold">{username}</span>님의 우주야.<br />
+              여기가 나, <span className="text-cyan-neon font-semibold">{username}</span>의 우주야.<br />
               천천히 둘러봐.
             </div>
 
