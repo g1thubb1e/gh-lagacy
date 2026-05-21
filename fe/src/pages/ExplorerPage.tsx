@@ -53,7 +53,7 @@ export default function ExplorerPage() {
       const wasOnSearchScreen = searchQuery === '';
       setSearchQuery(urlQuery)
       setHasSearched(true)
-      
+
       // Synchronously check if the repo is already cached in sessionStorage
       let isCached = false;
       try {
@@ -223,7 +223,8 @@ export default function ExplorerPage() {
         </>
       )}
 
-    {urlQuery && <AiPanelPortal repoUuid={activeRepoUuid} />}
-    </div>
+      {sceneVisible && !isReturning && repos && repos.length > 0 && (
+        <AiPanelPortal repoUuid={activeRepoUuid} />
+      )}    </div>
   )
 }
