@@ -8,27 +8,27 @@ type TransitionPhase = 'none' | 'focusing' | 'zooming' | 'circleExpand';
 interface TelescopeInteractionState {
   mode: Mode;
   transitionPhase: TransitionPhase;
-  orreryWorldPos: THREE.Vector3 | null;
+  orreryRef: THREE.Object3D | null;  // ← 변경
   enterZone: () => void;
   exitZone: () => void;
   requestConfirm: () => void;
   cancelConfirm: () => void;
   startTransition: () => void;
   setTransitionPhase: (phase: TransitionPhase) => void;
-  setOrreryWorldPos: (pos: THREE.Vector3) => void;
+  setOrreryRef: (ref: THREE.Object3D | null) => void;  // ← 변경
   cancelTransition: () => void;
 }
 
 export const useTelescopeInteractionStore = create<TelescopeInteractionState>((set) => ({
   mode: 'idle',
   transitionPhase: 'none',
-  orreryWorldPos: null,
+  orreryRef: null,
   enterZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'inZone' })),
   exitZone: () => set((s) => (s.mode === 'transitioning' || s.mode === 'confirming' ? s : { mode: 'idle' })),
   requestConfirm: () => set((s) => (s.mode === 'inZone' ? { mode: 'confirming' } : s)),
   cancelConfirm: () => set((s) => (s.mode === 'confirming' ? { mode: 'inZone' } : s)),
   startTransition: () => set({ mode: 'transitioning', transitionPhase: 'focusing' }),
   setTransitionPhase: (phase) => set({ transitionPhase: phase }),
-  setOrreryWorldPos: (pos) => set({ orreryWorldPos: pos.clone() }),
+  setOrreryRef: (ref) => set({ orreryRef: ref }),
   cancelTransition: () => set({ mode: 'idle', transitionPhase: 'none' }),
 }));

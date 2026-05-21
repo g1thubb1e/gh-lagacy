@@ -3,51 +3,64 @@ import { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
+import { useDevControls } from '../../../../hooks/useDevControls';
 
 const FOCUS_MS = 800;
-const ZOOM_MS = 600;
+const ZOOM_MS = 1150;
 
-/**
- * 망원경 전환 시 카메라를 오러리로 보간 이동.
- * Canvas 내부에 마운트되어야 함 (useThree 사용).
- *
- * focusing : 카메라가 오러리 근처로 이동 + lookAt
- * zooming  : 오러리 코어로 더 가깝게 줌인
- * circleExpand : 카메라는 정지, DOM 오버레이가 처리
- */
 export default function TelescopeCameraTransition() {
     const { camera } = useThree();
     const phase = useTelescopeInteractionStore((s) => s.transitionPhase);
-    const orreryPos = useTelescopeInteractionStore((s) => s.orreryWorldPos);
+    const orreryRef = useTelescopeInteractionStore((s) => s.orreryRef);
     const setPhase = useTelescopeInteractionStore((s) => s.setTransitionPhase);
 
-    // 시작 카메라 상태 저장
+    const cam = useDevControls('TelescopeCamera', {
+        focusOffsetX: { value: 1.2, min: -3, max: 3, step: 0.05 },
+        focusOffsetY: { value: 1.0, min: -2, max: 3, step: 0.05 },
+        focusOffsetZ: { value: 1.5, min: -3, max: 3, step: 0.05 },
+        zoomOffsetX: { value: 0.1, min: -1, max: 1, step: 0.01 },
+        zoomOffsetY: { value: 0.6, min: -1, max: 1, step: 0.01 },
+        zoomOffsetZ: { value: 0.4, min: -1, max: 1, step: 0.01 },
+        lookAtOffsetY: { value: 0.63, min: -1, max: 1, step: 0.01 },
+
+    });
+
+    // transition 시작 시점에 캡처된 오러리 월드 좌표
+    const orreryPosRef = useRef(new THREE.Vector3());
     const startCamPos = useRef(new THREE.Vector3());
     const startLookAt = useRef(new THREE.Vector3());
     const startTimeRef = useRef<number | null>(null);
     const prevPhase = useRef(phase);
 
     useEffect(() => {
-        // phase가 'focusing'으로 막 진입한 시점에 시작 위치 캡처
         if (phase === 'focusing' && prevPhase.current !== 'focusing') {
+            // ⭐ 이 시점에 월드 좌표 캡처 — 부모 행렬이 이미 업데이트된 상태
+            if (orreryRef) {
+                orreryRef.updateWorldMatrix(true, false);
+                orreryRef.getWorldPosition(orreryPosRef.current);
+                console.log('[TelescopeCamera] orrery world pos:', orreryPosRef.current);
+            }
+
             startCamPos.current.copy(camera.position);
-            // 카메라가 바라보던 점 근사 — 카메라 정면 방향 + 일정 거리
             const dir = new THREE.Vector3();
             camera.getWorldDirection(dir);
             startLookAt.current.copy(camera.position).add(dir.multiplyScalar(10));
             startTimeRef.current = performance.now();
         }
 
-        // phase 전환 시점 타이머 리셋
         if (phase !== prevPhase.current) {
             if (phase === 'zooming') startTimeRef.current = performance.now();
         }
 
         prevPhase.current = phase;
-    }, [phase, camera]);
+    }, [phase, camera, orreryRef]);
 
     useFrame(() => {
-        if (!orreryPos || !startTimeRef.current) return;
+        if (!startTimeRef.current) return;
+        const orreryPos = orreryPosRef.current;
+        // lookAt 타겟 — 오러리 원점에서 y만큼 보정
+        const lookAtTarget = orreryPos.clone();
+        lookAtTarget.y += cam.lookAtOffsetY;
 
         const elapsed = performance.now() - startTimeRef.current;
 
@@ -55,11 +68,12 @@ export default function TelescopeCameraTransition() {
             const t = Math.min(elapsed / FOCUS_MS, 1);
             const eased = easeInOutCubic(t);
 
-            // 오러리 위쪽 비스듬히에서 바라보는 위치
-            const targetPos = orreryPos.clone().add(new THREE.Vector3(1.2, 1.0, 1.5));
+            const targetPos = orreryPos
+                .clone()
+                .add(new THREE.Vector3(cam.focusOffsetX, cam.focusOffsetY, cam.focusOffsetZ));
             camera.position.lerpVectors(startCamPos.current, targetPos, eased);
             camera.lookAt(
-                new THREE.Vector3().lerpVectors(startLookAt.current, orreryPos, eased)
+                new THREE.Vector3().lerpVectors(startLookAt.current, lookAtTarget, eased)
             );
 
             if (t >= 1) setPhase('zooming');
@@ -67,17 +81,19 @@ export default function TelescopeCameraTransition() {
             const t = Math.min(elapsed / ZOOM_MS, 1);
             const eased = easeInCubic(t);
 
-            // 코어로 더 가깝게 — 오러리 중심 바로 앞
-            const startPos = orreryPos.clone().add(new THREE.Vector3(1.2, 1.0, 1.5));
-            const endPos = orreryPos.clone().add(new THREE.Vector3(0.15, 0.1, 0.2));
+            const startPos = orreryPos
+                .clone()
+                .add(new THREE.Vector3(cam.focusOffsetX, cam.focusOffsetY, cam.focusOffsetZ));
+            const endPos = orreryPos
+                .clone()
+                .add(new THREE.Vector3(cam.zoomOffsetX, cam.zoomOffsetY, cam.zoomOffsetZ));
             camera.position.lerpVectors(startPos, endPos, eased);
-            camera.lookAt(orreryPos);
+            camera.lookAt(lookAtTarget);
 
             if (t >= 1) setPhase('circleExpand');
         }
+        return null;
     });
-
-    return null;
 }
 
 function easeInOutCubic(t: number) {

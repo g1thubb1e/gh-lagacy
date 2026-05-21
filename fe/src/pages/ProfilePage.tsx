@@ -13,7 +13,7 @@ import { ContributionGrid, GridWalkCameraController } from '../features/profile/
 import { useGridWalkInteractionStore } from '../features/profile/stores/gridWalkInteractionStore';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
-import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
+import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal, TelescopeCameraTransition } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
@@ -39,6 +39,7 @@ import { dateToMatrixPosition } from '../features/profile/utils/contributionMatr
 import { calculateContributionStats } from '../features/profile/utils/contributionStats';
 import type { MyProfile } from '../features/profile/types/profile';
 import type { Stack } from '../features/profile/components/techstack/types/techStackTypes';
+import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 
 function GlobalOutline() {
   const selectedMeshes = useOutlineStore((s) => s.selectedMeshes);
@@ -61,13 +62,15 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const computerMode = useComputerInteractionStore((s) => s.mode);
   const kioskMode = useKioskInteractionStore((s) => s.mode);
   const walkMode = useGridWalkInteractionStore((s) => s.mode);
+  const telescopeMode = useTelescopeInteractionStore((s) => s.mode); // 추가
   const isCloseup =
     starMode === 'closeup' ||
     repoMode === 'closeup' ||
     computerMode === 'closeup' ||
     kioskMode === 'closeup' ||
     walkMode === 'walking' ||
-    walkMode === 'transitioning';
+    walkMode === 'transitioning' ||
+    telescopeMode === 'transitioning'; // 추가
   return (
     <OrbitControls
       ref={orbitRef}
@@ -321,6 +324,7 @@ export default function ProfilePage() {
         <SceneReadyGate onReady={handleSceneReady} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <ModeAwareOrbitControls orbitRef={orbitRef} />
+        <TelescopeCameraTransition />
         <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}

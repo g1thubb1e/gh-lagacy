@@ -149,16 +149,15 @@ function Books() {
 }
 
 function Orrery() {
-
   const groupRef = useRef<THREE.Group>(null);
-  const setOrreryWorldPos = useTelescopeInteractionStore((s) => s.setOrreryWorldPos);
+  const setOrreryRef = useTelescopeInteractionStore((s) => s.setOrreryRef);
   const transitionPhase = useTelescopeInteractionStore((s) => s.transitionPhase);
 
   const { scene, animations } = useGLTF('/models/profile/observeDesk/orrery.glb');
   const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const { actions, mixer } = useAnimations(animations, cloned);
 
-  // 머티리얼 opaque 보정 (기존 materialFix='opaque' 대체)
+  // 머티리얼 opaque 보정
   useEffect(() => {
     cloned.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
@@ -166,20 +165,16 @@ function Orrery() {
       const mat = mesh.material as THREE.Material;
       mat.transparent = false;
       mat.depthWrite = true;
-
     });
   }, [cloned]);
 
-  // 마운트 시 월드 좌표 저장
+  // 마운트 시 ref를 store에 전달, 언마운트 시 정리
   useEffect(() => {
-    if (groupRef.current) {
-      const pos = new THREE.Vector3();
-      groupRef.current.getWorldPosition(pos);
-      setOrreryWorldPos(pos);
-    }
-  }, [setOrreryWorldPos]);
+    setOrreryRef(groupRef.current);
+    return () => setOrreryRef(null);
+  }, [setOrreryRef]);
 
-  // 핑퐁 재생 — 모든 클립을 LoopPingPong으로 무한 재생
+  // 핑퐁 재생 (기존 그대로)
   useEffect(() => {
     const names = Object.keys(actions);
     names.forEach((name) => {
@@ -195,12 +190,11 @@ function Orrery() {
     };
   }, [actions]);
 
-  // 전환 phase에 따라 재생 속도 조절
   useFrame(() => {
     const speed =
       transitionPhase === 'zooming' ? 6 :
         transitionPhase === 'focusing' ? 2.5 :
-          0.4; // 평소 1배속
+          0.4;
     mixer.timeScale = speed;
   });
 
