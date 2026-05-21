@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Center, useAnimations } from '@react-three/drei';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useStarInteractionStore } from '../../stores/starInteractionStore';
 import StarLabel from './StarLabel';
 import StarCloseupBox from './StarCloseupBox';
@@ -15,26 +14,18 @@ interface StarObjectProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
+const STAR_POS_DEFAULT: [number, number, number] = [-7.5, 1.5, 1.8];
+const STAR_CLOSEUP_OFFSET: [number, number, number] = [-5, 0.2, -0.8];
+
 useGLTF.preload('/models/profile/star.glb');
 
 export default function StarObject({ position, repo, characterRef: _characterRef }: StarObjectProps) {
-  const dev = useDevControls('StarObject', {
-    posX: { value: -7.5, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: 1.8, min: -10, max: 10, step: 0.1 },
-  });
-  const closeupDev = useDevControls('StarCloseupBox', {
-    boxX: { value: -5, min: -5, max: 5, step: 0.1 },
-    boxY: { value: 0.2, min: -3, max: 3, step: 0.1 },
-    boxZ: { value: -0.8, min: -3, max: 3, step: 0.1 },
-  });
-  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
+  const finalPosition: [number, number, number] = position ?? STAR_POS_DEFAULT;
 
   const groupRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF('/models/profile/star.glb');
   const { actions } = useAnimations(animations, groupRef);
 
-  // ✅ store에서 mode 읽기
   const mode = useStarInteractionStore((s) => s.mode);
   const isInZone = mode === 'inZone';
   const showLabel = mode === 'inZone';
@@ -57,7 +48,6 @@ export default function StarObject({ position, repo, characterRef: _characterRef
     }
   }, [actions]);
 
-  // zone 진입 시 별 살짝 밝게
   useEffect(() => {
     cloned.traverse((child) => {
       const mesh = child as THREE.Mesh;
@@ -85,17 +75,16 @@ export default function StarObject({ position, repo, characterRef: _characterRef
         </group>
       </Center>
 
-      {/* ✅ store mode 기반 - hover 인터랙션 mesh 제거됨 */}
       <group visible={showLabel}>
         <StarLabel
           starPosition={[0, 0, 0]}
           repoName={repo?.repoName ?? ''}
           active={showLabel}
-          showPressE={isInZone} // ✅ closeup일 땐 press E 숨김
+          showPressE={isInZone}
         />
       </group>
       {mode === 'closeup' && repo && (
-        <StarCloseupBox position={[closeupDev.boxX, closeupDev.boxY, closeupDev.boxZ]} repo={repo} />
+        <StarCloseupBox position={STAR_CLOSEUP_OFFSET} repo={repo} />
       )}
     </group>
   );

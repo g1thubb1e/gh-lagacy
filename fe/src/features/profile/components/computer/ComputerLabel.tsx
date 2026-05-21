@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { R3F_FONTS } from '../../../../constants/font';
-import { useDevControls } from '../../../../hooks/useDevControls';
 
 interface ComputerLabelProps {
   position?: [number, number, number];
@@ -11,21 +10,13 @@ interface ComputerLabelProps {
   showPressE?: boolean;
 }
 
+const LABEL_ROT: [number, number, number] = [0, 1.68, 0];
+const PRESS_E_OFFSET: [number, number, number] = [-1.65, -1.10, 0.25];
+const PRESS_E_BOX_SIZE = 0.28;
+const PRESS_E_FONT_SIZE = 0.22;
+const PRESS_E_KEY_FONT = 0.2;
 
 export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: ComputerLabelProps) {
-  const dev = useDevControls('ComputerLabel', {
-    labelRotX: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotY: { value: 1.68, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    pressEOffsetX: { value: -1.65, min: -2, max: 2, step: 0.05 },
-    pressEOffsetY: { value: -1.10, min: -2, max: 2, step: 0.05 },
-    pressEOffsetZ: { value: 0.25, min: -2, max: 2, step: 0.05 },
-  });
-
-  const PRESS_E_BOX_SIZE = 0.28;
-  const PRESS_E_FONT_SIZE = 0.22;
-  const PRESS_E_KEY_FONT = 0.2;
-
   const typingProgress = useRef(0);
   const textRef = useRef<any>(null);
   const boxGroupRef = useRef<THREE.Group>(null);
@@ -49,14 +40,12 @@ export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: Co
     if (typingProgress.current < 1) {
       typingProgress.current = Math.min(typingProgress.current + delta * 3, 1);
 
-      // 0 ~ 0.7 구간: '> press' 텍스트 타이핑 (클리핑 해제)
       if (textRef.current) {
         const textProgress = Math.min(typingProgress.current / 0.7, 1);
         textRef.current.clipRect = [0, -1, textProgress * 1.5, 1];
         textRef.current.sync?.();
       }
 
-      // 0.6 이후: 'E' 박스 즉시 표시
       if (boxGroupRef.current) {
         boxGroupRef.current.scale.setScalar(typingProgress.current >= 0.6 ? 1 : 0);
       }
@@ -64,11 +53,8 @@ export default function ComputerLabel({ position = [0, 2.2, 0], showPressE }: Co
   });
 
   return (
-    <group position={position} rotation={[dev.labelRotX, dev.labelRotY, dev.labelRotZ]}>
-
-
-      {/* Press E */}
-      <group position={[dev.pressEOffsetX, dev.pressEOffsetY, dev.pressEOffsetZ]} visible={!!showPressE}>
+    <group position={position} rotation={LABEL_ROT}>
+      <group position={PRESS_E_OFFSET} visible={!!showPressE}>
         <Text
           ref={textRef}
           font={R3F_FONTS.pixelKrSmall}

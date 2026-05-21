@@ -2,7 +2,6 @@
 import { useMemo, useEffect, useRef } from 'react';
 import { useAnimations, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import HitboxZone from '../star/HitboxZone';
@@ -11,7 +10,6 @@ import TelescopeLabel from './TelescopeLabel';
 import { useFrame } from '@react-three/fiber';
 import { SkeletonUtils } from 'three-stdlib';
 
-// 모델 프리로드
 useGLTF.preload('/models/profile/observeDesk/table.glb');
 useGLTF.preload('/models/profile/observeDesk/books.glb');
 useGLTF.preload('/models/profile/observeDesk/lantern.glb');
@@ -21,53 +19,44 @@ useGLTF.preload('/models/profile/observeDesk/telescope.glb');
 
 type Centerpiece = 'orrery' | 'galax_tea';
 
+const DESK_ROT_Y = 0.8;
+const DESK_SCALE = 1;
+
+const COLLISION_SIZE: [number, number, number] = [2.15, 1.5, 1.2];
+const COLLISION_ROT_Y = 0.80;
+
+const ORRERY_POS: [number, number, number] = [-0.02, 0.91, 0.4];
+const ORRERY_ROT_Y = 0;
+const ORRERY_SCALE = 3.69;
+
+const GALAX_TEA_POS: [number, number, number] = [-0.02, 1.49, 0.4];
+const GALAX_TEA_SCALE = 0.001;
+
+const TELESCOPE_POS: [number, number, number] = [1.44, 0.96, 0.34];
+const TELESCOPE_ROT_Y = -2.25;
+const TELESCOPE_SCALE = 0.105;
+
+const TELESCOPE_ZONE_POS: [number, number, number] = [0, 0.5, 0.8];
+const TELESCOPE_ZONE_SIZE: [number, number, number] = [2, 1.5, 2.1];
+
+const BOOKS_POS: [number, number, number] = [-0.68, 0.99, -0.24];
+const BOOKS_ROT_Y = 1.25;
+const BOOKS_SCALE = 0.1;
+
 interface ObserveDeskProps {
-  /** 책상 전체의 월드 위치 (그룹 origin) */
   position?: [number, number, number];
-  /** 가운데에 놓을 오브젝트 — 'orrery' 또는 'galax_tea' */
   centerpiece?: Centerpiece;
-  /** 캐릭터 ref — 망원경 트리거 존 충돌 판정용 */
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
-/**
- * 망원경 책상 (observeDesk)
- *
- * 사진 기준 좌→우 배치:
- *   books → lantern → orrery(또는 galax_tea) → telescope (진입점)
- *
- * - 모든 모델 위치/회전/스케일은 Leva(useDevControls)로 실시간 조정 가능.
- *   VITE_USE_LEVA=true 환경에서만 패널이 보입니다.
- * - characterRef를 넘기면 망원경 주변에 HitboxZone이 생성되어
- *   캐릭터 진입 시 telescopeInteractionStore가 'inZone'으로 전환됩니다.
- */
 export default function ObserveDesk({
   position = [-4, 0, -3.9],
   centerpiece = 'orrery',
   characterRef,
 }: ObserveDeskProps) {
-  const desk = useDevControls('ObserveDesk', {
-    posX: { value: position[0], min: -10, max: 10, step: 0.01 },
-    posY: { value: position[1], min: -2, max: 5, step: 0.01 },
-    posZ: { value: position[2], min: -10, max: 10, step: 0.01 },
-    rotY: { value: 0.8, min: -Math.PI, max: Math.PI, step: 0.01 },
-    scale: { value: 1, min: 0.1, max: 5, step: 0.01 },
-  });
-
-  const collisionDev = useDevControls('ObserveDesk Collision', {
-    sizeX: { value: 2.15, min: 0.1, max: 5, step: 0.05 },
-    sizeY: { value: 1.5, min: 0.1, max: 5, step: 0.05 },
-    sizeZ: { value: 1.2, min: 0.1, max: 5, step: 0.05 },
-    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
-    rotY: { value: 0.80, min: -Math.PI, max: Math.PI, step: 0.01 },
-    debug: { value: true },
-  });
-
   return (
     <>
-      <group position={[desk.posX, desk.posY, desk.posZ]} rotation={[0, desk.rotY, 0]} scale={desk.scale}>
+      <group position={position} rotation={[0, DESK_ROT_Y, 0]} scale={DESK_SCALE}>
         <Table />
         <Books />
         {centerpiece === 'orrery' ? <Orrery /> : null}
@@ -75,14 +64,9 @@ export default function ObserveDesk({
         <Telescope characterRef={characterRef} />
       </group>
       <CollisionBox
-        position={[
-          desk.posX + collisionDev.offsetX,
-          desk.posY + collisionDev.offsetY,
-          desk.posZ + collisionDev.offsetZ,
-        ]}
-        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
-        rotation={[0, collisionDev.rotY, 0]}
-        debug={collisionDev.debug}
+        position={position}
+        size={COLLISION_SIZE}
+        rotation={[0, COLLISION_ROT_Y, 0]}
       />
     </>
   );
@@ -91,24 +75,20 @@ export default function ObserveDesk({
 /* ----------------------------- 공통 헬퍼 ----------------------------- */
 
 interface DeskItemProps {
-  name: string;
   url: string;
-  defaultPos?: [number, number, number];
-  defaultRotY?: number;
-  defaultScale?: number;
+  pos?: [number, number, number];
+  rotY?: number;
+  scale?: number;
   materialFix?: 'opaque' | 'alphaTest' | 'transparent';
-  /** 글로우 Outline 연결용 — clone된 scene을 ref에 할당 */
   highlightRef?: React.RefObject<THREE.Object3D | null>;
-  /** primitive 외에 추가로 그룹 안에 렌더할 자식 (라벨/존 등) */
   children?: React.ReactNode;
 }
 
 function DeskItem({
-  name,
   url,
-  defaultPos = [0, 0, 0],
-  defaultRotY = 0,
-  defaultScale = 1,
+  pos = [0, 0, 0],
+  rotY = 0,
+  scale = 1,
   materialFix,
   highlightRef,
   children,
@@ -138,16 +118,8 @@ function DeskItem({
     if (highlightRef) highlightRef.current = cloned;
   }, [cloned, highlightRef]);
 
-  const dev = useDevControls(`ObserveDesk:${name}`, {
-    posX: { value: defaultPos[0], min: -10, max: 5, step: 0.02 },
-    posY: { value: defaultPos[1], min: -2, max: 5, step: 0.02 },
-    posZ: { value: defaultPos[2], min: -5, max: 5, step: 0.02 },
-    rotY: { value: defaultRotY, min: -Math.PI, max: Math.PI, step: 0.01 },
-    scale: { value: defaultScale, min: 0.001, max: 5, step: 0.001 },
-  });
-
   return (
-    <group position={[dev.posX, dev.posY, dev.posZ]} rotation={[0, dev.rotY, 0]} scale={dev.scale}>
+    <group position={pos} rotation={[0, rotY, 0]} scale={scale}>
       <primitive object={cloned} />
       {children}
     </group>
@@ -157,17 +129,16 @@ function DeskItem({
 /* ----------------------------- 개별 모델 ----------------------------- */
 
 function Table() {
-  return <DeskItem name="Table" url="/models/profile/observeDesk/table.glb" defaultPos={[0, 0, 0]} defaultScale={1} />;
+  return <DeskItem url="/models/profile/observeDesk/table.glb" pos={[0, 0, 0]} scale={1} />;
 }
 
 function Books() {
   return (
     <DeskItem
-      name="Books"
       url="/models/profile/observeDesk/books.glb"
-      defaultPos={[-0.68, 0.99, -0.24]}
-      defaultRotY={1.25}
-      defaultScale={0.1}
+      pos={BOOKS_POS}
+      rotY={BOOKS_ROT_Y}
+      scale={BOOKS_SCALE}
     />
   );
 }
@@ -181,7 +152,6 @@ function Orrery() {
   const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
   const { actions, mixer } = useAnimations(animations, cloned);
 
-  // 머티리얼 opaque 보정
   useEffect(() => {
     cloned.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
@@ -192,13 +162,11 @@ function Orrery() {
     });
   }, [cloned]);
 
-  // 마운트 시 ref를 store에 전달, 언마운트 시 정리
   useEffect(() => {
     setOrreryRef(groupRef.current);
     return () => setOrreryRef(null);
   }, [setOrreryRef]);
 
-  // 핑퐁 재생 (기존 그대로)
   useEffect(() => {
     const names = Object.keys(actions);
     names.forEach((name) => {
@@ -222,34 +190,19 @@ function Orrery() {
     mixer.timeScale = speed;
   });
 
-  const dev = useDevControls('ObserveDesk:Orrery', {
-    posX: { value: -0.02, min: -10, max: 5, step: 0.02 },
-    posY: { value: 0.91, min: -2, max: 5, step: 0.02 },
-    posZ: { value: 0.4, min: -5, max: 5, step: 0.02 },
-    rotY: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    scale: { value: 3.69, min: 0.001, max: 5, step: 0.001 },
-  });
-
   return (
-    <group
-      ref={groupRef}
-      position={[dev.posX, dev.posY, dev.posZ]}
-      rotation={[0, dev.rotY, 0]}
-      scale={dev.scale}
-    >
+    <group ref={groupRef} position={ORRERY_POS} rotation={[0, ORRERY_ROT_Y, 0]} scale={ORRERY_SCALE}>
       <primitive object={cloned} />
     </group>
   );
 }
 
-
 function GalaxTea() {
   return (
     <DeskItem
-      name="GalaxTea"
       url="/models/profile/observeDesk/galax_tea.glb"
-      defaultPos={[-0.02, 1.49, 0.4]}
-      defaultScale={0.001}
+      pos={GALAX_TEA_POS}
+      scale={GALAX_TEA_SCALE}
     />
   );
 }
@@ -258,22 +211,13 @@ interface TelescopeProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
-// Telescope 컴포넌트 전체 교체
 function Telescope({ characterRef }: TelescopeProps) {
   const mode = useTelescopeInteractionStore((s) => s.mode);
   const enterZone = useTelescopeInteractionStore((s) => s.enterZone);
   const exitZone = useTelescopeInteractionStore((s) => s.exitZone);
 
-  const handleEnter = () => {
-    enterZone();
-  };
-  const handleExit = () => {
-    exitZone();
-  };
-
   const { scene } = useGLTF('/models/profile/observeDesk/telescope.glb');
 
-  // ObserveDesk.tsx Telescope 컴포넌트의 useMemo 안에 추가
   const cloned = useMemo(() => {
     const c = scene.clone(true);
     c.traverse((obj) => {
@@ -289,7 +233,6 @@ function Telescope({ characterRef }: TelescopeProps) {
     return c;
   }, [scene]);
 
-  // Outline 적용을 위해 mesh 리스트 수집 및 zone 상태에 따라 outlineStore 업데이트
   const setSelectedMeshes = useOutlineStore((s) => s.setSelectedMeshes);
   const clearSelection = useOutlineStore((s) => s.clearSelection);
   const myMeshesRef = useRef<THREE.Mesh[]>([]);
@@ -314,39 +257,20 @@ function Telescope({ characterRef }: TelescopeProps) {
     }
   }, [mode, setSelectedMeshes, clearSelection]);
 
-  const dev = useDevControls('ObserveDesk:Telescope', {
-    posX: { value: 1.44, min: -10, max: 5, step: 0.02 },
-    posY: { value: 0.96, min: -2, max: 5, step: 0.02 },
-    posZ: { value: 0.34, min: -5, max: 5, step: 0.02 },
-    rotY: { value: -2.25, min: -Math.PI, max: Math.PI, step: 0.01 },
-    scale: { value: 0.105, min: 0.001, max: 5, step: 0.001 },
-  });
-
-  const zone = useDevControls('Telescope:Zone', {
-    posX: { value: 0, min: -3, max: 3, step: 0.1 },
-    posY: { value: 0.5, min: 0, max: 3, step: 0.1 },
-    posZ: { value: 0.8, min: -3, max: 3, step: 0.1 },
-    sizeX: { value: 2, min: 0.5, max: 5, step: 0.1 },
-    sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
-    sizeZ: { value: 2.1, min: 0.5, max: 5, step: 0.1 },
-    debug: { value: false },
-  });
-
   return (
     <>
-      <group position={[dev.posX, dev.posY, dev.posZ]} rotation={[0, dev.rotY, 0]} scale={dev.scale}>
+      <group position={TELESCOPE_POS} rotation={[0, TELESCOPE_ROT_Y, 0]} scale={TELESCOPE_SCALE}>
         <primitive object={cloned} />
         <TelescopeLabel position={[1.1, 10.3, 6.0]} showPressE={mode === 'inZone' || mode === 'confirming'} />
       </group>
 
       {characterRef && (
         <HitboxZone
-          position={[zone.posX, zone.posY, zone.posZ]}
-          size={[zone.sizeX, zone.sizeY, zone.sizeZ]}
+          position={TELESCOPE_ZONE_POS}
+          size={TELESCOPE_ZONE_SIZE}
           characterRef={characterRef}
-          onEnter={handleEnter}
-          onExit={handleExit}
-          debug={zone.debug}
+          onEnter={enterZone}
+          onExit={exitZone}
         />
       )}
     </>

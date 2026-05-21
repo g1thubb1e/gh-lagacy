@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { R3F_FONTS } from '../../../../constants/font';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import RepoListLabel from './RepoListLabel';
 import RepoListCloseupBox from './RepoListCloseupBox';
@@ -22,29 +21,17 @@ const PANEL_H = 1.5;
 const PANEL_D = 0.04;
 const CYAN = '#00ffff';
 
+const REPO_LIST_POS_DEFAULT: [number, number, number] = [3.1, 1.5, 1.7];
+const REPO_LIST_ROT_Y = -2;
+const REPO_LIST_COLLISION_SIZE: [number, number, number] = [0.65, 1.5, 1.4];
+const REPO_LIST_COLLISION_OFFSET_X = -0.15;
+
 export default function RepoListObject({
   position,
   repos,
 }: RepoListObjectProps) {
-  const dev = useDevControls('RepoListObject', {
-    posX: { value: 3.1, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: 1.7, min: -10, max: 10, step: 0.1 },
-    rotY: { value: -2, min: -Math.PI, max: Math.PI, step: 0.01 },
-  });
-
-  const collisionDev = useDevControls('RepoListObject Collision', {
-    sizeX: { value: 0.65, min: 0.1, max: 5, step: 0.05 },
-    sizeY: { value: 1.5, min: 0.1, max: 5, step: 0.05 },
-    sizeZ: { value: 1.4, min: 0.1, max: 5, step: 0.05 },
-    offsetX: { value: -0.15, min: -2, max: 2, step: 0.05 },
-    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
-    debug: { value: true },
-  });
-
-  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
-  const finalRotation: [number, number, number] = [0, dev.rotY, 0];
+  const finalPosition: [number, number, number] = position ?? REPO_LIST_POS_DEFAULT;
+  const finalRotation: [number, number, number] = [0, REPO_LIST_ROT_Y, 0];
 
   const outerGroupRef = useRef<THREE.Group>(null);
   const bobGroupRef = useRef<THREE.Group>(null);
@@ -192,13 +179,8 @@ export default function RepoListObject({
         {mode === 'closeup' && repos && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
       </group>
       <CollisionBox
-        position={[
-          finalPosition[0] + collisionDev.offsetX,
-          finalPosition[1] + collisionDev.offsetY,
-          finalPosition[2] + collisionDev.offsetZ,
-        ]}
-        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
-        debug={collisionDev.debug}
+        position={[finalPosition[0] + REPO_LIST_COLLISION_OFFSET_X, finalPosition[1], finalPosition[2]]}
+        size={REPO_LIST_COLLISION_SIZE}
       />
     </>
   );

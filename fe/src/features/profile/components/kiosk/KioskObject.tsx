@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { useGLTF, Center } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { SkeletonUtils } from 'three-stdlib';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import KioskCloseupPanel from './KioskCloseupPanel';
@@ -16,29 +15,16 @@ interface KioskObjectProps {
   characterRef: React.RefObject<THREE.Group | null>;
 }
 
+const KIOSK_POS_DEFAULT: [number, number, number] = [3.7, 1.4, -2.5];
+const KIOSK_ROT_Y = 1.55;
+const KIOSK_SCALE = 1.0;
+const KIOSK_COLLISION_SIZE: [number, number, number] = [0.9, 1.8, 0.9];
+
 useGLTF.preload('/models/profile/gridPanel.glb');
 
 export default function KioskObject({ position }: KioskObjectProps) {
-  const dev = useDevControls('KioskObject', {
-    posX: { value: 3.7, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.4, min: -2, max: 5, step: 0.1 },
-    posZ: { value: -2.5, min: -10, max: 10, step: 0.1 },
-    rotY: { value: 1.55, min: -Math.PI, max: Math.PI, step: 0.05 },
-    scale: { value: 1.0, min: 0.1, max: 3, step: 0.05 },
-  });
-
-  const collisionDev = useDevControls('KioskObject Collision', {
-    sizeX: { value: 0.9, min: 0.1, max: 5, step: 0.05 },
-    sizeY: { value: 1.8, min: 0.1, max: 5, step: 0.05 },
-    sizeZ: { value: 0.9, min: 0.1, max: 5, step: 0.05 },
-    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
-    debug: { value: true },
-  });
-
-  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
-  const finalRotation: [number, number, number] = [0, dev.rotY, 0];
+  const finalPosition: [number, number, number] = position ?? KIOSK_POS_DEFAULT;
+  const finalRotation: [number, number, number] = [0, KIOSK_ROT_Y, 0];
 
   const { scene } = useGLTF('/models/profile/gridPanel.glb');
   const cloned = useMemo(() => SkeletonUtils.clone(scene), [scene]);
@@ -139,7 +125,7 @@ export default function KioskObject({ position }: KioskObjectProps) {
       {/* 키오스크 3D 모델 */}
       <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation} visible={!isWalking}>
         <Center bottom>
-          <primitive object={cloned} scale={dev.scale} />
+          <primitive object={cloned} scale={KIOSK_SCALE} />
         </Center>
 
         <group visible={isInZone}>
@@ -147,15 +133,7 @@ export default function KioskObject({ position }: KioskObjectProps) {
         </group>
       </group>
 
-      <CollisionBox
-        position={[
-          finalPosition[0] + collisionDev.offsetX,
-          finalPosition[1] + collisionDev.offsetY,
-          finalPosition[2] + collisionDev.offsetZ,
-        ]}
-        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
-        debug={collisionDev.debug}
-      />
+      <CollisionBox position={finalPosition} size={KIOSK_COLLISION_SIZE} />
 
       {/* alignGroup: screenMesh의 world transform을 따라가는 형제 group
           KioskCloseupPanel의 Html은 이 좌표계 기준으로 렌더됨 → 화면과 평행 */}

@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useGLTF, Center } from '@react-three/drei';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
 import { useOutlineStore } from '../../stores/outlineStore';
 import ComputerLabel from './ComputerLabel';
@@ -14,39 +13,18 @@ interface ComputerObjectProps {
   characterRef?: React.RefObject<THREE.Object3D | null>;
 }
 
+const COMPUTER_POS_DEFAULT: [number, number, number] = [-4.4, 1.0, -0.8];
+const COMPUTER_ROT_Y = -0.05;
+const COMPUTER_SCALE = 0.60;
+const COMPUTER_ZONE_POS: [number, number, number] = [0.5, -0.4, 0.5];
+const COMPUTER_ZONE_SIZE: [number, number, number] = [2.5, 1.5, 2.0];
+const COMPUTER_COLLISION_SIZE: [number, number, number] = [1.4, 1.5, 1.0];
+
 useGLTF.preload('/models/profile/computer.glb');
 
 export default function ComputerObject({ position, characterRef }: ComputerObjectProps) {
-  const dev = useDevControls('ComputerObject', {
-    posX: { value: -4.4, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.0, min: -2, max: 5, step: 0.1 },
-    posZ: { value: -0.8, min: -10, max: 10, step: 0.1 },
-    rotY: { value: -0.05, min: -Math.PI, max: Math.PI, step: 0.05 },
-    scale: { value: 0.60, min: 0.1, max: 3, step: 0.05 },
-  });
-
-  const collisionDev = useDevControls('ComputerObject Collision', {
-    sizeX: { value: 1.4, min: 0.1, max: 5, step: 0.05 },
-    sizeY: { value: 1.5, min: 0.1, max: 5, step: 0.05 },
-    sizeZ: { value: 1.0, min: 0.1, max: 5, step: 0.05 },
-    offsetX: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetY: { value: 0, min: -2, max: 2, step: 0.05 },
-    offsetZ: { value: 0, min: -2, max: 2, step: 0.05 },
-    debug: { value: true },
-  });
-
-  const zone = useDevControls('ComputerZone', {
-    posX: { value: 0.5, min: -5, max: 5, step: 0.1 },
-    posY: { value: -0.4, min: -5, max: 5, step: 0.1 },
-    posZ: { value: 0.5, min: -5, max: 5, step: 0.1 },
-    sizeX: { value: 2.5, min: 0.5, max: 8, step: 0.1 },
-    sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
-    sizeZ: { value: 2.0, min: 0.5, max: 8, step: 0.1 },
-    debug: { value: false },
-  });
-
-  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
-  const finalRotation: [number, number, number] = [0, dev.rotY, 0];
+  const finalPosition: [number, number, number] = position ?? COMPUTER_POS_DEFAULT;
+  const finalRotation: [number, number, number] = [0, COMPUTER_ROT_Y, 0];
 
   const { scene } = useGLTF('/models/profile/computer.glb');
   const cloned = useMemo(() => scene.clone(true), [scene]);
@@ -120,7 +98,7 @@ export default function ComputerObject({ position, characterRef }: ComputerObjec
     <>
       <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
         <Center bottom>
-          <primitive object={cloned} scale={dev.scale} />
+          <primitive object={cloned} scale={COMPUTER_SCALE} />
         </Center>
 
         <group visible={showLabel}>
@@ -132,24 +110,16 @@ export default function ComputerObject({ position, characterRef }: ComputerObjec
 
         {characterRef && (
           <HitboxZone
-            position={[zone.posX, zone.posY, zone.posZ]}
-            size={[zone.sizeX, zone.sizeY, zone.sizeZ]}
+            position={COMPUTER_ZONE_POS}
+            size={COMPUTER_ZONE_SIZE}
             characterRef={characterRef}
             onEnter={enterComputerZone}
             onExit={exitComputerZone}
-            debug={zone.debug}
+            debug={false}
           />
         )}
       </group>
-      <CollisionBox
-        position={[
-          finalPosition[0] + collisionDev.offsetX,
-          finalPosition[1] + collisionDev.offsetY,
-          finalPosition[2] + collisionDev.offsetZ,
-        ]}
-        size={[collisionDev.sizeX, collisionDev.sizeY, collisionDev.sizeZ]}
-        debug={collisionDev.debug}
-      />
+      <CollisionBox position={finalPosition} size={COMPUTER_COLLISION_SIZE} />
     </>
   );
 }
