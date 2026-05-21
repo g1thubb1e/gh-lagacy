@@ -27,7 +27,7 @@ interface ContributionGridProps {
   highlightCell?: { row: number; col: number } | null;
 }
 
-function CellInstances({ positions, level, material }: {
+function CellInstances({ positions, material }: {
   positions: [number, number, number][];
   level: number;
   material: THREE.MeshStandardMaterial;

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useInputLockStore } from '../../stores/inputLockStore';
