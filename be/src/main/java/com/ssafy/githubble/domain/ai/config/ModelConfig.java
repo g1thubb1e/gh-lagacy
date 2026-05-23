@@ -31,8 +31,8 @@ public class ModelConfig {
                 //.maxTokens(maxTokens)
                 .maxCompletionTokens(maxTokens)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
-                .logRequests(true)
-                .logResponses(true)
+                .logRequests(false)
+                .logResponses(false)
                 .build();
     }
 
@@ -51,8 +51,8 @@ public class ModelConfig {
                 .temperature(temperature)
                 .maxCompletionTokens(maxTokens)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
-                .logRequests(true)
-                .logResponses(true)
+                .logRequests(false)
+                .logResponses(false)
                 .build();
     }
 
@@ -69,8 +69,8 @@ public class ModelConfig {
                 .temperature(0.0)
                 .maxCompletionTokens(16)
                 .timeout(Duration.ofSeconds(timeoutSeconds))
-                .logRequests(true)
-                .logResponses(true)
+                .logRequests(false)
+                .logResponses(false)
                 .build();
     }
 

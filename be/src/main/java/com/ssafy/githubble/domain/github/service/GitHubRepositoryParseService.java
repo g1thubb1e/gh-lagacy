@@ -77,9 +77,11 @@ public class GitHubRepositoryParseService {
         validate(owner, repo);
         log.info("loading github access token for {}/{}", owner, repo);
         String githubAccessToken = getGithubAccessToken(appuserId);
+        logParseEvent("load_token", owner, repo, null, "succeeded", "-");
 
         log.info("requesting repository metadata for {}/{}", owner, repo);
         GitHubRepositoryApiResponse repository = gitHubApiClient.getRepository(githubAccessToken, owner, repo);
+        logParseEvent("repository_metadata", owner, repo, null, "succeeded", "defaultBranch=" + repository.defaultBranch());
         log.info("repository metadata loaded for {}/{}: defaultBranch={}", owner, repo, repository.defaultBranch());
         validatePublicRepository(repository);
         log.info("upserting repository entity for {}/{}", owner, repo);
@@ -88,6 +90,8 @@ public class GitHubRepositoryParseService {
 
         log.info("requesting language statistics for {}/{}", owner, repo);
         Map<String, Long> languages = gitHubApiClient.getLanguages(githubAccessToken, owner, repo);
+        logParseEvent("language_statistics", owner, repo, null, "succeeded",
+                "languageCount=" + (languages == null ? 0 : languages.size()));
         log.info("language statistics loaded for {}/{}: languageCount={}", owner, repo,
                 languages == null ? 0 : languages.size());
 
@@ -95,16 +99,22 @@ public class GitHubRepositoryParseService {
         log.info("requesting open pull request count for {}/{}", owner, repo);
         long openPullRequestCount = gitHubApiClient.countOpenPullRequests(githubAccessToken, owner, repo);
         long openIssueCount = Math.max(0L, openIssueAndPullRequestCount - openPullRequestCount);
+        logParseEvent("issue_pr_count", owner, repo, null, "succeeded",
+                "issuesOnly=" + openIssueCount + " pullRequests=" + openPullRequestCount);
         log.info("issue/pr counts loaded for {}/{}: issuesOnly={}, pullRequests={}, combined={}",
                 owner, repo, openIssueCount, openPullRequestCount, openIssueAndPullRequestCount);
 
         log.info("loading repository tree for {}/{} on ref={}", owner, repo, repository.defaultBranch());
         GitHubTreeApiResponse tree = getTreeWithCache(githubAccessToken, repositoryEntity, owner, repo, repository.defaultBranch());
+        logParseEvent("tree_load", owner, repo, repository.defaultBranch(), "succeeded",
+                "truncated=" + (tree != null && tree.truncated()));
         log.info("repository tree loaded for {}/{}: truncated={}", owner, repo, tree != null && tree.truncated());
 
         List<String> warnings = new ArrayList<>();
         log.info("loading readme for {}/{}", owner, repo);
         GitHubReadmeInfo readme = parseReadme(githubAccessToken, owner, repo, warnings);
+        logParseEvent("readme_load", owner, repo, repository.defaultBranch(), "succeeded",
+                "exists=" + (readme != null) + " warnings=" + warnings.size());
         log.info("readme processed for {}/{}: exists={}, warnings={}", owner, repo, readme != null, warnings.size());
 
         log.info("parsing tree files for {}/{}", owner, repo);
@@ -113,7 +123,11 @@ public class GitHubRepositoryParseService {
 
         log.info("extracting config files for {}/{}", owner, repo);
         List<GitHubConfigFile> configFiles = parseConfigFiles(treeFiles);
+        logParseEvent("config_extract", owner, repo, repository.defaultBranch(), "succeeded",
+                "configCount=" + configFiles.size());
         log.info("config files extracted for {}/{}: configCount={}", owner, repo, configFiles.size());
+        logParseEvent("parse_completed", owner, repo, repository.defaultBranch(), "succeeded",
+                "fileCount=" + treeFiles.size() + " configCount=" + configFiles.size());
         log.info("repository parse completed for {}/{}", owner, repo);
 
         return new ParsedRepositoryResponse(
@@ -259,6 +273,20 @@ public class GitHubRepositoryParseService {
         }
     }
 
+    private void logParseEvent(String event, String owner, String repo, String ref, String status, String details) {
+        log.info("github.parse.event event={} owner={} repo={} ref={} status={} details={}",
+                event,
+                owner,
+                repo,
+                ref == null || ref.isBlank() ? "-" : ref,
+                status,
+                details == null || details.isBlank() ? "-" : details);
+    }
+
+    private String cacheFailureDetails(RuntimeException e) {
+        return "errorCode=github_cache_failed exceptionType=" + e.getClass().getName();
+    }
+
     private boolean isFresh(LocalDateTime fetchedAt) {
         return fetchedAt != null && fetchedAt.isAfter(LocalDateTime.now().minusHours(CACHE_TTL_HOURS));
     }
@@ -295,8 +323,14 @@ public class GitHubRepositoryParseService {
 
     private GitHubTreeApiResponse getTreeWithCache(String githubAccessToken, GitHubRepositoryEntity repositoryEntity,
                                                    String owner, String repo, String ref) {
-        Optional<GitHubRepositoryTreeCache> savedCache = gitHubRepositoryTreeCacheRepository
-                .findByRepositoryRepoIdAndRef(repositoryEntity.getRepoId(), ref);
+        Optional<GitHubRepositoryTreeCache> savedCache;
+        try {
+            savedCache = gitHubRepositoryTreeCacheRepository
+                    .findByRepositoryRepoIdAndRef(repositoryEntity.getRepoId(), ref);
+        } catch (RuntimeException e) {
+            logParseEvent("tree_cache_load", owner, repo, ref, "failed", cacheFailureDetails(e));
+            throw e;
+        }
         if (savedCache.isPresent() && isFresh(savedCache.get().getFetchedAt())) {
             GitHubRepositoryTreeCache cache = savedCache.get();
             return deserializeTree(cache.getTreeJson());
@@ -307,13 +341,18 @@ public class GitHubRepositoryParseService {
         if (savedCache.isPresent()) {
             savedCache.get().refresh(tree == null ? null : tree.sha(), tree != null && tree.truncated(), treeJson);
         } else {
-            gitHubRepositoryTreeCacheRepository.save(new GitHubRepositoryTreeCache(
-                    repositoryEntity,
-                    ref,
-                    tree == null ? null : tree.sha(),
-                    tree != null && tree.truncated(),
-                    treeJson
-            ));
+            try {
+                gitHubRepositoryTreeCacheRepository.save(new GitHubRepositoryTreeCache(
+                        repositoryEntity,
+                        ref,
+                        tree == null ? null : tree.sha(),
+                        tree != null && tree.truncated(),
+                        treeJson
+                ));
+            } catch (RuntimeException e) {
+                logParseEvent("tree_cache_save", owner, repo, ref, "failed", cacheFailureDetails(e));
+                throw e;
+            }
         }
         return tree;
     }

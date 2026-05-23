@@ -68,7 +68,6 @@ public class HybridRetriever {
 //
 //        List<VectorRetriever.ScoredResult> topResults = ranked.stream().limit(topK).toList();
 //        log.info("HybridRetriever: archId={}, merged={}, returned={}", archId, merged.size(), topResults.size());
-//        log.debug("HybridRetriever query='{}'", query);
 //        return topResults;
 //    }
 

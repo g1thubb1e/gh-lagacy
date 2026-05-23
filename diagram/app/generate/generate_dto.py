@@ -42,6 +42,12 @@ class GenerateRequest(BaseModel):
         description="BE/GD 로그를 연결하기 위한 owner/repo 형식의 저장소 식별자입니다.",
         examples=["openai/openai-python"],
     )
+    generation_run_id: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("generationRunId", "generation_run_id"),
+        description="BE generation 1회 실행 단위 로그 상관관계 식별자입니다.",
+        examples=["550e8400-e29b-41d4-a716-446655440000"],
+    )
 
 
 class ErrorResponse(BaseModel):

@@ -78,27 +78,29 @@ public class GitHubRepositoryGenerationService {
                     "이미 실행 중인 생성 작업", jobId, owner, repo, appuserId);
             return;
         }
+        String generationRunId = UUID.randomUUID().toString();
         executor.execute(() -> {
             long startedAt = System.currentTimeMillis();
             AtomicReference<String> currentStage = new AtomicReference<>("generation_started");
             String commitSha = null;
             try {
-                log.info("generation.event event=generation_started eventName={} ownerRepo={} owner={} repo={} appuserId={}",
-                        "생성 작업 시작", jobId, owner, repo, appuserId);
+                log.info("generation.event event=generation_started eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={}",
+                        "생성 작업 시작", jobId, generationRunId, owner, repo, appuserId);
 
                 currentStage.set("resolve_commit_sha");
                 long stageStartedAt = System.currentTimeMillis();
-                logStageStarted(jobId, owner, repo, appuserId, null, currentStage.get());
+                logStageStarted(jobId, generationRunId, owner, repo, appuserId, null, currentStage.get());
                 commitSha = getDefaultBranchLatestCommitSha(appuserId, owner, repo);
-                logStageCompleted(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
+                logStageCompleted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
 
                 currentStage.set("load_github_token");
                 stageStartedAt = System.currentTimeMillis();
-                logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+                logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
                 String githubAccessToken = githubAccessTokenProvider.getGithubAccessToken(appuserId);
-                log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} tokenPresent={} elapsedMs={}",
+                log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} tokenPresent={} elapsedMs={}",
                         "생성 단계 완료",
                         jobId,
+                        generationRunId,
                         owner,
                         repo,
                         appuserId,
@@ -108,19 +110,20 @@ public class GitHubRepositoryGenerationService {
                         githubAccessToken != null && !githubAccessToken.isBlank(),
                         System.currentTimeMillis() - stageStartedAt);
 
-                runSequential(appuserId, owner, repo, commitSha, jobId, githubAccessToken, currentStage);
+                runSequential(appuserId, owner, repo, commitSha, jobId, generationRunId, githubAccessToken, currentStage);
                 currentStage.set("job_complete");
                 if(jobManager.completeCheck(jobId)){
                     jobManager.send(jobId, GenerationJobEvent.JOB_COMPLETED, "전체 작업 완료");
                     jobManager.complete(jobId);
                 }
-                log.info("generation.event event=generation_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} elapsedMs={}",
-                        "생성 작업 완료", jobId, owner, repo, appuserId, commitSha, System.currentTimeMillis() - startedAt);
+                log.info("generation.event event=generation_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} elapsedMs={}",
+                        "생성 작업 완료", jobId, generationRunId, owner, repo, appuserId, commitSha, System.currentTimeMillis() - startedAt);
             } catch (Exception e) {
                 Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
-                log.error("generation.event event=generation_failed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} errorType={} errorMessage={} elapsedMs={}",
+                log.error("generation.event event=generation_failed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} errorType={} elapsedMs={}",
                         "생성 작업 실패",
                         jobId,
+                        generationRunId,
                         owner,
                         repo,
                         appuserId,
@@ -128,10 +131,8 @@ public class GitHubRepositoryGenerationService {
                         currentStage.get(),
                         stageName(currentStage.get()),
                         cause.getClass().getName(),
-                        cause.getMessage(),
-                        System.currentTimeMillis() - startedAt,
-                        cause);
-                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURRED, "작업 중 오류가 발생하여 비정상 종료합니다.\n" + cause.getMessage());
+                        System.currentTimeMillis() - startedAt);
+                jobManager.send(jobId, GenerationJobEvent.ERROR_OCCURRED, "작업 중 오류가 발생하여 비정상 종료합니다.");
                 jobManager.complete(jobId);
             }
         });
@@ -158,10 +159,10 @@ public class GitHubRepositoryGenerationService {
     }
 
     private void runSequential(Long appuserId, String owner, String repo, String commitSha, String jobId,
-                               String githubAccessToken, AtomicReference<String> currentStage) {
+                               String generationRunId, String githubAccessToken, AtomicReference<String> currentStage) {
         currentStage.set("parsing");
         long stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "github 파싱 작업 시작");
         GitHubRepositoryEntity gitHubRepositoryEntity;
         try {
@@ -171,9 +172,9 @@ public class GitHubRepositoryGenerationService {
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));
             jobManager.jobCompleted(
                     jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.PARSING);
-            logStageCompleted(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
+            logStageCompleted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
 
@@ -184,9 +185,10 @@ public class GitHubRepositoryGenerationService {
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "테크 스택 생성 작업 시작");
         if(summary.isPresent()){
             currentStage.set("summary_cache_hit");
-            log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} repoId={} reason={}",
+            log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} repoId={} reason={}",
                     "생성 단계 완료",
                     jobId,
+                    generationRunId,
                     owner,
                     repo,
                     appuserId,
@@ -208,14 +210,15 @@ public class GitHubRepositoryGenerationService {
 
         currentStage.set("gitdiagram_request");
         stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         List<GitDiagramStreamEvent> events;
         try {
-            events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha, jobId);
+            events = gitDiagramClient.requestSetup(owner, repo, githubAccessToken, commitSha, jobId, generationRunId);
             log.info(
-                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} eventCount={} statuses={} elapsedMs={}",
+                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} eventCount={} statuses={} elapsedMs={}",
                     "생성 단계 완료",
                     jobId,
+                    generationRunId,
                     owner,
                     repo,
                     appuserId,
@@ -229,20 +232,21 @@ public class GitHubRepositoryGenerationService {
             jobManager.jobCompleted(
                     jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
 
         currentStage.set("explanation_extract");
         stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         String explanation;
         try {
             explanation = extractExplanation(events);
             log.info(
-                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} explanationPresent={} explanationLength={} elapsedMs={}",
+                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} explanationPresent={} explanationLength={} elapsedMs={}",
                     "생성 단계 완료",
                     jobId,
+                    generationRunId,
                     owner,
                     repo,
                     appuserId,
@@ -254,33 +258,34 @@ public class GitHubRepositoryGenerationService {
                     System.currentTimeMillis() - stageStartedAt
             );
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
 
         currentStage.set("explanation_save");
         stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         try {
             saveExplanation(gitHubRepositoryEntity, explanation);
             jobManager.jobCompleted(
                     jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
-            logStageCompleted(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
+            logStageCompleted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
 
         currentStage.set("tech_stack_extract");
         stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         List<String> techStacks;
         try {
             techStacks = extractTechStacks(events);
             log.info(
-                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} techStackCount={} techStacks={} elapsedMs={}",
+                    "generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} techStackCount={} techStacks={} elapsedMs={}",
                     "생성 단계 완료",
                     jobId,
+                    generationRunId,
                     owner,
                     repo,
                     appuserId,
@@ -292,34 +297,35 @@ public class GitHubRepositoryGenerationService {
                     System.currentTimeMillis() - stageStartedAt
             );
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
 
         currentStage.set("tech_stack_save");
         stageStartedAt = System.currentTimeMillis();
-        logStageStarted(jobId, owner, repo, appuserId, commitSha, currentStage.get());
+        logStageStarted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get());
         try {
             saveTechStacks(gitHubRepositoryEntity, techStacks);
             jobManager.jobCompleted(
                     jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.TECH_STACK);
-            logStageCompleted(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
+            logStageCompleted(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt);
         } catch (RuntimeException e) {
-            logStageFailed(jobId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
+            logStageFailed(jobId, generationRunId, owner, repo, appuserId, commitSha, currentStage.get(), stageStartedAt, e);
             throw e;
         }
     }
 
-    private void logStageStarted(String jobId, String owner, String repo, Long appuserId, String commitSha, String stage) {
-        log.info("generation.event event=generation_stage_started eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={}",
-                "생성 단계 시작", jobId, owner, repo, appuserId, commitSha, stage, stageName(stage));
+    private void logStageStarted(String jobId, String generationRunId, String owner, String repo, Long appuserId, String commitSha, String stage) {
+        log.info("generation.event event=generation_stage_started eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={}",
+                "생성 단계 시작", jobId, generationRunId, owner, repo, appuserId, commitSha, stage, stageName(stage));
     }
 
-    private void logStageCompleted(String jobId, String owner, String repo, Long appuserId, String commitSha,
+    private void logStageCompleted(String jobId, String generationRunId, String owner, String repo, Long appuserId, String commitSha,
                                    String stage, long stageStartedAt) {
-        log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} elapsedMs={}",
+        log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} elapsedMs={}",
                 "생성 단계 완료",
                 jobId,
+                generationRunId,
                 owner,
                 repo,
                 appuserId,
@@ -329,11 +335,12 @@ public class GitHubRepositoryGenerationService {
                 System.currentTimeMillis() - stageStartedAt);
     }
 
-    private void logStageFailed(String jobId, String owner, String repo, Long appuserId, String commitSha,
+    private void logStageFailed(String jobId, String generationRunId, String owner, String repo, Long appuserId, String commitSha,
                                 String stage, long stageStartedAt, RuntimeException e) {
-        log.error("generation.event event=generation_stage_failed eventName={} ownerRepo={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} errorType={} errorMessage={} elapsedMs={}",
+        log.error("generation.event event=generation_stage_failed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} errorType={} elapsedMs={}",
                 "생성 단계 실패",
                 jobId,
+                generationRunId,
                 owner,
                 repo,
                 appuserId,
@@ -341,9 +348,7 @@ public class GitHubRepositoryGenerationService {
                 stage,
                 stageName(stage),
                 e.getClass().getName(),
-                e.getMessage(),
-                System.currentTimeMillis() - stageStartedAt,
-                e);
+                System.currentTimeMillis() - stageStartedAt);
     }
 
     private String stageName(String stage) {

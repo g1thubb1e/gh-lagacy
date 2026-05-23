@@ -80,7 +80,8 @@ public class IngestionService {
             try {
                 embeddingStore.removeAll(MetadataFilterBuilder.metadataKey("archId").isEqualTo(archId));
             } catch (Exception ce) {
-                log.warn("Compensation removeAll failed for archId={}", archId, ce);
+                log.warn("ai.ingestion.event event=compensation_remove_all_failed archId={} errorType={}",
+                        archId, ce.getClass().getName());
                 e.addSuppressed(ce);
             }
             throw new BusinessException(ErrorCode.FAIL, "Ingestion failed for archId=" + archId);

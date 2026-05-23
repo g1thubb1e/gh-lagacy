@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import suppress
+import hashlib
 import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -51,6 +52,10 @@ DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED_ERROR = (
     "upstream API quota is exhausted. I'm a solo student engineer running this "
     "free and open source, so please try again later."
 )
+GENERIC_GENERATION_ERROR_MESSAGE = "Generation failed. Please retry generation."
+GENERIC_COST_ESTIMATION_ERROR_MESSAGE = "Failed to estimate generation cost."
+GENERIC_GRAPH_VALIDATION_ERROR_MESSAGE = "Graph generation remained invalid after retry attempts. Please retry generation."
+GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE = "Compiled Mermaid failed validation."
 HARD_GENERATION_INPUT_TOKEN_LIMIT = 195_000
 PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
     "Private repositories are not supported. Please use a public repository."
@@ -59,6 +64,47 @@ PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
 
 def _sse_message(payload: dict[str, Any]) -> str:
     return f"data: {json.dumps(payload)}\n\n"
+
+
+def _safe_len(value: Any) -> int:
+    if value is None:
+        return 0
+    return len(str(value))
+
+
+def _safe_hash(value: Any) -> str:
+    if value is None:
+        return "none"
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:16]
+
+
+def _safe_error_type(exc: BaseException | None) -> str:
+    return exc.__class__.__name__ if exc is not None else "unknown"
+
+
+def _graph_attempt_public(attempt: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "attempt": attempt.get("attempt"),
+        "status": attempt.get("status"),
+        "rawOutputChars": attempt.get("rawOutputChars", 0),
+        "rawOutputHash": attempt.get("rawOutputHash", "none"),
+        "nodeCount": attempt.get("nodeCount"),
+        "edgeCount": attempt.get("edgeCount"),
+        "techStackCount": attempt.get("techStackCount"),
+        "validationFeedbackChars": attempt.get("validationFeedbackChars", 0),
+        "validationFeedbackHash": attempt.get("validationFeedbackHash", "none"),
+        "createdAt": attempt.get("createdAt"),
+    }
+
+
+def _audit_public(audit: dict[str, Any] | None) -> dict[str, Any] | None:
+    if audit is None:
+        return None
+    return {
+        key: value
+        for key, value in audit.items()
+        if key not in {"graph", "compiledDiagram", "validationError", "compilerError", "graphAttempts", "explanation", "techStacks"}
+    } | {"graphAttempts": [_graph_attempt_public(attempt) for attempt in audit.get("graphAttempts", [])]}
 
 
 def _stream_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
@@ -76,7 +122,7 @@ def _stream_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "latest_session_audit",
     ):
         if key in payload:
-            event[key] = payload[key]
+            event[key] = _audit_public(payload[key]) if key == "latest_session_audit" else payload[key]
     if payload.get("status") == "explanation" and "explanation" in payload:
         event["data"] = {"explanation": payload["explanation"]}
     if payload.get("status") == "tech_stack" and "tech_stacks" in payload:
@@ -156,14 +202,11 @@ def _repo_log_fields(parsed: GenerateRequest, audit: dict[str, Any] | None = Non
         "repo": parsed.repo,
         "commit_sha": parsed.commit_sha,
         "owner_repo": parsed.owner_repo,
+        "generation_run_id": parsed.generation_run_id,
     }
     if audit is not None:
         fields["session_id"] = audit.get("sessionId")
     return fields
-
-
-def _safe_len(value: str | None) -> int:
-    return len(value or "")
 
 
 def _is_openai_quota_exhausted_error(message: str) -> bool:
@@ -186,7 +229,7 @@ def _normalize_generation_error(
             "DEFAULT_OPENAI_KEY_QUOTA_EXHAUSTED",
         )
 
-    return message, "STREAM_FAILED"
+    return GENERIC_GENERATION_ERROR_MESSAGE, "STREAM_FAILED"
 
 
 def _create_session_audit(*, session_id: str, model: str) -> dict[str, Any]:
@@ -262,6 +305,7 @@ def _ingest_payload(payload: dict[str, Any]) -> dict[str, Any]:
 
 async def get_generation_cost(request: Request, parsed_request: GenerateRequest | None = None):
     timer = Timer()
+    parsed: GenerateRequest | None = None
     try:
         if parsed_request is None:
             payload = await request.json()
@@ -285,6 +329,7 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
             readme=github_data.readme,
             username=parsed.username,
             repo=parsed.repo,
+            generation_run_id=parsed.generation_run_id,
         )
         pricing = estimate["pricing"]
 
@@ -303,14 +348,13 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
         }
         log_event(
             "generate.cost.success",
-            username=parsed.username,
-            repo=parsed.repo,
+            **_repo_log_fields(parsed),
             elapsed_ms=timer.elapsed_ms(),
             model=model,
         )
         return JSONResponse(response_payload)
     except PrivateRepositoryUnsupportedError:
-        log_event("generate.cost.private_repo_blocked", elapsed_ms=timer.elapsed_ms())
+        log_event("generate.cost.private_repo_blocked", **(_repo_log_fields(parsed) if parsed else {}), elapsed_ms=timer.elapsed_ms())
         return JSONResponse(
             {
                 "ok": False,
@@ -320,11 +364,11 @@ async def get_generation_cost(request: Request, parsed_request: GenerateRequest 
             status_code=400,
         )
     except Exception as exc:
-        log_event("generate.cost.failed", elapsed_ms=timer.elapsed_ms(), error=str(exc))
+        log_event("generate.cost.failed", **(_repo_log_fields(parsed) if parsed else {}), elapsed_ms=timer.elapsed_ms(), error_type=_safe_error_type(exc))
         return JSONResponse(
             {
                 "ok": False,
-                "error": str(exc) if isinstance(exc, Exception) else "Failed to estimate generation cost.",
+                "error": GENERIC_COST_ESTIMATION_ERROR_MESSAGE,
                 "error_code": "COST_ESTIMATION_FAILED",
             }
         )
@@ -380,7 +424,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 log_event(
                     "generate.persistence.audit_failed",
                     **_repo_log_fields(parsed, audit),
-                    error=str(exc),
+                    error_type=_safe_error_type(exc),
                 )
 
         async def persist_successful_state(
@@ -422,12 +466,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 log_event(
                     "generate.persistence.success_state_failed",
                     **_repo_log_fields(parsed, audit),
-                    error=str(exc),
+                    error_type=_safe_error_type(exc),
                 )
                 return {
                     "ok": False,
                     "status": "failed",
-                    "error": str(exc),
+                    "error": GENERIC_GENERATION_ERROR_MESSAGE,
                 }
 
         async def post_successful_state(payload: dict[str, Any]) -> dict[str, Any]:
@@ -456,12 +500,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 log_event(
                     "generate.ingest.failed",
                     **_repo_log_fields(parsed, audit),
-                    error=str(exc),
+                    error_type=_safe_error_type(exc),
                 )
                 return {
                     "ok": False,
                     "status": "failed",
-                    "error": str(exc),
+                    "error": GENERIC_GENERATION_ERROR_MESSAGE,
                 }
 
         def send(payload: dict[str, Any]) -> str:
@@ -497,6 +541,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 readme=github_data.readme,
                 username=parsed.username,
                 repo=parsed.repo,
+                generation_run_id=parsed.generation_run_id,
             )
             token_count = estimate["explanation_input_tokens"]
             log_event(
@@ -687,10 +732,13 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     *audit.get("graphAttempts", []),
                     {
                         "attempt": attempt,
-                        "rawOutput": raw_output,
-                        "graph": graph_payload,
-                        "techStacks": graph.techStacks,
-                        "validationFeedback": feedback,
+                        "rawOutputChars": _safe_len(raw_output),
+                        "rawOutputHash": _safe_hash(raw_output),
+                        "nodeCount": len(graph.nodes),
+                        "edgeCount": len(graph.edges),
+                        "techStackCount": len(graph.techStacks),
+                        "validationFeedbackChars": _safe_len(feedback),
+                        "validationFeedbackHash": _safe_hash(feedback),
                         "status": "succeeded" if not issues else "failed",
                         "createdAt": _now_iso(),
                     },
@@ -737,7 +785,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 break
 
             if valid_graph is None:
-                error_message = validation_feedback or "Graph generation failed validation."
+                error_message = GENERIC_GRAPH_VALIDATION_ERROR_MESSAGE
                 audit = _set_failure(audit, failure_stage="graph_validating", validation_error=error_message)
                 await persist_terminal_audit()
                 log_event(
@@ -797,11 +845,11 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
 
             validation_result = await asyncio.to_thread(validate_mermaid_syntax, diagram)
             if not validation_result.valid:
-                compiler_error = validation_result.message or "Compiled Mermaid failed validation."
+                compiler_error = validation_result.message or GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE
                 audit = _set_failure(
                     audit,
                     failure_stage="diagram_compiling",
-                    compiler_error=compiler_error,
+                    compiler_error=GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE,
                 )
                 await persist_terminal_audit()
                 log_event(
@@ -809,7 +857,8 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     **_repo_log_fields(parsed, audit),
                     error_code="COMPILER_VALIDATION_FAILED",
                     failure_stage="diagram_compiling",
-                    validation_error=compiler_error,
+                    validation_error_chars=_safe_len(compiler_error),
+                    validation_error_hash=_safe_hash(compiler_error),
                     reason="Generation stopped because compiled Mermaid syntax validation failed.",
                     elapsed_ms=timer.elapsed_ms(),
                     model=model,
@@ -818,9 +867,9 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     {
                         "status": "error",
                         "session_id": audit["sessionId"],
-                        "error": "Compiled Mermaid failed validation.",
+                        "error": GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE,
                         "error_code": "COMPILER_VALIDATION_FAILED",
-                        "validation_error": compiler_error,
+                        "validation_error": GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE,
                         "failure_stage": "diagram_compiling",
                         "cost_summary": audit.get("finalCost") or audit.get("estimatedCost"),
                         "latest_session_audit": audit,
@@ -948,7 +997,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
         except Exception as exc:
             has_complete_measured_usage = False
             error_message, error_code = _normalize_generation_error(
-                message=str(exc),
+                message="",
             )
             audit = _set_failure(audit, failure_stage=audit.get("stage", "started"), validation_error=error_message)
             try:
@@ -960,6 +1009,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 **_repo_log_fields(parsed, audit),
                 error_code=error_code,
                 failure_stage=audit.get("failureStage"),
+                error_type=_safe_error_type(exc),
                 validation_error=error_message,
                 reason="Generation stopped because an exception was raised in the current generation stage.",
                 elapsed_ms=timer.elapsed_ms(),

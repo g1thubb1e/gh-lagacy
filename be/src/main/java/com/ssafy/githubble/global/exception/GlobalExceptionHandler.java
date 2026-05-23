@@ -17,13 +17,15 @@ public class GlobalExceptionHandler {
     // 비즈니스 예외 처리
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResult<String>> handleBusinessException(BusinessException e) {
-        return ApiResult.error(e.getErrorCode(), e.getMessage());
+        log.warn("global.exception.event event=business_error code={} errorType={}",
+                e.getErrorCode().name(), e.getClass().getName());
+        return ApiResult.error(e.getErrorCode());
     }
 
     // 알 수 없는 예외 처리
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResult<Void>> handleException(Exception e) {
-        log.error("알 수 없는 예외가 발생했습니다.", e);
+        log.error("global.exception.event event=unexpected errorType={}", e.getClass().getName());
         return ApiResult.error(ErrorCode.INTERNAL_SERVER_ERROR);
     }
 }

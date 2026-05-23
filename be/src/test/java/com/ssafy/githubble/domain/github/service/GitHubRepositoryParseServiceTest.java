@@ -1,5 +1,8 @@
 package com.ssafy.githubble.domain.github.service;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.githubble.domain.github.client.GitHubApiClient;
 import com.ssafy.githubble.domain.github.dto.external.GitHubContentApiResponse;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
+import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
@@ -105,6 +109,36 @@ class GitHubRepositoryParseServiceTest {
         verify(gitHubApiClient).getLanguages(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
         verify(gitHubApiClient).getTree(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot", "main");
         verify(gitHubApiClient).getReadme(GITHUB_ACCESS_TOKEN, "spring-projects", "spring-boot");
+    }
+
+    @Test
+    @DisplayName("저장소 파싱 주요 stage를 github.parse.event 형태로 로깅한다")
+    void parseRepositoryEmitsStructuredStageLogs() {
+        givenGithubAccessToken(GITHUB_ACCESS_TOKEN);
+        when(gitHubApiClient.getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(repository());
+        when(gitHubApiClient.getLanguages(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Map.of("Java", 1000L));
+        when(gitHubApiClient.getTree(GITHUB_ACCESS_TOKEN, "owner", "repo", "main")).thenReturn(tree(false));
+        when(gitHubApiClient.getReadme(GITHUB_ACCESS_TOKEN, "owner", "repo")).thenReturn(Optional.empty());
+        ListAppender<ILoggingEvent> appender = attachParseServiceListAppender();
+
+        service.parse(APPUSER_ID, "owner", "repo");
+
+        List<String> messages = parseEvents(appender).stream()
+                .map(ILoggingEvent::getFormattedMessage)
+                .toList();
+        assertThat(messages).anySatisfy(message -> assertThat(message)
+                .contains("github.parse.event")
+                .contains("event=load_token")
+                .contains("owner=owner")
+                .contains("repo=repo"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=repository_metadata"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=language_statistics"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=issue_pr_count"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=tree_load").contains("ref=main"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=readme_load"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=config_extract"));
+        assertThat(messages).anySatisfy(message -> assertThat(message).contains("event=parse_completed"));
+        assertThat(messages).allSatisfy(message -> assertThat(message).doesNotContain(GITHUB_ACCESS_TOKEN));
     }
 
     @Test
@@ -488,6 +522,20 @@ class GitHubRepositoryParseServiceTest {
         assertThat(response.matches()).hasSize(1);
         assertThat(response.singleMatchContent().content()).isEqualTo("FROM eclipse-temurin:21");
         verify(gitHubApiClient).getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo");
+    }
+
+    private ListAppender<ILoggingEvent> attachParseServiceListAppender() {
+        Logger logger = (Logger) LoggerFactory.getLogger(GitHubRepositoryParseService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        return appender;
+    }
+
+    private List<ILoggingEvent> parseEvents(ListAppender<ILoggingEvent> appender) {
+        return appender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("github.parse.event"))
+                .toList();
     }
 
     private void givenGithubAccessToken(String githubAccessToken) {

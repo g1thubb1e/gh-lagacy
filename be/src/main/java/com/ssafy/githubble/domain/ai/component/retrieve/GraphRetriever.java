@@ -1,6 +1,7 @@
 package com.ssafy.githubble.domain.ai.component.retrieve;
 
 import com.ssafy.githubble.domain.ai.component.QueryIntent;
+import com.ssafy.githubble.global.util.LogSanitizer;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import lombok.RequiredArgsConstructor;
@@ -163,7 +164,7 @@ public class GraphRetriever {
             }
         }
         log.info("GraphSearch: archId={}, nodes={}, total={}", archId, topCompositeIds.size(), results.size());
-        log.debug("GraphSearch query='{}'", query);
+        logQueryDebug("GraphSearch", query);
         return results;
     }
 
@@ -246,7 +247,7 @@ public class GraphRetriever {
             }
         }
         log.info("EdgeSearch: archId={}, edges={}, total={}", archId, topCompositeIds.size(), results.size());
-        log.debug("EdgeSearch query='{}'", query);
+        logQueryDebug("EdgeSearch", query);
         return results;
     }
 
@@ -546,6 +547,11 @@ public class GraphRetriever {
                 results.stream().filter(r -> r instanceof GraphResult.NodeResult).count(),
                 results.size());
         return results;
+    }
+
+    private void logQueryDebug(String event, String query) {
+        LogSanitizer.TextSummary querySummary = LogSanitizer.summarizeText(query);
+        log.debug("{} queryLength={} queryHash={}", event, querySummary.length(), querySummary.hash());
     }
 
     private List<Float> toFloatList(float[] arr) {

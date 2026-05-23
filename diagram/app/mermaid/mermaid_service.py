@@ -28,7 +28,7 @@ def validate_mermaid_syntax(diagram: str) -> MermaidValidationResult:
     except Exception as exc:
         return MermaidValidationResult(
             valid=False,
-            message=normalize_parser_message(str(exc)),
+            message="Mermaid parser failed.",
         )
 
     if proc.returncode != 0:
