@@ -37,17 +37,29 @@ spec:
                   name: githubble-secret
                   key: GH_REDIRECT_URI
 
-            - name: OPENAI_BASE_URL
+            - name: OPENROUTER_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: githubble-secret
-                  key: OPENAI_BASE_URL
+                  key: OPENROUTER_API_KEY
 
-            - name: OPENAI_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: githubble-secret
-                  key: OPENAI_API_KEY
+            - name: AI_PRIMARY_BASE_URL
+              value: "https://openrouter.ai/api/v1"
+
+            - name: AI_PRIMARY_MODEL_NAME
+              value: "openrouter/free"
+
+            - name: AI_FALLBACK_ENABLED
+              value: "true"
+
+            - name: AI_EMBEDDING_BASE_URL
+              value: "https://openrouter.ai/api/v1"
+
+            - name: AI_EMBEDDING_MODEL_NAME
+              value: "qwen/qwen3-embedding-8b"
+
+            - name: AI_EMBEDDING_DIMENSION
+              value: "3072"
 
             - name: PGVECTOR_URL
               valueFrom:
