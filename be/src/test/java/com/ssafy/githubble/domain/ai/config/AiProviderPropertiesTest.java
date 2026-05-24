@@ -10,8 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AiProviderPropertiesTest {
 
     @Test
-    @DisplayName("AI provider 기본값은 OpenRouter primary와 Qwen embedding을 사용한다")
-    void defaultPropertiesUseOpenRouterPrimaryAndQwenEmbedding() {
+    @DisplayName("AI provider 기본값은 OpenRouter primary와 OpenAI embedding을 사용한다")
+    void defaultPropertiesUseOpenRouterPrimaryAndOpenAiEmbedding() {
         AiProviderProperties properties = Binder.get(new MockEnvironment())
                 .bindOrCreate("ai", AiProviderProperties.class);
 
@@ -23,7 +23,7 @@ class AiProviderPropertiesTest {
         assertThat(properties.fallback().baseUrl()).isEqualTo("https://openrouter.ai/api/v1");
         assertThat(properties.embedding().provider()).isEqualTo("openrouter");
         assertThat(properties.embedding().baseUrl()).isEqualTo("https://openrouter.ai/api/v1");
-        assertThat(properties.embedding().modelName()).isEqualTo("qwen/qwen3-embedding-8b");
+        assertThat(properties.embedding().modelName()).isEqualTo("openai/text-embedding-3-large");
     }
 
     @Test
@@ -32,15 +32,15 @@ class AiProviderPropertiesTest {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty("ai.primary.model-name", "openrouter/free")
                 .withProperty("ai.fallback.model-name", "google/gemini-2.0-flash-001")
-                .withProperty("ai.embedding.model-name", "qwen/qwen3-embedding-8b")
-                .withProperty("ai.embedding.dimension", "4096");
+                .withProperty("ai.embedding.model-name", "openai/text-embedding-3-large")
+                .withProperty("ai.embedding.dimension", "3072");
 
         AiProviderProperties properties = Binder.get(environment)
                 .bindOrCreate("ai", AiProviderProperties.class);
 
         assertThat(properties.primary().modelName()).isEqualTo("openrouter/free");
         assertThat(properties.fallback().modelName()).isEqualTo("google/gemini-2.0-flash-001");
-        assertThat(properties.embedding().modelName()).isEqualTo("qwen/qwen3-embedding-8b");
-        assertThat(properties.embedding().dimension()).isEqualTo(4096);
+        assertThat(properties.embedding().modelName()).isEqualTo("openai/text-embedding-3-large");
+        assertThat(properties.embedding().dimension()).isEqualTo(3072);
     }
 }

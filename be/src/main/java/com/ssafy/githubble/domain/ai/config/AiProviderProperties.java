@@ -77,7 +77,7 @@ public record AiProviderProperties(
             int timeoutSeconds
     ) {
         static Embedding defaults() {
-            return new Embedding("openrouter", "https://openrouter.ai/api/v1", "", "qwen/qwen3-embedding-8b", 3072, 60);
+            return new Embedding("openrouter", "https://openrouter.ai/api/v1", "", "openai/text-embedding-3-large", 3072, 60);
         }
 
         Embedding withDefaults(Embedding defaults) {

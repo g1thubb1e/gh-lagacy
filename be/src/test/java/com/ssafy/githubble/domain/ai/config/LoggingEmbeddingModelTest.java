@@ -22,7 +22,7 @@ class LoggingEmbeddingModelTest {
             calls.incrementAndGet();
             return Response.from(List.of(Embedding.from(new float[]{1.0f, 2.0f, 3.0f})));
         };
-        LoggingEmbeddingModel model = new LoggingEmbeddingModel(delegate, "openrouter", "qwen/qwen3-embedding-8b");
+        LoggingEmbeddingModel model = new LoggingEmbeddingModel(delegate, "openrouter", "openai/text-embedding-3-large");
 
         Response<List<Embedding>> response = model.embedAll(List.of(TextSegment.from("hello")));
 
