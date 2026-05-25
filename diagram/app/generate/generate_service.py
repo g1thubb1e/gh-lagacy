@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import AsyncGenerator
 from collections import Counter
 from contextlib import suppress
+from dataclasses import dataclass
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -62,6 +63,17 @@ CONDENSE_FILE_TREE_LIMIT = 1500
 PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
     "Private repositories are not supported. Please use a public repository."
 )
+
+MODULE_DETECTION_MIN_FILES = 3000
+MODULE_PACKAGE_DIRS = {"packages", "modules", "apps", "libs", "plugins"}
+
+
+@dataclass
+class ModuleInfo:
+    name: str
+    prefix: str
+    file_count: int
+    file_tree_section: str
 
 
 def _sse_message(payload: dict[str, Any]) -> str:
@@ -200,6 +212,50 @@ def _condense_file_tree(file_tree: str) -> str:
     for prefix, files in sorted(groups.items()):
         result_lines.append(f"{prefix}/ ({len(files)} files)")
     return "\n".join(result_lines)
+
+
+def _detect_modules(file_tree: str) -> list[ModuleInfo]:
+    lines = [line.strip() for line in file_tree.splitlines() if line.strip()]
+    if len(lines) < MODULE_DETECTION_MIN_FILES:
+        return []
+
+    # 1. monorepo package directory 감지 (packages/, modules/, apps/ 등)
+    prefix_groups: dict[str, list[str]] = {}
+    for path in lines:
+        parts = path.split("/")
+        if len(parts) >= 2 and parts[0] in MODULE_PACKAGE_DIRS:
+            key = f"{parts[0]}/{parts[1]}"
+        else:
+            key = parts[0]
+        prefix_groups.setdefault(key, []).append(path)
+
+    # 2. 각 모듈의 파일 개수 확인, 100개 이상만 유효한 모듈로 간주
+    modules: list[ModuleInfo] = []
+    for prefix, files in sorted(prefix_groups.items()):
+        if len(files) >= 100:
+            section = "\n".join(files)
+            name = prefix.replace("/", "-")
+            modules.append(ModuleInfo(name=name, prefix=prefix + "/",
+                                      file_count=len(files), file_tree_section=section))
+
+    # 3. "기타(etc)" 모듈: 모듈에 속하지 않은 파일들
+    module_prefixes = {m.prefix.rstrip("/") for m in modules}
+    etc_files = [p for p in lines
+                 if not any(p.startswith(pref + "/") or p == pref for pref in module_prefixes)
+                 and not any(p.startswith(d + "/") for d in MODULE_PACKAGE_DIRS
+                             if any(p.startswith(f"{d}/") for f in prefix_groups))]
+    if etc_files and len(etc_files) >= 100:
+        modules.append(ModuleInfo(name="etc", prefix="",
+                                  file_count=len(etc_files), file_tree_section="\n".join(etc_files)))
+
+    if modules:
+        total = sum(m.file_count for m in modules)
+        log_event("generate.module.detected",
+                  module_count=len(modules),
+                  total_files=total,
+                  modules=[{"name": m.name, "files": m.file_count} for m in modules])
+
+    return modules
 
 
 async def _ensure_client_connected(request: Request) -> None:
@@ -560,6 +616,16 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 elapsed_ms=timer.elapsed_ms(),
             )
             condensed_file_tree = _condense_file_tree(github_data.file_tree)
+            modules = _detect_modules(github_data.file_tree)
+            if modules:
+                log_event(
+                    "generate.module.detected",
+                    **_repo_log_fields(parsed, audit),
+                    module_count=len(modules),
+                    file_count=sum(m.file_count for m in modules),
+                    module_names=[m.name for m in modules],
+                    module_file_counts=[m.file_count for m in modules],
+                )
             storage_visibility = "public"
             estimate = await estimate_generation_cost(
                 model=model,
