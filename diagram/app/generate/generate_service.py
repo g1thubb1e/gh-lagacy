@@ -56,7 +56,7 @@ GENERIC_GENERATION_ERROR_MESSAGE = "Generation failed. Please retry generation."
 GENERIC_COST_ESTIMATION_ERROR_MESSAGE = "Failed to estimate generation cost."
 GENERIC_GRAPH_VALIDATION_ERROR_MESSAGE = "Graph generation remained invalid after retry attempts. Please retry generation."
 GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE = "Compiled Mermaid failed validation."
-HARD_GENERATION_INPUT_TOKEN_LIMIT = 195_000
+HARD_GENERATION_INPUT_TOKEN_LIMIT = 500_000
 PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
     "Private repositories are not supported. Please use a public repository."
 )
