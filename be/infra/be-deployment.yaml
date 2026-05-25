@@ -47,7 +47,7 @@ spec:
               value: "https://openrouter.ai/api/v1"
 
             - name: AI_PRIMARY_MODEL_NAME
-              value: "arcee-ai/trinity-large-thinking:free"
+              value: "deepseek/deepseek-v4-pro"
 
             - name: AI_FALLBACK_ENABLED
               value: "true"
