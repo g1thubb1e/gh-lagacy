@@ -872,6 +872,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     openai_service=openai_service,
                     timer=timer, request=request, send=send,
                     actual_usages=actual_usages,
+                    has_complete_measured_usage=has_complete_measured_usage,
                 )
             else:
                 valid_graph = await _generate_single_graph(
