@@ -110,6 +110,7 @@ class DiagramGraphNode(BaseModel):
     description: str | None = Field(max_length=240)
     groupId: str | None = Field(pattern=r"^[a-z][a-z0-9_]*$")
     path: str | None = Field(min_length=1, max_length=512)
+    representativeFiles: list[str] | None = None
     shape: Literal["box", "database", "queue", "document", "circle", "hexagon"] | None
 
 
