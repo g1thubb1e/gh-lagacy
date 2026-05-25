@@ -948,6 +948,32 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=getattr(github_data, "stargazer_count", None),
                 visibility=storage_visibility,
             )
+
+            # 대표 파일 내용 읽어서 ingest payload에 추가
+            file_contents = []
+            if valid_graph.nodes:
+                github_service = GitHubService(parsed.github_pat)
+                ref = github_data.default_branch if hasattr(github_data, 'default_branch') else parsed.commit_sha
+                for node in valid_graph.nodes:
+                    if node.representativeFiles:
+                        for file_path in node.representativeFiles:
+                            content = await asyncio.to_thread(
+                                github_service.get_file_content,
+                                parsed.username, parsed.repo, file_path, ref
+                            )
+                            if content:
+                                file_contents.append({
+                                    "path": file_path,
+                                    "content": content,
+                                    "label": node.label,
+                                })
+            if file_contents:
+                successful_state_payload["file_contents"] = file_contents
+                log_event(
+                    "generate.representative_files_loaded",
+                    **_repo_log_fields(parsed, audit),
+                    file_count=len(file_contents),
+                )
             log_event(
                 "generate.persistence.started",
                 **_repo_log_fields(parsed, audit),

@@ -321,6 +321,24 @@ public class IngestionService {
             segments.add(TextSegment.from(text, Metadata.from(edgeMeta)));
         }
 
+        // 대표 파일 내용 임베딩 (선택)
+        if (req.fileContents() != null && !req.fileContents().isEmpty()) {
+            for (var fc : req.fileContents()) {
+                String refId = archId + ":file:" + sha1(fc.path());
+                String text = "[FILE] " + nullSafe(fc.label()) + " - " + nullSafe(fc.path()) + "\n"
+                        + nullSafe(fc.content());
+                Map<String, Object> fileMeta = new HashMap<>(Map.of(
+                        "archId", archId,
+                        "kind", "file",
+                        "refId", refId,
+                        "label", nullSafe(fc.label()),
+                        "path", nullSafe(fc.path())
+                ));
+                segments.add(TextSegment.from(text, Metadata.from(fileMeta)));
+            }
+            log.info("추가된 대표 파일 임베딩: archId={}, count={}", archId, req.fileContents().size());
+        }
+
         if (!segments.isEmpty()) {
             log.info("Embedding 생성 시작: archId={}, segments={}(groups={}, nodes={}, edges={})",
                     archId, segments.size(),
