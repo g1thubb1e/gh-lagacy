@@ -66,6 +66,7 @@ PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
 
 MODULE_DETECTION_MIN_FILES = 3000
 MODULE_PACKAGE_DIRS = {"packages", "modules", "apps", "libs", "plugins"}
+MAX_MODULE_FILES = 1000
 
 
 @dataclass
@@ -214,6 +215,53 @@ def _condense_file_tree(file_tree: str) -> str:
     return "\n".join(result_lines)
 
 
+def _split_large_module(module: ModuleInfo, depth: int = 0) -> list[ModuleInfo]:
+    """Recursively split a module into smaller sub-modules if it exceeds MAX_MODULE_FILES."""
+    if module.file_count <= MAX_MODULE_FILES or depth >= 2:
+        return [module]
+
+    lines = [l.strip() for l in module.file_tree_section.splitlines() if l.strip()]
+    subdir_files: dict[str, list[str]] = {}
+    root_files: list[str] = []
+
+    prefix_base = module.prefix
+    for path in lines:
+        relative = path[len(prefix_base):] if path.startswith(prefix_base) else path
+        parts = relative.split("/")
+        if len(parts) >= 2:
+            subdir_files.setdefault(parts[0], []).append(path)
+        else:
+            root_files.append(path)
+
+    if not subdir_files:
+        return [module]
+
+    result: list[ModuleInfo] = []
+    for subdir, files in sorted(subdir_files.items()):
+        if len(files) < 100:
+            root_files.extend(files)
+            continue
+        sub_name = f"{module.name}_{subdir}"
+        sub_prefix = module.prefix + subdir + "/"
+        sub_module = ModuleInfo(
+            name=sub_name, prefix=sub_prefix,
+            file_count=len(files), file_tree_section="\n".join(files),
+        )
+        result.extend(_split_large_module(sub_module, depth + 1))
+
+    if root_files and len(root_files) >= 100:
+        core_name = f"{module.name}_core"
+        core_module = ModuleInfo(
+            name=core_name, prefix=module.prefix,
+            file_count=len(root_files), file_tree_section="\n".join(root_files),
+        )
+        result.append(core_module)
+
+    if len(result) < 2:
+        return [module]
+    return result
+
+
 def _detect_modules(file_tree: str) -> list[ModuleInfo]:
     lines = [line.strip() for line in file_tree.splitlines() if line.strip()]
     if len(lines) < MODULE_DETECTION_MIN_FILES:
@@ -237,6 +285,12 @@ def _detect_modules(file_tree: str) -> list[ModuleInfo]:
             name = prefix.replace("/", "-")
             modules.append(ModuleInfo(name=name, prefix=prefix + "/",
                                       file_count=len(files), file_tree_section=section))
+
+    # 2b. 큰 모듈은 재귀적으로 하위 디렉토리 기준으로 분할
+    split_modules: list[ModuleInfo] = []
+    for mod in modules:
+        split_modules.extend(_split_large_module(mod))
+    modules = split_modules
 
     # 3. "기타(etc)" 모듈: 모듈에 속하지 않은 파일들
     module_prefixes = {m.prefix.rstrip("/") for m in modules}
