@@ -47,7 +47,7 @@ spec:
               value: "https://openrouter.ai/api/v1"
 
             - name: AI_PRIMARY_MODEL_NAME
-              value: "openrouter/free"
+              value: "arcee-ai/trinity-large-thinking:free"
 
             - name: AI_FALLBACK_ENABLED
               value: "true"

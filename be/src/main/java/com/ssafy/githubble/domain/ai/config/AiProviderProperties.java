@@ -24,7 +24,7 @@ public record AiProviderProperties(
             int timeoutSeconds
     ) {
         static Model primaryDefaults() {
-            return new Model("openrouter", "https://openrouter.ai/api/v1", "", "openrouter/free", 0.2, 4096, 300);
+            return new Model("openrouter", "https://openrouter.ai/api/v1", "", "arcee-ai/trinity-large-thinking:free", 0.2, 4096, 300);
         }
 
         Model withDefaults(Model defaults) {
