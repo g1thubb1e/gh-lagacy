@@ -214,10 +214,10 @@ def _condense_file_tree(file_tree: str) -> str:
         result_lines.append(f"{prefix}/ ({len(files)} files)")
     return "\n".join(result_lines)
 
-
 def _split_large_module(module: ModuleInfo, depth: int = 0) -> list[ModuleInfo]:
-    """Recursively split a module into smaller sub-modules if it exceeds MAX_MODULE_FILES."""
-    if module.file_count <= MAX_MODULE_FILES or depth >= 2:
+    """Recursively split a module into smaller sub-modules if it exceeds MAX_MODULE_FILES.
+    Splits by next-level subdirectory; stops when no meaningful split is possible."""
+    if module.file_count <= MAX_MODULE_FILES or depth >= 5:
         return [module]
 
     lines = [l.strip() for l in module.file_tree_section.splitlines() if l.strip()]
