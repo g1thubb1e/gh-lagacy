@@ -19,11 +19,16 @@ import com.ssafy.githubble.domain.profile.repository.TechStackRepository;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.etc.JobManager;
 import com.ssafy.githubble.global.exception.BusinessException;
+import com.ssafy.githubble.global.properties.S3Properties;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -49,6 +54,9 @@ public class GitHubRepositoryGenerationService {
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubRepositoryTechStackMappingRepository gitHubRepositoryTechStackMappingRepository;
     private final TechStackRepository techStackRepository;
+
+    private final S3Client s3Client;
+    private final S3Properties s3Properties;
 
     private final ExecutorService executor = Executors.newFixedThreadPool(4);
 
@@ -189,28 +197,43 @@ public class GitHubRepositoryGenerationService {
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "설명 생성 작업 시작");
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "테크 스택 생성 작업 시작");
         if(summary.isPresent()){
-            currentStage.set("summary_cache_hit");
-            log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} repoId={} reason={}",
-                    "생성 단계 완료",
-                    jobId,
-                    generationRunId,
-                    owner,
-                    repo,
-                    appuserId,
-                    commitSha,
-                    currentStage.get(),
-                    stageName(currentStage.get()),
-                    gitHubRepositoryEntity.getRepoId(),
-                    "이미 저장된 요약 정보가 있어 GitDiagram 생성 요청을 건너뜁니다.");
-            jobManager.jobCompleted(
-                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
-            jobManager.jobCompleted(
-                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
-            jobManager.jobCompleted(
-                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG);
-            jobManager.jobCompleted(
-                    jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.TECH_STACK);
-            return;
+            if (isS3DiagramValid(owner, repo)) {
+                currentStage.set("summary_cache_hit");
+                log.info("generation.event event=generation_stage_completed eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} repoId={} reason={}",
+                        "생성 단계 완료",
+                        jobId,
+                        generationRunId,
+                        owner,
+                        repo,
+                        appuserId,
+                        commitSha,
+                        currentStage.get(),
+                        stageName(currentStage.get()),
+                        gitHubRepositoryEntity.getRepoId(),
+                        "이미 저장된 요약 정보가 있어 GitDiagram 생성 요청을 건너뜁니다.");
+                jobManager.jobCompleted(
+                        jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.DIAGRAM);
+                jobManager.jobCompleted(
+                        jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.EXPLANATION);
+                jobManager.jobCompleted(
+                        jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.RAG);
+                jobManager.jobCompleted(
+                        jobId, GenerationJobEvent.STEP_COMPLETED, GenerationJobStep.TECH_STACK);
+                return;
+            } else {
+                log.info("generation.event event=summary_cache_invalidated eventName={} ownerRepo={} generationRunId={} owner={} repo={} appuserId={} commitSha={} stage={} stageName={} repoId={} reason={}",
+                        "S3 다이어그램 파일 누락으로 캐시 무효화, GitDiagram 재생성 진행",
+                        jobId,
+                        generationRunId,
+                        owner,
+                        repo,
+                        appuserId,
+                        commitSha,
+                        currentStage.get(),
+                        stageName(currentStage.get()),
+                        gitHubRepositoryEntity.getRepoId(),
+                        "요약 정보는 있으나 S3 다이어그램 파일이 존재하지 않거나 읽을 수 없어 GitDiagram 생성을 다시 시도합니다.");
+            }
         }
 
         currentStage.set("gitdiagram_request");
@@ -492,6 +515,23 @@ public class GitHubRepositoryGenerationService {
             throw new BusinessException(ErrorCode.EXTERNAL_API_ERROR, "기본 브랜치의 최신 커밋 SHA를 찾을 수 없습니다.");
         }
         return branch.commit().sha();
+    }
+
+    private boolean isS3DiagramValid(String owner, String repo) {
+        String key = s3Properties.getArtifactPrefix() + "/" + owner + "/" + repo + ".json";
+        try {
+            s3Client.headObject(software.amazon.awssdk.services.s3.model.HeadObjectRequest.builder()
+                    .bucket(s3Properties.getBucket())
+                    .key(key)
+                    .build());
+            return true;
+        } catch (NoSuchKeyException e) {
+            log.info("S3 diagram not found for {}/{}: key={}", owner, repo, key);
+            return false;
+        } catch (SdkException e) {
+            log.warn("S3 head failed for {}/{}: key={}, errorType={}", owner, repo, key, e.getClass().getName());
+            return false;
+        }
     }
 
     @PreDestroy
