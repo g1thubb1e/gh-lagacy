@@ -166,7 +166,12 @@ public class GitHubRepositoryGenerationService {
         jobManager.send(jobId, GenerationJobEvent.STEP_STARTED, "github 파싱 작업 시작");
         GitHubRepositoryEntity gitHubRepositoryEntity;
         try {
-            gitHubRepositoryParseService.parse(appuserId, owner, repo);
+            if (gitHubRepositoryParseService.hasFreshParseCache(owner, repo)) {
+                log.info("generation.event event=parsing_cache_hit eventName={} ownerRepo={} owner={} repo={} appuserId={}",
+                        "기존 파싱 캐시 사용", jobId, owner, repo, appuserId);
+            } else {
+                gitHubRepositoryParseService.parse(appuserId, owner, repo);
+            }
             gitHubRepositoryEntity = gitHubRepositoryRepository
                     .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
                     .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "정보가 존재하지 않는 레포지토리입니다."));

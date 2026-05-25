@@ -13,8 +13,10 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubFileSearchResponse;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.domain.GitHubFileContentCache;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryParseCache;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryParseCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
@@ -52,6 +54,7 @@ class GitHubRepositoryParseServiceTest {
     private GitHubRepositoryRepository gitHubRepositoryRepository;
     private GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
     private GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository;
+    private GitHubRepositoryParseCacheRepository gitHubRepositoryParseCacheRepository;
     private GitHubRepositoryParseService service;
 
     @BeforeEach
@@ -61,12 +64,14 @@ class GitHubRepositoryParseServiceTest {
         gitHubRepositoryRepository = mock(GitHubRepositoryRepository.class);
         gitHubFileContentCacheRepository = mock(GitHubFileContentCacheRepository.class);
         gitHubRepositoryTreeCacheRepository = mock(GitHubRepositoryTreeCacheRepository.class);
+        gitHubRepositoryParseCacheRepository = mock(GitHubRepositoryParseCacheRepository.class);
         service = new GitHubRepositoryParseService(
                 gitHubApiClient,
                 githubAccessTokenProvider,
                 gitHubRepositoryRepository,
                 gitHubFileContentCacheRepository,
                 gitHubRepositoryTreeCacheRepository,
+                gitHubRepositoryParseCacheRepository,
                 new ObjectMapper()
         );
         when(gitHubRepositoryRepository.save(ArgumentMatchers.any(GitHubRepositoryEntity.class)))
@@ -74,6 +79,8 @@ class GitHubRepositoryParseServiceTest {
         when(gitHubFileContentCacheRepository.save(ArgumentMatchers.any(GitHubFileContentCache.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(gitHubRepositoryTreeCacheRepository.save(ArgumentMatchers.any(GitHubRepositoryTreeCache.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(gitHubRepositoryParseCacheRepository.save(ArgumentMatchers.any(GitHubRepositoryParseCache.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -524,6 +531,94 @@ class GitHubRepositoryParseServiceTest {
         verify(gitHubApiClient).getRepository(GITHUB_ACCESS_TOKEN, "owner", "repo");
     }
 
+    @Test
+    @DisplayName("파싱 캐시가 존재하면 hasFreshParseCache는 true를 반환한다")
+    void hasFreshParseCacheReturnsTrueWhenCacheExists() {
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        setField(savedRepository, "repoId", 1L);
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubRepositoryParseCacheRepository.findByRepositoryRepoId(1L))
+                .thenReturn(Optional.of(mock(GitHubRepositoryParseCache.class)));
+
+        boolean result = service.hasFreshParseCache("owner", "repo");
+
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    @DisplayName("파싱 캐시가 없으면 hasFreshParseCache는 false를 반환한다")
+    void hasFreshParseCacheReturnsFalseWhenCacheAbsent() {
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        setField(savedRepository, "repoId", 1L);
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubRepositoryParseCacheRepository.findByRepositoryRepoId(1L))
+                .thenReturn(Optional.empty());
+
+        boolean result = service.hasFreshParseCache("owner", "repo");
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @DisplayName("저장소가 DB에 없으면 hasFreshParseCache는 false를 반환한다")
+    void hasFreshParseCacheReturnsFalseWhenRepositoryNotInDb() {
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.empty());
+
+        boolean result = service.hasFreshParseCache("owner", "repo");
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @DisplayName("파싱 캐시가 있으면 DB에서 재구성한 ParsedRepositoryResponse를 반환한다")
+    void getParsedFromCacheReturnsParsedRepositoryResponse() {
+        GitHubRepositoryEntity savedRepository = repositoryEntity();
+        setField(savedRepository, "repoId", 1L);
+        GitHubRepositoryParseCache parseCache = new GitHubRepositoryParseCache(
+                savedRepository,
+                "Java",
+                10L,
+                2L,
+                7L,
+                3L,
+                10L,
+                "{\"Java\":1000,\"Kotlin\":100}",
+                "README.md",
+                "# Spring Boot",
+                "base64",
+                "[]"
+        );
+        GitHubRepositoryTreeCache treeCache = treeCache(savedRepository, treeJsonForCache());
+        when(gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase("owner", "repo"))
+                .thenReturn(Optional.of(savedRepository));
+        when(gitHubRepositoryParseCacheRepository.findByRepositoryRepoId(1L))
+                .thenReturn(Optional.of(parseCache));
+        when(gitHubRepositoryTreeCacheRepository.findByRepositoryRepoIdAndRef(1L, "main"))
+                .thenReturn(Optional.of(treeCache));
+
+        ParsedRepositoryResponse response = service.getParsedFromCache("owner", "repo");
+
+        assertThat(response.owner()).isEqualTo("owner");
+        assertThat(response.repo()).isEqualTo("repo");
+        assertThat(response.fullName()).isEqualTo("owner/repo");
+        assertThat(response.primaryLanguage()).isEqualTo("Java");
+        assertThat(response.stars()).isEqualTo(10L);
+        assertThat(response.forks()).isEqualTo(2L);
+        assertThat(response.openIssueCount()).isEqualTo(7L);
+        assertThat(response.openPullRequestCount()).isEqualTo(3L);
+        assertThat(response.openIssueAndPullRequestCount()).isEqualTo(10L);
+        assertThat(response.languages()).containsEntry("Java", 1000L);
+        assertThat(response.treeFiles()).extracting("path")
+                .contains("build.gradle", "src/main/java/App.java");
+        assertThat(response.configFiles()).extracting("path")
+                .contains("build.gradle", "Dockerfile");
+        assertThat(response.readme().content()).isEqualTo("# Spring Boot");
+        assertThat(response.warnings()).isEmpty();
+    }
+
     private ListAppender<ILoggingEvent> attachParseServiceListAppender() {
         Logger logger = (Logger) LoggerFactory.getLogger(GitHubRepositoryParseService.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -690,5 +785,20 @@ class GitHubRepositoryParseServiceTest {
                 encoded,
                 "https://github.com/spring-projects/spring-boot/blob/main/README.md"
         );
+    }
+
+    private static String treeJsonForCache() {
+        return """
+                {
+                  "sha": "sha",
+                  "url": "url",
+                  "tree": [
+                    {"path": "build.gradle", "mode": "100644", "type": "blob", "sha": "sha1", "size": 100, "url": "url1"},
+                    {"path": "Dockerfile", "mode": "100644", "type": "blob", "sha": "sha2", "size": 20, "url": "url2"},
+                    {"path": "src/main/java/App.java", "mode": "100644", "type": "blob", "sha": "sha4", "size": 40, "url": "url4"}
+                  ],
+                  "truncated": false
+                }
+                """;
     }
 }

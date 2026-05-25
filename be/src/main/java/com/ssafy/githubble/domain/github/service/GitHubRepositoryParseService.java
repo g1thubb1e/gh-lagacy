@@ -14,8 +14,10 @@ import com.ssafy.githubble.domain.github.dto.response.GitHubTreeFile;
 import com.ssafy.githubble.domain.github.dto.response.ParsedRepositoryResponse;
 import com.ssafy.githubble.domain.github.domain.GitHubFileContentCache;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryEntity;
+import com.ssafy.githubble.domain.github.domain.GitHubRepositoryParseCache;
 import com.ssafy.githubble.domain.github.domain.GitHubRepositoryTreeCache;
 import com.ssafy.githubble.domain.github.repository.GitHubFileContentCacheRepository;
+import com.ssafy.githubble.domain.github.repository.GitHubRepositoryParseCacheRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.repository.GitHubRepositoryTreeCacheRepository;
 import com.ssafy.githubble.domain.github.support.GithubAccessTokenProvider;
@@ -55,6 +57,7 @@ public class GitHubRepositoryParseService {
     private final GitHubRepositoryRepository gitHubRepositoryRepository;
     private final GitHubFileContentCacheRepository gitHubFileContentCacheRepository;
     private final GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository;
+    private final GitHubRepositoryParseCacheRepository gitHubRepositoryParseCacheRepository;
     private final ObjectMapper objectMapper;
 
     public GitHubRepositoryParseService(GitHubApiClient gitHubApiClient,
@@ -62,12 +65,14 @@ public class GitHubRepositoryParseService {
                                          GitHubRepositoryRepository gitHubRepositoryRepository,
                                          GitHubFileContentCacheRepository gitHubFileContentCacheRepository,
                                          GitHubRepositoryTreeCacheRepository gitHubRepositoryTreeCacheRepository,
+                                         GitHubRepositoryParseCacheRepository gitHubRepositoryParseCacheRepository,
                                          ObjectMapper objectMapper) {
         this.gitHubApiClient = gitHubApiClient;
         this.githubAccessTokenProvider = githubAccessTokenProvider;
         this.gitHubRepositoryRepository = gitHubRepositoryRepository;
         this.gitHubFileContentCacheRepository = gitHubFileContentCacheRepository;
         this.gitHubRepositoryTreeCacheRepository = gitHubRepositoryTreeCacheRepository;
+        this.gitHubRepositoryParseCacheRepository = gitHubRepositoryParseCacheRepository;
         this.objectMapper = objectMapper;
     }
 
@@ -129,6 +134,17 @@ public class GitHubRepositoryParseService {
         logParseEvent("parse_completed", owner, repo, repository.defaultBranch(), "succeeded",
                 "fileCount=" + treeFiles.size() + " configCount=" + configFiles.size());
         log.info("repository parse completed for {}/{}", owner, repo);
+
+        saveParseCache(
+                repositoryEntity,
+                repository,
+                languages,
+                openIssueCount,
+                openPullRequestCount,
+                openIssueAndPullRequestCount,
+                readme,
+                warnings
+        );
 
         return new ParsedRepositoryResponse(
                 repositoryEntity.getRepoUuid(),
@@ -665,5 +681,174 @@ public class GitHubRepositoryParseService {
             return null;
         }
         return fileName.substring(index + 1);
+    }
+
+    @Transactional(transactionManager = "jpaTransactionManager")
+    public boolean hasFreshParseCache(String owner, String repo) {
+        return gitHubRepositoryRepository
+                .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
+                .map(repoEntity -> gitHubRepositoryParseCacheRepository
+                        .findByRepositoryRepoId(repoEntity.getRepoId())
+                        .isPresent())
+                .orElse(false);
+    }
+
+    public ParsedRepositoryResponse getParsedFromCache(String owner, String repo) {
+        GitHubRepositoryEntity repositoryEntity = gitHubRepositoryRepository
+                .findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "저장소 정보를 찾을 수 없습니다."));
+
+        GitHubRepositoryParseCache parseCache = gitHubRepositoryParseCacheRepository
+                .findByRepositoryRepoId(repositoryEntity.getRepoId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "파싱 캐시를 찾을 수 없습니다."));
+
+        Map<String, Long> languages = deserializeLanguages(parseCache.getLanguagesJson());
+        List<String> warnings = deserializeWarnings(parseCache.getWarningsJson());
+
+        String ref = repositoryEntity.getDefaultBranch();
+        List<GitHubTreeFile> treeFiles = List.of();
+        List<GitHubConfigFile> configFiles = List.of();
+        boolean treeTruncated = false;
+
+        Optional<GitHubRepositoryTreeCache> treeCache = gitHubRepositoryTreeCacheRepository
+                .findByRepositoryRepoIdAndRef(repositoryEntity.getRepoId(), ref);
+        if (treeCache.isPresent()) {
+            GitHubTreeApiResponse tree = deserializeTree(treeCache.get().getTreeJson());
+            treeFiles = parseTreeFiles(tree);
+            configFiles = parseConfigFiles(treeFiles);
+            treeTruncated = tree != null && tree.truncated();
+        }
+
+        GitHubReadmeInfo readme = null;
+        if (parseCache.getReadmePath() != null) {
+            readme = new GitHubReadmeInfo(
+                    parseCache.getReadmePath(),
+                    parseCache.getReadmeContent(),
+                    parseCache.getReadmeEncoding()
+            );
+        }
+
+        return new ParsedRepositoryResponse(
+                repositoryEntity.getRepoUuid(),
+                owner,
+                repo,
+                owner + "/" + repo,
+                repositoryEntity.getHtmlUrl(),
+                repositoryEntity.getDescription(),
+                ref,
+                parseCache.getPrimaryLanguage(),
+                parseCache.getStars(),
+                parseCache.getForks(),
+                parseCache.getOpenIssueCount(),
+                parseCache.getOpenPullRequestCount(),
+                parseCache.getOpenIssueAndPullRequestCount(),
+                languages,
+                treeTruncated,
+                treeFiles,
+                readme,
+                configFiles,
+                warnings,
+                parseCache.getParsedAt()
+        );
+    }
+
+    private String serializeLanguages(Map<String, Long> languages) {
+        if (languages == null || languages.isEmpty()) {
+            return "{}";
+        }
+        try {
+            return objectMapper.writeValueAsString(languages);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to serialize languages for parse cache", e);
+            return "{}";
+        }
+    }
+
+    private Map<String, Long> deserializeLanguages(String json) {
+        if (json == null || json.isBlank() || "{}".equals(json)) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, objectMapper.getTypeFactory()
+                    .constructMapType(Map.class, String.class, Long.class));
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to deserialize languages from parse cache", e);
+            return Map.of();
+        }
+    }
+
+    private String serializeWarnings(List<String> warnings) {
+        if (warnings == null || warnings.isEmpty()) {
+            return "[]";
+        }
+        try {
+            return objectMapper.writeValueAsString(warnings);
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to serialize warnings for parse cache", e);
+            return "[]";
+        }
+    }
+
+    private List<String> deserializeWarnings(String json) {
+        if (json == null || json.isBlank() || "[]".equals(json)) {
+            return List.of();
+        }
+        try {
+            return objectMapper.readValue(json, objectMapper.getTypeFactory()
+                    .constructCollectionType(List.class, String.class));
+        } catch (JsonProcessingException e) {
+            log.warn("Failed to deserialize warnings from parse cache", e);
+            return List.of();
+        }
+    }
+
+    private void saveParseCache(GitHubRepositoryEntity repositoryEntity,
+                                GitHubRepositoryApiResponse repository,
+                                Map<String, Long> languages,
+                                long openIssueCount,
+                                long openPullRequestCount,
+                                long openIssueAndPullRequestCount,
+                                GitHubReadmeInfo readme,
+                                List<String> warnings) {
+        String languagesJson = serializeLanguages(languages);
+        String warningsJson = serializeWarnings(warnings);
+
+        String readmePath = readme != null ? readme.path() : null;
+        String readmeContent = readme != null ? readme.content() : null;
+        String readmeEncoding = readme != null ? readme.encoding() : null;
+
+        Optional<GitHubRepositoryParseCache> existing = gitHubRepositoryParseCacheRepository
+                .findByRepositoryRepoId(repositoryEntity.getRepoId());
+
+        if (existing.isPresent()) {
+            existing.get().update(
+                    repository.language(),
+                    repository.stargazersCount(),
+                    repository.forksCount(),
+                    openIssueCount,
+                    openPullRequestCount,
+                    openIssueAndPullRequestCount,
+                    languagesJson,
+                    readmePath,
+                    readmeContent,
+                    readmeEncoding,
+                    warningsJson
+            );
+        } else {
+            gitHubRepositoryParseCacheRepository.save(new GitHubRepositoryParseCache(
+                    repositoryEntity,
+                    repository.language(),
+                    repository.stargazersCount(),
+                    repository.forksCount(),
+                    openIssueCount,
+                    openPullRequestCount,
+                    openIssueAndPullRequestCount,
+                    languagesJson,
+                    readmePath,
+                    readmeContent,
+                    readmeEncoding,
+                    warningsJson
+            ));
+        }
     }
 }
