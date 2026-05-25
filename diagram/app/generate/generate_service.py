@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncGenerator
+from collections import Counter
 from contextlib import suppress
 import hashlib
 import json
@@ -57,6 +58,7 @@ GENERIC_COST_ESTIMATION_ERROR_MESSAGE = "Failed to estimate generation cost."
 GENERIC_GRAPH_VALIDATION_ERROR_MESSAGE = "Graph generation remained invalid after retry attempts. Please retry generation."
 GENERIC_COMPILER_VALIDATION_ERROR_MESSAGE = "Compiled Mermaid failed validation."
 HARD_GENERATION_INPUT_TOKEN_LIMIT = 500_000
+CONDENSE_FILE_TREE_LIMIT = 1500
 PRIVATE_REPOSITORY_UNSUPPORTED_MESSAGE = (
     "Private repositories are not supported. Please use a public repository."
 )
@@ -175,6 +177,29 @@ def _get_github_data(username: str, repo: str, commit_sha: str, github_pat: str)
         is_private=False,
         stargazer_count=github_data.stargazer_count,
     )
+
+
+def _condense_file_tree(file_tree: str) -> str:
+    lines = [line.strip() for line in file_tree.splitlines() if line.strip()]
+    if len(lines) <= CONDENSE_FILE_TREE_LIMIT:
+        return file_tree
+
+    # Find the deepest directory level that keeps groups under the limit
+    max_depth = 5
+    groups: dict[str, list[str]] = {}
+    for depth in range(max_depth, 0, -1):
+        groups: dict[str, list[str]] = {}
+        for path in lines:
+            parts = path.split("/")
+            key = "/".join(parts[:depth]) if len(parts) >= depth else path
+            groups.setdefault(key, []).append(path)
+        if len(groups) <= CONDENSE_FILE_TREE_LIMIT:
+            break
+
+    result_lines: list[str] = []
+    for prefix, files in sorted(groups.items()):
+        result_lines.append(f"{prefix}/ ({len(files)} files)")
+    return "\n".join(result_lines)
 
 
 async def _ensure_client_connected(request: Request) -> None:
@@ -534,6 +559,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 stargazer_count=github_data.stargazer_count,
                 elapsed_ms=timer.elapsed_ms(),
             )
+            condensed_file_tree = _condense_file_tree(github_data.file_tree)
             storage_visibility = "public"
             estimate = await estimate_generation_cost(
                 model=model,
@@ -610,7 +636,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
             explanation_stream, explanation_usage_future = await openai_service.stream_completion(
                 model=model,
                 system_prompt=SYSTEM_FIRST_PROMPT,
-                data={"file_tree": github_data.file_tree, "readme": github_data.readme},
+                data={"file_tree": condensed_file_tree, "readme": github_data.readme},
                 reasoning_effort="medium",
                 max_output_tokens=EXPLANATION_MAX_OUTPUT_TOKENS,
             )
@@ -693,7 +719,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                     system_prompt=SYSTEM_GRAPH_PROMPT,
                     data={
                         "explanation": explanation,
-                        "file_tree": github_data.file_tree,
+                        "file_tree": condensed_file_tree,
                         "repo_owner": parsed.username,
                         "repo_name": parsed.repo,
                         "previous_graph": previous_graph,
