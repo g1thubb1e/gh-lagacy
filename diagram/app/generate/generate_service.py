@@ -1213,6 +1213,7 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 error_code=error_code,
                 failure_stage=audit.get("failureStage"),
                 error_type=_safe_error_type(exc),
+                error_message=str(exc)[:500],
                 validation_error=error_message,
                 reason="Generation stopped because an exception was raised in the current generation stage.",
                 elapsed_ms=timer.elapsed_ms(),
