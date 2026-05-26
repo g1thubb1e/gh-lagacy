@@ -26,6 +26,8 @@ import com.ssafy.githubble.global.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -77,6 +79,11 @@ public class GitHubRepositoryParseService {
     }
 
     @Transactional(transactionManager = "jpaTransactionManager")
+    @Retryable(
+        retryFor = org.springframework.dao.DataIntegrityViolationException.class,
+        maxAttempts = 3,
+        backoff = @Backoff(delay = 100, multiplier = 2)
+    )
     public ParsedRepositoryResponse parse(Long appuserId, String owner, String repo) {
         log.info("repository parse started for {}/{}", owner, repo);
         validate(owner, repo);
@@ -420,7 +427,7 @@ public class GitHubRepositoryParseService {
     private GitHubRepositoryEntity upsertRepository(String owner, String repo, GitHubRepositoryApiResponse repository) {
         Optional<GitHubRepositoryEntity> saved = repository.githubRepoId() == null
                 ? Optional.empty()
-                : gitHubRepositoryRepository.findByGithubRepoId(repository.githubRepoId());
+                : gitHubRepositoryRepository.findByGithubRepoIdWithLock(repository.githubRepoId());
         GitHubRepositoryEntity entity = saved
                 .or(() -> gitHubRepositoryRepository.findByOwnerLoginIgnoreCaseAndRepoNameIgnoreCase(owner, repo))
                 .orElseGet(() -> new GitHubRepositoryEntity(
