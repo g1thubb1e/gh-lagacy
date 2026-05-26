@@ -121,7 +121,7 @@ public class GitHubRepositoryController {
             response = gitHubRepositoryParseService.getParsedFromCache(owner, repo);
         } else if (jobManager.isRunning(jobId)) {
             log.warn("parse-result request skipped: generation is already running for owner={} repo={}", owner, repo);
-            return ApiResult.error(ErrorCode.FAIL, "해당 저장소의 생성 작업이 이미 진행 중입니다. 잠시 후 다시 시도해주세요.");
+            return ApiResult.error(ErrorCode.FAIL);
         } else {
             response = gitHubRepositoryParseService.parse(appuserId, owner, repo);
         }
