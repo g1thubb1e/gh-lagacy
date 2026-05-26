@@ -1,0 +1,188 @@
+import { useRef, useMemo, useEffect } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
+import * as THREE from 'three'
+import type { RepoData } from '../../../../types/github'
+import { SaturnRing, SaturnAtmosphere } from './SaturnRing'
+import { LANGUAGE_COLORS } from '../../constants/colors';
+import {
+  PLANET_BASE_SCALE,
+  PLANET_POPULARITY_DIVIDER,
+  PR_BELT_RADIUS,
+  PR_ASTEROIDS_MIN,
+  PR_ASTEROIDS_MAX,
+  PR_DIVIDER,
+  ISSUE_BELT_RADIUS,
+  ISSUE_ASTEROIDS_MIN,
+  ISSUE_ASTEROIDS_MAX,
+  ISSUE_DIVIDER,
+  MAX_PLANET_SCALE
+} from '../../constants/scene';
+import { RingSystem } from './RingSystem';
+import { PlanetAsteroidBelt } from './PlanetAsteroidBelt';
+import { IssueAsteroids } from './IssueAsteroids';
+import { makePlanetTexture } from '../../utils/textureGenerator';
+import type { SelectedPart } from '../../types/scene';
+
+interface RepoPlanetProps {
+  repo: RepoData;
+  position: [number, number, number];
+  isSceneVisible?: boolean;
+  isActiveRepo?: boolean;
+  isWarping?: boolean;
+  selectedPart?: SelectedPart | null;
+  onTrackObject?: (obj: THREE.Object3D | null) => void;
+  onClickPart?: (part: SelectedPart) => void;
+  onHoverPart?: (part: SelectedPart | null) => void;
+}
+
+export function RepoPlanet({ repo, position, isSceneVisible = true, isActiveRepo = false, selectedPart = null, onTrackObject, onClickPart, onHoverPart }: RepoPlanetProps) {
+  const groupRef = useRef<THREE.Group>(null)
+  const planetRef = useRef<THREE.Group>(null)
+  const prsRef = useRef<THREE.Group>(null)
+  const commitsRef = useRef<THREE.Group>(null)
+  const issuesRef = useRef<THREE.Group>(null)
+
+  // Sun position from SceneEffects ([-100, 30, 100])
+  const sunPos = useMemo(() => new THREE.Vector3(-100, 30, 100), []);
+  const sunDirection = useMemo(() => sunPos.toArray() as [number, number, number], [sunPos]);
+
+  useEffect(() => {
+    if (isActiveRepo && onTrackObject) {
+      if (!selectedPart) {
+        onTrackObject(null);
+      } else if (selectedPart === 'planet') {
+        onTrackObject(planetRef.current);
+      } else if (selectedPart === 'commits') {
+        onTrackObject(commitsRef.current);
+      }
+    }
+  }, [isActiveRepo, selectedPart, onTrackObject]);
+
+  const onPointerOverPart = (e: ThreeEvent<PointerEvent>, part: SelectedPart) => {
+    e.stopPropagation();
+    onHoverPart?.(part);
+    document.body.style.cursor = 'pointer';
+  };
+
+  const onPointerOutPart = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    onHoverPart?.(null);
+    document.body.style.cursor = 'auto';
+  };
+
+  const onClickPartInternal = (e: ThreeEvent<MouseEvent>, part: SelectedPart) => {
+    e.stopPropagation();
+    onClickPart?.(part);
+  };
+
+  const planetColorHex = useMemo(() => repo.language ? LANGUAGE_COLORS[repo.language] : '#888888', [repo.language]);
+  const planetTexture = useMemo(() => makePlanetTexture(planetColorHex), [planetColorHex]);
+
+  const totalLines = repo.total_lines || 0
+  const planetScale = Math.min(
+    PLANET_BASE_SCALE + (totalLines / PLANET_POPULARITY_DIVIDER),
+    MAX_PLANET_SCALE
+  )
+
+  const scaleFactor = planetScale / PLANET_BASE_SCALE
+  const beltRadius = PR_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
+  const issueRadius = ISSUE_BELT_RADIUS * (1 + (scaleFactor - 1) * 0.15)
+  const asteroidCount = Math.min(Math.max(Math.ceil((repo.prs_count || 0) / PR_DIVIDER), PR_ASTEROIDS_MIN), PR_ASTEROIDS_MAX)
+  const issueAsteroidCount = Math.min(Math.max(Math.ceil(repo.open_issues_count / ISSUE_DIVIDER), ISSUE_ASTEROIDS_MIN), ISSUE_ASTEROIDS_MAX)
+
+  useFrame((_, delta) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y += delta * 0.05
+    }
+  })
+
+  return (
+    <group
+      position={position}
+      onPointerOver={(e) => {
+        e.stopPropagation()
+        document.body.style.cursor = 'pointer'
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = 'auto'
+        onHoverPart?.(null)
+      }}
+    >
+      <group ref={groupRef}>
+        <group
+          ref={planetRef}
+          onClick={(e) => onClickPartInternal(e, 'planet')}
+          onPointerOver={(e) => onPointerOverPart(e, 'planet')}
+          onPointerOut={onPointerOutPart}
+        >
+          {/* Procedural Planet Sphere */}
+          <mesh scale={[planetScale, planetScale, planetScale]}>
+            <sphereGeometry args={[1, 64, 64]} />
+            <meshStandardMaterial
+              map={planetTexture}
+              roughness={0.8}
+              metalness={0.1}
+            />
+          </mesh>
+
+          {/* Atmospheric Haze Effect */}
+          <SaturnAtmosphere
+            planetScale={planetScale}
+            sunDirection={sunDirection}
+          />
+        </group>
+
+        <RingSystem isVisible={isSceneVisible}>
+          <group
+            ref={prsRef}
+            onClick={(e) => onClickPartInternal(e, 'prs')}
+            onPointerOver={(e) => onPointerOverPart(e, 'prs')}
+            onPointerOut={onPointerOutPart}
+          >
+            <PlanetAsteroidBelt
+              count={asteroidCount}
+              radius={beltRadius}
+              onCardClick={() => onClickPart?.('prs')}
+              isActive={isActiveRepo && selectedPart === 'prs'}
+              onTrackObject={onTrackObject}
+            />
+          </group>
+
+          <group
+            ref={commitsRef}
+            onClick={(e) => onClickPartInternal(e, 'commits')}
+            onPointerOver={(e) => onPointerOverPart(e, 'commits')}
+            onPointerOut={onPointerOutPart}
+          >
+            <SaturnRing
+              planetScale={planetScale}
+              commitsCount={repo.commits_count}
+              planetWorldPosition={position}
+              sunDirection={sunDirection}
+            />
+          </group>
+
+          {issueAsteroidCount > 0 && (
+            <group
+              ref={issuesRef}
+              onClick={(e) => onClickPartInternal(e, 'issues')}
+              onPointerOver={(e) => onPointerOverPart(e, 'issues')}
+              onPointerOut={onPointerOutPart}
+            >
+              <IssueAsteroids
+                count={issueAsteroidCount}
+                radius={issueRadius}
+                onCardClick={() => onClickPart?.('issues')}
+                isActive={isActiveRepo && selectedPart === 'issues'}
+                onTrackObject={onTrackObject}
+              />
+            </group>
+          )}
+        </RingSystem>
+      </group>
+    </group>
+  )
+}
+
+useGLTF.preload('/models/asteroids_pack_rocky_version.glb')

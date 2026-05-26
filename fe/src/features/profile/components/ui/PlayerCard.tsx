@@ -1,0 +1,99 @@
+import './PlayerCard.css';
+import type { MyProfile } from '../../types/profile';
+import { LogoutButton } from './LogoutButton';
+
+interface PlayerCardProps {
+  user: MyProfile;
+}
+
+const GAUGE_MAX = 3000;
+
+export default function PlayerCard({ user }: PlayerCardProps) {
+  const ratio = Math.min(100, (user.thisYearContributions / GAUGE_MAX) * 100);
+
+  return (
+    <div
+      className="w-[368px] m-1.5 p-[3px] bg-[#1a2744] relative"
+      style={{
+        boxShadow: '0 0 0 2px #0a0e1f, 0 0 0 4px #00d4ff, 0 0 0 6px #0a0e1f, 0 0 24px rgba(0, 212, 255, 0.3)',
+      }}
+    >
+      {/* 우상단 로그아웃 버튼 */}
+      <div className="absolute top-2.5 right-2.5 z-20">
+        <LogoutButton />
+      </div>
+
+      {/* 상단 광택 라인 */}
+      <div
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{
+          background: 'linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 100%)',
+        }}
+      />
+
+      {/* 메인 영역 */}
+      <div className="flex items-stretch gap-2 p-[5px]">
+        {/* 아바타 */}
+        <div
+          className="size-15 shrink-0 bg-[#2d3a5c] border-1 border-black flex items-center justify-center overflow-hidden"
+          style={{
+            boxShadow: 'inset 0 0 0 1px #0a0e1f, 0 0 10px rgba(0, 212, 255, 0.4)',
+          }}
+        >
+          <img
+            src={user.githubAvatarUrl}
+            alt={user.username}
+            className="w-full h-full object-cover [image-rendering:pixelated]"
+          />
+        </div>
+
+        {/* 우측 정보 영역 */}
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
+          {/* 이름 + since + 상태 도트 */}
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-pixel font-bold text-[16px] text-white leading-none text-shadow-[1.5px_1.5px_0_#0a0e1f]">
+              {user.username}
+            </span>
+            <span className="font-pixel text-[11px] text-cyan-neon/40">·</span>
+            <span className="font-pixel font-bold text-[11px] text-cyan-neon leading-none">
+              since {new Date(user.createdAt).getFullYear()}
+            </span>
+          </div>
+
+          {/* 역할 라벨 */}
+          <div className="font-pixel text-[10px] text-[#ffd700] tracking-[0.06em]">{user.bio ?? ''}</div>
+
+          {/* 게이지 영역 */}
+          <div>
+            <div className="flex justify-between items-baseline mb-[3px]">
+              <span className="font-pixel font-bold text-[9px] text-[#ff6b9d] tracking-[0.06em]">commits</span>
+              <span className="font-pixel font-bold text-[11px] text-white">
+                {user.thisYearContributions.toLocaleString()}
+              </span>
+            </div>
+            {/* 게이지 바 */}
+            <div className="h-[9px] bg-[#0a0e1f] border-[1.5px] border-[#1a2744] relative overflow-hidden shadow-[inset_0_1px_0_rgba(0,0,0,0.4)]">
+              {/* 채워진 부분 */}
+              <div
+                className="h-full bg-[length:200%_100%]"
+                style={{
+                  width: `${ratio}%`,
+                  background: 'linear-gradient(90deg, #ff3366 0%, #ff6b9d 50%, #ff3366 100%)',
+                  animation: 'gauge-shimmer 2s linear infinite',
+                  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+                }}
+              />
+              {/* 광택 오버레이 */}
+              <div
+                className="absolute inset-x-0 top-0 h-1/2 pointer-events-none"
+                style={{
+                  background: 'linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 100%)',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

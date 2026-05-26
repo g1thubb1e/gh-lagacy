@@ -1,0 +1,333 @@
+@import './styles/fonts.css';
+@import './styles/crt.css';
+@import './styles/codex.css';
+@import './styles/hud.css';
+@import 'tailwindcss';
+
+/* ────────────────────────────────────────────────────────────
+   Tailwind v4 테마 확장
+   - 커스텀 색상과 폰트를 여기 등록하면 `bg-cyan-neon`,
+     `text-cyan-neon`, `font-mono-jb` 같은 유틸리티로 쓸 수 있음
+   ──────────────────────────────────────────────────────────── */
+
+@theme {
+  --color-cyan-neon: #00d4ff;
+  --color-magenta-neon: #ff00aa;
+  --color-orange-neon: #ff6a00;
+  --color-green-neon: #00ff9d;
+  --color-space-bg: #060810;
+  --color-computer-bg: #0d1117;
+  --color-space-text: #c8d8ff;
+  --color-space-muted: #5a7aaa;
+
+  --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono-jb: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono-sm: 'Space Mono', ui-monospace, monospace;
+  --font-mono-code: 'D2Coding', 'D2Coding ligature', ui-monospace, monospace;
+  --font-display: 'Orbitron', sans-serif;
+  --font-pixel: 'Galmuri9', monospace;
+  --font-pixel-lg: 'Galmuri11', monospace;
+  --font-pixel-emoji-black: 'Mona12emoji', sans-serif;
+  --font-pixel-emoji-color: 'Mona12', sans-serif;
+  --font-pixel-eng: 'RoundedFixedsys', sans-serif;
+
+  /* 커스텀 애니메이션 — login 페이지용 */
+  --animate-login-blink: login-blink 2.4s ease-in-out infinite;
+  --animate-login-blink-fast: login-blink 2s ease-in-out infinite;
+  --animate-login-orbit: login-orbit 7s linear infinite;
+  --animate-login-scan-h: login-scan-h 3.2s ease-in-out infinite;
+  --animate-login-cur: login-cur 1.1s step-end infinite;
+
+  @keyframes login-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes login-orbit {
+    0% {
+      transform: rotate(0deg) translateX(2px) rotate(0deg);
+    }
+
+    100% {
+      transform: rotate(360deg) translateX(2px) rotate(-360deg);
+    }
+  }
+
+  @keyframes login-scan-h {
+    0%,
+    100% {
+      transform: translateX(-30%);
+      opacity: 0.1;
+    }
+
+    50% {
+      transform: translateX(30%);
+      opacity: 0.6;
+    }
+  }
+
+  @keyframes login-cur {
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes modal-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  --animate-kiosk-blink: kiosk-blink 1.1s steps(2) infinite;
+
+  @keyframes kiosk-blink {
+    50% {
+      opacity: 0.15;
+    }
+  }
+}
+
+/* ==========================================================================
+   Styles ported from Demo_RepoExlpore
+   ========================================================================== */
+
+@theme {
+  --font-pretendard: 'Pretendard Variable', Pretendard, -apple-system, sans-serif;
+  --font-jetbrains: 'JetBrains Mono', monospace;
+
+  --color-surface-hi: var(--surface-hi);
+  --color-surface-lo: var(--surface-lo);
+  --color-text-normal: var(--text);
+  --color-text-dim: var(--text-dim);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-glow: var(--accent-glow);
+  --color-accent-soft: var(--accent-soft);
+
+  --animate-slideIn: slideIn 0.5s forwards;
+  --animate-fadeIn: fadeIn 0.3s ease-in;
+
+  @keyframes slideIn {
+    0% {
+      transform: perspective(1000px) rotateY(-15deg) translateX(-50px);
+      opacity: 0;
+    }
+
+    100% {
+      transform: perspective(1000px) rotateY(0deg) translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fadeIn {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+:root {
+  --surface-hi: #232647;
+  --surface-lo: #12132a;
+  --text: #e6e8ff;
+  --text-dim: #9499c7;
+  --text-muted: #6e73a0;
+  --accent: oklch(0.78 0.14 220);
+  --accent-glow: oklch(0.78 0.14 220 / 0.4);
+  --accent-soft: oklch(0.78 0.14 220 / 0.12);
+  --shadow-dark: rgba(0, 0, 0, 0.55);
+  --shadow-light: rgba(120, 140, 200, 0.08);
+}
+
+/* ==========================================================================
+   AI 탐색 패널 — 터미널 팔레트 (VS Code Dark+ 기반)
+   ========================================================================== */
+
+@theme {
+  --color-term-bg: #0c0c0c;
+  --color-term-panel: #1e1e1e;
+  --color-term-inset: #161616;
+  --color-term-line: #3a3a3a;
+  --color-term-line-soft: #2a2a2a;
+  --color-term-line-strong: #4a4a4a;
+  --color-term-ink: #d4d4d4;
+  --color-term-ink-dim: #858585;
+  --color-term-ink-dimmer: #5a5a5a;
+  --color-term-ai: #4ec9b0;
+  --color-term-user: #ce9178;
+  --color-term-code: #569cd6;
+  --color-term-code-text: #9cdcfe;
+  --color-term-prompt: #6a9955;
+
+  --font-mono: 'D2Coding', 'D2Coding ligature', ui-monospace, monospace;
+  --font-pixel: 'Galmuri11', 'Mona12', 'DungGeunMo', monospace;
+
+  --animate-term-blink: term-blink 1s steps(2, end) infinite;
+  --animate-term-dots: term-dots 1.2s steps(4, end) infinite;
+  --animate-anno-in: anno-in 520ms ease-out backwards;
+
+  @keyframes term-blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes anno-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@utility bg-term-panel-translucent {
+  background-color: rgb(30 30 30 / 0.92);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #0a0b14;
+  /* Deep space background */
+  font-family: var(--font-pretendard);
+  color: var(--color-text-normal);
+}
+
+/* ============ NEBULA ============ */
+.nebula-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  transition:
+    opacity 1.5s cubic-bezier(0.5, 0, 0.3, 1),
+    transform 1.5s cubic-bezier(0.5, 0, 0.3, 1);
+}
+
+.nebula-glow.clearing {
+  opacity: 0;
+  transform: scale(2) translate(0, 0) !important;
+}
+
+.nebula-1 {
+  width: 800px;
+  height: 520px;
+  left: -8%;
+  top: 15%;
+  background: oklch(0.55 0.2 300 / 0.35);
+  animation: drift1 40s ease-in-out infinite;
+}
+
+.nebula-2 {
+  width: 780px;
+  height: 620px;
+  right: -12%;
+  bottom: 8%;
+  background: oklch(0.55 0.2 220 / 0.3);
+  animation: drift2 50s ease-in-out infinite;
+}
+
+.nebula-3 {
+  width: 400px;
+  height: 400px;
+  left: 40%;
+  top: 60%;
+  background: oklch(0.5 0.18 260 / 0.25);
+  animation: drift1 60s ease-in-out infinite reverse;
+}
+
+@keyframes drift1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(80px, -40px) scale(1.1);
+  }
+}
+
+@keyframes drift2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate(-60px, -50px) scale(1.15);
+  }
+}
+
+/* ==========================================================================
+   Tech Stack Onboarding Modal
+   ========================================================================== */
+
+@theme {
+  --color-bg-darkest: #050714;
+  --color-bg-modal: rgb(10 14 30 / 0.85);
+  --color-bg-readme: #08091a;
+  --color-border-purple: rgb(127 119 221 / 0.35);
+  --color-border-purple-soft: rgb(127 119 221 / 0.22);
+  --color-border-purple-strong: rgb(127 119 221 / 0.5);
+  --color-border-dashed: rgb(127 119 221 / 0.3);
+  --color-text-primary: #e6e8f4;
+  --color-text-soft: #d8dcef;
+  --color-text-secondary: #8a8ca8;
+  --color-text-muted: #5f5e5a;
+  --color-accent-green: #5dcaa5;
+  --color-accent-green-deep: #1d9e75;
+  --color-accent-purple: #afa9ec;
+  --color-accent-pink: #ed93b1;
+  --font-sans: 'Pretendard Variable', Pretendard, sans-serif;
+  --font-mono: 'JetBrains Mono', 'D2Coding', ui-monospace, monospace;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
