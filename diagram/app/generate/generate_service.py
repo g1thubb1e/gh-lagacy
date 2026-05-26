@@ -365,46 +365,42 @@ async def _generate_single_graph(parsed, audit, model, explanation, file_tree,
     return valid_graph
 
 
-PARALLEL_MODULE_LIMIT = 5
-
 async def _generate_module_graphs(parsed, audit, model, explanation, modules,
                                     github_data, openai_service, timer, request, send,
                                     actual_usages, has_complete_measured_usage):
-    semaphore = asyncio.Semaphore(PARALLEL_MODULE_LIMIT)
 
     async def _process_one_module(mod):
-        async with semaphore:
-            log_event("generate.module.graph_started",
+        log_event("generate.module.graph_started",
+                  **_repo_log_fields(parsed, audit),
+                  module_name=mod.name, file_count=mod.file_count)
+        valid_graph = await _generate_single_graph(
+            parsed, audit, model, explanation,
+            file_tree=_condense_file_tree(mod.file_tree_section),
+            full_file_tree=github_data.file_tree,
+            openai_service=openai_service, timer=timer,
+            request=request, send=send,
+            actual_usages=actual_usages,
+            has_complete_measured_usage=has_complete_measured_usage)
+        if valid_graph is None:
+            log_event("generate.module.graph_failed",
                       **_repo_log_fields(parsed, audit),
-                      module_name=mod.name, file_count=mod.file_count)
-            valid_graph = await _generate_single_graph(
-                parsed, audit, model, explanation,
-                file_tree=_condense_file_tree(mod.file_tree_section),
-                full_file_tree=github_data.file_tree,
-                openai_service=openai_service, timer=timer,
-                request=request, send=send,
-                actual_usages=actual_usages,
-                has_complete_measured_usage=has_complete_measured_usage)
-            if valid_graph is None:
-                log_event("generate.module.graph_failed",
-                          **_repo_log_fields(parsed, audit),
-                          module_name=mod.name)
-                return None
-            prefix = mod.name.replace("-", "_") + "_"
-            for n in valid_graph.nodes:
-                n.id = prefix + n.id
-            for e in valid_graph.edges:
-                e.from_ = prefix + e.from_
-                e.to = prefix + e.to
-            for g in valid_graph.groups:
-                g.id = prefix + g.id
-            return {
-                "nodes": valid_graph.nodes,
-                "edges": valid_graph.edges,
-                "groups": valid_graph.groups,
-                "techStacks": valid_graph.techStacks,
-                "module_name": mod.name,
-            }
+                      module_name=mod.name)
+            return None
+        prefix = mod.name.replace("-", "_") + "_"
+        for n in valid_graph.nodes:
+            n.id = prefix + n.id
+        for e in valid_graph.edges:
+            e.from_ = prefix + e.from_
+            e.to = prefix + e.to
+        for g in valid_graph.groups:
+            g.id = prefix + g.id
+        return {
+            "nodes": valid_graph.nodes,
+            "edges": valid_graph.edges,
+            "groups": valid_graph.groups,
+            "techStacks": valid_graph.techStacks,
+            "module_name": mod.name,
+        }
 
     results = await asyncio.gather(*[_process_one_module(mod) for mod in modules])
     valid_results = [r for r in results if r is not None]
