@@ -6,7 +6,7 @@ from app.pricing.pricing_dto import GenerationTokenUsage, ModelPricing
 
 DEFAULT_PRICING_MODEL = "gpt-5.4-mini"
 EXPLANATION_MAX_OUTPUT_TOKENS = 12000
-GRAPH_MAX_OUTPUT_TOKENS=10000
+GRAPH_MAX_OUTPUT_TOKENS=15000
 
 
 MODEL_PRICING: dict[str, ModelPricing] = {
