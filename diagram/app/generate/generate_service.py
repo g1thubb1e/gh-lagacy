@@ -795,7 +795,12 @@ async def generate_stream(request: Request, parsed_request: GenerateRequest | No
                 elapsed_ms=timer.elapsed_ms(),
             )
             condensed_file_tree = _condense_file_tree(github_data.file_tree)
-            modules = _detect_modules(github_data.file_tree)
+            # 저장소 파일 수가 200개 미만이면 모듈 분할 없이 단일 그래프 생성
+            tree_lines = [l.strip() for l in github_data.file_tree.splitlines() if l.strip()]
+            if len(tree_lines) < 200:
+                modules = []
+            else:
+                modules = _detect_modules(github_data.file_tree)
             if modules:
                 log_event(
                     "generate.module.detected",
