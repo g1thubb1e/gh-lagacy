@@ -103,6 +103,10 @@ public class JobManager {
         return true;
     }
 
+    public boolean isRunning(String jobId) {
+        return generationStatusMap.containsKey(jobId);
+    }
+
     public void complete(String jobId) {
         List<SseEmitter> list = emitters.remove(jobId);
         completedStepsMap.remove(jobId);

@@ -4,6 +4,7 @@ import com.ssafy.githubble.domain.github.dto.response.*;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryGenerationService;
+import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +26,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/v1/github")
 @Tag(name = "GitHub Repository", description = "로그인 사용자의 GitHub 권한으로 저장소 메타데이터와 구조를 파싱하는 API")
 @SecurityRequirement(name = "cookieAuth")
@@ -32,6 +35,7 @@ public class GitHubRepositoryController {
     private final GitHubRepositoryService gitHubRepositoryService;
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final GitHubRepositoryGenerationService gitHubRepositoryGenerationService;
+    private final com.ssafy.githubble.global.etc.JobManager jobManager;
 
     @Operation(
             summary = "레포지토리 생성 작업 SSE 구독",
@@ -111,9 +115,13 @@ public class GitHubRepositoryController {
             @PathVariable String repo
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
+        String jobId = owner + "/" + repo;
         ParsedRepositoryResponse response;
         if (gitHubRepositoryParseService.hasFreshParseCache(owner, repo)) {
             response = gitHubRepositoryParseService.getParsedFromCache(owner, repo);
+        } else if (jobManager.isRunning(jobId)) {
+            log.warn("parse-result request skipped: generation is already running for owner={} repo={}", owner, repo);
+            return ApiResult.error(ErrorCode.FAIL, "해당 저장소의 생성 작업이 이미 진행 중입니다. 잠시 후 다시 시도해주세요.");
         } else {
             response = gitHubRepositoryParseService.parse(appuserId, owner, repo);
         }
