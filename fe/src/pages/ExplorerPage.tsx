@@ -15,6 +15,7 @@ import { LogbookDock } from '../features/explorer/components/logbook/LogbookDock
 import { useLogbookDiagram } from '../features/explorer/hooks/useLogbookData'
 import { AiPanelPortal } from '../features/aiChat/components/AiPanelPortal'
 import { toast } from 'sonner'
+import TelescopeArrivalFade from '../features/explorer/components/TelescopeArrivalFade';
 
 import '../features/explorer/styles/explorer.css'
 import { parseGithubRepo } from '../utils/github'
@@ -53,7 +54,7 @@ export default function ExplorerPage() {
       const wasOnSearchScreen = searchQuery === '';
       setSearchQuery(urlQuery)
       setHasSearched(true)
-      
+
       // Synchronously check if the repo is already cached in sessionStorage
       let isCached = false;
       try {
@@ -131,99 +132,103 @@ export default function ExplorerPage() {
   const searchComplete = hasSearched && !loading
 
   return (
-    <div className="w-screen h-screen relative bg-[#0a0b14] overflow-hidden">
-      {/* 스캐너 툴팁 UI 렌더링 (최상위 HUD 레이어) */}
-      <ScannerTooltip hoveredPart={hoveredPart} />
+    <TelescopeArrivalFade>
 
-      <RepoExplorerOverlay
-        initialHidden={initialCached}
-        externalSearchQuery={searchQuery}
-        onSearch={handleSearch}
-        isSearching={loading}
-        searchComplete={searchComplete}
-        onReveal={() => {
-          setSceneVisible(true);
-          setIsWarping(false);
-        }}
-        isReturning={isReturning}
-        onReturnComplete={() => {
-          setSceneVisible(false);
-          setHasSearched(false);
-          setSearchQuery('');
-          setIsReturning(false);
-          setSelectedPart(null);
-          setActiveRepoIdx(0);
-          navigate('/explorer');
-        }}
-      />
+      <div className="w-screen h-screen relative bg-[#0a0b14] overflow-hidden">
+        {/* 스캐너 툴팁 UI 렌더링 (최상위 HUD 레이어) */}
+        <ScannerTooltip hoveredPart={hoveredPart} />
 
-      {/* R3F Scene */}
-      <GithubSpaceScene
-        repos={repos || []}
-        activeRepoIdx={activeRepoIdx}
-        isSearchMode={!sceneVisible}
-        isSceneVisible={sceneVisible}
-        isWarping={isWarping}
-        isPaused={isLogbookOpen}
-        isAiPanelOpen={isAiPanelOpen}
-        selectedPart={selectedPart}
-        onSelectPart={setSelectedPart}
-        onHoverPart={setHoveredPart}
-      />
+        <RepoExplorerOverlay
+          initialHidden={initialCached}
+          externalSearchQuery={searchQuery}
+          onSearch={handleSearch}
+          isSearching={loading}
+          searchComplete={searchComplete}
+          onReveal={() => {
+            setSceneVisible(true);
+            setIsWarping(false);
+          }}
+          isReturning={isReturning}
+          onReturnComplete={() => {
+            setSceneVisible(false);
+            setHasSearched(false);
+            setSearchQuery('');
+            setIsReturning(false);
+            setSelectedPart(null);
+            setActiveRepoIdx(0);
+            navigate('/explorer');
+          }}
+        />
 
-      {/* HUD Elements */}
-      {sceneVisible && !isReturning && repos && repos.length > 0 && (
-        <>
-          <TopHUD
-            onReturn={() => {
-              setIsReturning(true);
-              setSelectedPart(null);
-            }}
-          />
-
-          <Minimap
-            repos={repos}
-            activeIdx={activeRepoIdx}
-            onWarp={setActiveRepoIdx}
-            onSelectPart={setSelectedPart}
-            selectedPart={selectedPart}
-            onHoverPart={setHoveredPart}
-          />
-
-          <Analyzer
-            repo={repos[activeRepoIdx] || repos[0]}
-            selectedPart={selectedPart}
-          />
-        </>
-      )}
-
-      {/* Planet Card */}
-      {sceneVisible && !isReturning && repos && repos.length > 0 && (
-        <PlanetCard
-          repo={repos[activeRepoIdx] || repos[0]}
+        {/* R3F Scene */}
+        <GithubSpaceScene
+          repos={repos || []}
+          activeRepoIdx={activeRepoIdx}
+          isSearchMode={!sceneVisible}
+          isSceneVisible={sceneVisible}
+          isWarping={isWarping}
+          isPaused={isLogbookOpen}
+          isAiPanelOpen={isAiPanelOpen}
           selectedPart={selectedPart}
           onSelectPart={setSelectedPart}
+          onHoverPart={setHoveredPart}
         />
-      )}
 
-      {/* Logbook Dock and Modal */}
-      {sceneVisible && !isReturning && (
-        <>
-          <LogbookDock onOpenLogbook={openLogbook} logbookDisabled={!diagramReady} />
-          <Logbook
-            open={isLogbookOpen}
-            onClose={closeLogbook}
+        {/* HUD Elements */}
+        {sceneVisible && !isReturning && repos && repos.length > 0 && (
+          <>
+            <TopHUD
+              onReturn={() => {
+                setIsReturning(true);
+                setSelectedPart(null);
+              }}
+            />
+
+            <Minimap
+              repos={repos}
+              activeIdx={activeRepoIdx}
+              onWarp={setActiveRepoIdx}
+              onSelectPart={setSelectedPart}
+              selectedPart={selectedPart}
+              onHoverPart={setHoveredPart}
+            />
+
+            <Analyzer
+              repo={repos[activeRepoIdx] || repos[0]}
+              selectedPart={selectedPart}
+            />
+          </>
+        )}
+
+        {/* Planet Card */}
+        {sceneVisible && !isReturning && repos && repos.length > 0 && (
+          <PlanetCard
             repo={repos[activeRepoIdx] || repos[0]}
-            diagram={diagram || ''}
-            diagramReady={diagramReady}
-            diagramLoading={diagramLoading}
-            diagramFailed={diagramFailed}
-            fetchDiagram={() => refetchDiagram()}
+            selectedPart={selectedPart}
+            onSelectPart={setSelectedPart}
           />
-        </>
-      )}
+        )}
 
-    {urlQuery && <AiPanelPortal repoUuid={activeRepoUuid} />}
-    </div>
+        {/* Logbook Dock and Modal */}
+        {sceneVisible && !isReturning && (
+          <>
+            <LogbookDock onOpenLogbook={openLogbook} logbookDisabled={!diagramReady} />
+            <Logbook
+              open={isLogbookOpen}
+              onClose={closeLogbook}
+              repo={repos[activeRepoIdx] || repos[0]}
+              diagram={diagram || ''}
+              diagramReady={diagramReady}
+              diagramLoading={diagramLoading}
+              diagramFailed={diagramFailed}
+              fetchDiagram={() => refetchDiagram()}
+            />
+          </>
+        )}
+
+        {sceneVisible && !isReturning && repos && repos.length > 0 && (
+          <AiPanelPortal repoUuid={activeRepoUuid} />
+        )}    </div>
+    </TelescopeArrivalFade>
   )
 }

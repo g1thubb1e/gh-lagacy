@@ -13,13 +13,14 @@ import { ContributionGrid, GridWalkCameraController } from '../features/profile/
 import { useGridWalkInteractionStore } from '../features/profile/stores/gridWalkInteractionStore';
 import DomeStars from '../components/DomeStars';
 import { ProjectBox } from '../features/profile/components/project-box';
-import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal } from '../features/profile/components/observeDesk';
+import { ObserveDesk, TelescopeTransition, TelescopeConfirmModal, TelescopeCameraTransition } from '../features/profile/components/observeDesk';
 import { StarObject, HitboxZone, StarZone } from '../features/profile/components/star';
 import { RepoListObject, RepoListCloseupController } from '../features/profile/components/repoList';
 import { ComputerObject, ComputerCloseupController, ComputerCloseupScreen } from '../features/profile/components/computer';
 import { KioskObject, KioskCloseupController } from '../features/profile/components/kiosk';
 import useContributionData from '../features/profile/hooks/useContributionData';
 import { IntroOverlay, ReturnToast, PlayerCard, ProfileReadme, CameraCard } from '../features/profile/components/ui';
+import CollisionBox from '../features/profile/components/CollisionBox';
 import { TechStackOnboardingModal } from '../features/profile/components/techstack/components/TechStackOnboardingModal';
 import { hasLoggedInBefore, markLoggedIn } from '../features/profile/utils/loginHistory';
 import useIsMoving from '../features/profile/hooks/useIsMoving';
@@ -39,6 +40,7 @@ import { dateToMatrixPosition } from '../features/profile/utils/contributionMatr
 import { calculateContributionStats } from '../features/profile/utils/contributionStats';
 import type { MyProfile } from '../features/profile/types/profile';
 import type { Stack } from '../features/profile/components/techstack/types/techStackTypes';
+import { useTelescopeInteractionStore } from '../features/profile/stores/telescopeInteractionStore';
 
 function GlobalOutline() {
   const selectedMeshes = useOutlineStore((s) => s.selectedMeshes);
@@ -61,13 +63,15 @@ function ModeAwareOrbitControls({ orbitRef }: { orbitRef: any }) {
   const computerMode = useComputerInteractionStore((s) => s.mode);
   const kioskMode = useKioskInteractionStore((s) => s.mode);
   const walkMode = useGridWalkInteractionStore((s) => s.mode);
+  const telescopeMode = useTelescopeInteractionStore((s) => s.mode); // 추가
   const isCloseup =
     starMode === 'closeup' ||
     repoMode === 'closeup' ||
     computerMode === 'closeup' ||
     kioskMode === 'closeup' ||
     walkMode === 'walking' ||
-    walkMode === 'transitioning';
+    walkMode === 'transitioning' ||
+    telescopeMode === 'transitioning'; // 추가
   return (
     <OrbitControls
       ref={orbitRef}
@@ -234,6 +238,16 @@ export default function ProfilePage() {
     sizeY: { value: 1.5, min: 0.5, max: 5, step: 0.1 },
     sizeZ: { value: 2.6, min: 0.5, max: 8, step: 0.1 },
   });
+  const grassCollisionDev = useDevControls('Grass Patch Collision', {
+    sizeX: { value: 5.0, min: 0.1, max: 10, step: 0.05 },
+    sizeY: { value: 1.0, min: 0.1, max: 5, step: 0.05 },
+    sizeZ: { value: 1.6, min: 0.1, max: 5, step: 0.05 },
+    offsetX: { value: 0, min: -3, max: 3, step: 0.05 },
+    offsetY: { value: 0.09, min: -2, max: 2, step: 0.05 },
+    offsetZ: { value: 0, min: -3, max: 3, step: 0.05 },
+    debug: { value: false },
+  });
+
   const { ambientIntensity, directionalIntensity } = useDevControls('Lighting', {
     ambientIntensity: { value: 1.2, min: 0, max: 3, step: 0.1 },
     directionalIntensity: { value: 1.2, min: 0, max: 5, step: 0.1 },
@@ -321,6 +335,7 @@ export default function ProfilePage() {
         <SceneReadyGate onReady={handleSceneReady} />
         <PerspectiveCamera makeDefault position={[0, 120, 60]} fov={50} near={0.1} far={1000} />
         <ModeAwareOrbitControls orbitRef={orbitRef} />
+        <TelescopeCameraTransition />
         <ambientLight intensity={ambientIntensity} />
         <directionalLight
           position={[5, 10, 3]}
@@ -338,7 +353,10 @@ export default function ProfilePage() {
         <Suspense fallback={null}>
           <group>
             <Airboard neonStyle="cyan-only" />
-
+            <CollisionBox position={[0, 0.5, -6.25]} size={[13, 2, 0.5]} /> {/* 뒤 (-z) */}
+            <CollisionBox position={[0, 0.5, 6.25]} size={[13, 2, 0.5]} />  {/* 앞 (+z) */}
+            <CollisionBox position={[-6.25, 0.5, 0]} size={[0.5, 2, 13]} /> {/* 좌 (-x) */}
+            <CollisionBox position={[6.25, 0.5, 0]} size={[0.5, 2, 13]} />  {/* 우 (+x) */}
             {/* 중앙: 캐릭터 */}
             <Character initialPosition={[0, 0.15, 0]} positionRef={characterRef} />
 
@@ -352,6 +370,11 @@ export default function ProfilePage() {
               />
               <GridWalkCameraController characterRef={characterOodiRef} orbitRef={orbitRef} />
             </group>
+            <CollisionBox
+              position={[2 + grassCollisionDev.offsetX, 0.21 + grassCollisionDev.offsetY, -4 + grassCollisionDev.offsetZ]}
+              size={[grassCollisionDev.sizeX, grassCollisionDev.sizeY, grassCollisionDev.sizeZ]}
+              debug={grassCollisionDev.debug}
+            />
             {/* 망원경 책상 (observeDesk) — telescope = 우주 씬 진입점 */}
             <ObserveDesk
               position={[-4, 0, -3.9]}

@@ -11,7 +11,10 @@ import { useRepoListInteractionStore } from '../../stores/repoListInteractionSto
 import { useComputerInteractionStore } from '../../stores/computerInteractionStore';
 import { useKioskInteractionStore } from '../../stores/kioskInteractionStore';
 import { useGridWalkInteractionStore } from '../../stores/gridWalkInteractionStore';
+import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
+import { checkCollision } from '../../stores/collisionStore';
 
+const CHARACTER_COLLISION_RADIUS = 0.25;
 interface CharacterProps {
   initialPosition?: [number, number, number];
   positionRef?: React.RefObject<THREE.Group | null>;
@@ -104,13 +107,17 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
     const computerMode = useComputerInteractionStore.getState().mode;
     const kioskMode = useKioskInteractionStore.getState().mode;
     const walkMode = useGridWalkInteractionStore.getState().mode;
+    const telescopeMode = useTelescopeInteractionStore.getState().mode;
+
     const isAnyCloseup =
       starMode === 'closeup' ||
       repoListMode === 'closeup' ||
       computerMode === 'closeup' ||
       kioskMode === 'closeup' ||
       walkMode === 'walking' ||
-      walkMode === 'transitioning';
+      walkMode === 'transitioning' ||
+      telescopeMode === 'transitioning';
+
     const target = isAnyCloseup ? 0 : 1;
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, target, delta * 5);
 
@@ -168,9 +175,23 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       if (right) direction.x += 1;
       direction.normalize().applyAxisAngle(yAxis, Math.PI / 4);
 
-      outerGroup.current.position.x += direction.x * SPEED * delta;
-      outerGroup.current.position.z += direction.z * SPEED * delta;
+      const dx = direction.x * SPEED * delta;
+      const dz = direction.z * SPEED * delta;
+      const curX = outerGroup.current.position.x;
+      const curZ = outerGroup.current.position.z;
 
+      // slide along wall: x축, z축 따로 검사해서 막힌 축만 무효화
+      const nextX = curX + dx;
+      if (!checkCollision(nextX, curZ, CHARACTER_COLLISION_RADIUS)) {
+        outerGroup.current.position.x = nextX;
+      }
+
+      const nextZ = curZ + dz;
+      if (!checkCollision(outerGroup.current.position.x, nextZ, CHARACTER_COLLISION_RADIUS)) {
+        outerGroup.current.position.z = nextZ;
+      }
+
+      // 회전은 입력 방향 기준 — 막혀도 캐릭터는 그쪽 보고 있음 (자연스러움)
       const targetY = Math.atan2(direction.x, direction.z);
       let diff = targetY - outerGroup.current.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
@@ -178,7 +199,6 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
       outerGroup.current.rotation.y += diff * (1 - Math.exp(-ROTATION_SPEED * delta));
     }
   });
-
   return (
     <group ref={outerGroup} position={initialPosition}>
       <ambientLight intensity={0.3} />
@@ -191,3 +211,4 @@ export default function Character({ initialPosition = [0, 0, 0], positionRef }: 
 }
 
 useGLTF.preload('/models/profile/astronaut.glb');
+

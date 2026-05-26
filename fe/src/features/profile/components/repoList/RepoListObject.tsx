@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import { R3F_FONTS } from '../../../../constants/font';
-import { useDevControls } from '../../../../hooks/useDevControls';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
 import RepoListLabel from './RepoListLabel';
 import RepoListCloseupBox from './RepoListCloseupBox';
 import BoardProp from './BoardProp';
 
+import CollisionBox from '../CollisionBox';
 import type { Repository } from '../../types/profile';
 
 interface RepoListObjectProps {
@@ -21,19 +21,17 @@ const PANEL_H = 1.5;
 const PANEL_D = 0.04;
 const CYAN = '#00ffff';
 
+const REPO_LIST_POS_DEFAULT: [number, number, number] = [3.1, 1.5, 1.7];
+const REPO_LIST_ROT_Y = -2;
+const REPO_LIST_COLLISION_SIZE: [number, number, number] = [0.65, 1.5, 1.4];
+const REPO_LIST_COLLISION_OFFSET_X = -0.15;
+
 export default function RepoListObject({
   position,
   repos,
 }: RepoListObjectProps) {
-  const dev = useDevControls('RepoListObject', {
-    posX: { value: 3.6, min: -10, max: 10, step: 0.1 },
-    posY: { value: 1.5, min: 0, max: 5, step: 0.1 },
-    posZ: { value: 2.3, min: -10, max: 10, step: 0.1 },
-    rotY: { value: -2, min: -Math.PI, max: Math.PI, step: 0.01 },
-  });
-
-  const finalPosition: [number, number, number] = position ?? [dev.posX, dev.posY, dev.posZ];
-  const finalRotation: [number, number, number] = [0, dev.rotY, 0];
+  const finalPosition: [number, number, number] = position ?? REPO_LIST_POS_DEFAULT;
+  const finalRotation: [number, number, number] = [0, REPO_LIST_ROT_Y, 0];
 
   const outerGroupRef = useRef<THREE.Group>(null);
   const bobGroupRef = useRef<THREE.Group>(null);
@@ -92,76 +90,98 @@ export default function RepoListObject({
     }
   });
 
-  // 내부 데이터 라인 위치 (패널 안에 표현)
-  const lineCount = 6;
-  const linePositions = Array.from({ length: lineCount }, (_, i) => {
-    const y = PANEL_H / 2 - 0.22 - i * ((PANEL_H - 0.4) / (lineCount - 1));
-    return y;
-  });
+  const showLoadingScreen = mode === 'closeup' && isCloseupReady && !isContentLoaded;
+
 
   return (
-    <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
-      <BoardProp />
+    <>
+      <group ref={outerGroupRef} position={finalPosition} rotation={finalRotation}>
+        <BoardProp />
 
-      <group ref={bobGroupRef} rotation={[0, Math.PI * 0.15, 0]}>
-        {/* 패널 본체 */}
-        <mesh ref={panelMeshRef}>
-          <boxGeometry args={[PANEL_W, PANEL_H, PANEL_D]} />
-          <meshBasicMaterial color="#001520" transparent opacity={0.65} depthWrite={false} />
-        </mesh>
-
-        {/* 시안 외곽선 */}
-        <lineSegments>
-          <edgesGeometry args={[new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D)]} />
-          <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
-        </lineSegments>
-
-        {/* 내부 데이터 라인 (리스트 항목 암시) */}
-        {linePositions.map((y, i) => (
-          <mesh key={i} position={[0, y, PANEL_D / 2 + 0.001]}>
-            <planeGeometry args={[PANEL_W * 0.82, 0.006]} />
-            <meshBasicMaterial color={CYAN} transparent opacity={i === 0 ? 0.6 : 0.2} />
+        <group ref={bobGroupRef} rotation={[0, Math.PI * 0.15, 0]}>
+          {/* 패널 본체 */}
+          <mesh ref={panelMeshRef}>
+            <boxGeometry args={[PANEL_W, PANEL_H, PANEL_D]} />
+            <meshBasicMaterial color="#001520" transparent opacity={0.65} depthWrite={false} />
           </mesh>
-        ))}
 
-        {/* 상단 헤더 강조 바 */}
-        <mesh position={[0, PANEL_H / 2 - 0.12, PANEL_D / 2 + 0.001]}>
-          <planeGeometry args={[PANEL_W * 0.9, 0.018]} />
-          <meshBasicMaterial color={CYAN} transparent opacity={0.5} />
-        </mesh>
+          {/* 시안 외곽선 */}
+          <lineSegments>
+            <edgesGeometry args={[new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D)]} />
+            <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
+          </lineSegments>
 
-        {/* 코너 마커 (4개) */}
-        {[
-          [-PANEL_W / 2 + 0.06, PANEL_H / 2 - 0.06],
-          [PANEL_W / 2 - 0.06, PANEL_H / 2 - 0.06],
-          [-PANEL_W / 2 + 0.06, -PANEL_H / 2 + 0.06],
-          [PANEL_W / 2 - 0.06, -PANEL_H / 2 + 0.06],
-        ].map(([cx, cy], i) => (
-          <mesh key={i} position={[cx, cy, PANEL_D / 2 + 0.002]}>
-            <planeGeometry args={[0.06, 0.006]} />
-            <meshBasicMaterial color={CYAN} transparent opacity={0.9} />
+
+
+          {/* 상단 헤더 강조 바 */}
+          <mesh position={[0, PANEL_H / 2 - 0.12, PANEL_D / 2 + 0.001]}>
+            <planeGeometry args={[PANEL_W * 0.9, 0.018]} />
+            <meshBasicMaterial color={CYAN} transparent opacity={0.5} />
           </mesh>
-        ))}
-        {/* 로딩 텍스트 (closeup 도달 후 HTML 등장 전까지) */}
-        <group visible={mode === 'closeup' && isCloseupReady && !isContentLoaded}>
-          <Text
-            font={R3F_FONTS.pixelKrSmall}
-            position={[0, 0, PANEL_D / 2 + 0.01]}
-            fontSize={0.07}
-            color={CYAN}
-            anchorX="center"
-            anchorY="middle"
-          >
-            {'> 레포 리스트 불러오는중...'}
-          </Text>
+
+          {/* 코너 마커 (4개) */}
+          {[
+            [-PANEL_W / 2 + 0.06, PANEL_H / 2 - 0.06],
+            [PANEL_W / 2 - 0.06, PANEL_H / 2 - 0.06],
+            [-PANEL_W / 2 + 0.06, -PANEL_H / 2 + 0.06],
+            [PANEL_W / 2 - 0.06, -PANEL_H / 2 + 0.06],
+          ].map(([cx, cy], i) => (
+            <mesh key={i} position={[cx, cy, PANEL_D / 2 + 0.002]}>
+              <planeGeometry args={[0.06, 0.006]} />
+              <meshBasicMaterial color={CYAN} transparent opacity={0.9} />
+            </mesh>
+          ))}
+          {/* 시안 외곽선 */}
+          <lineSegments>
+            <edgesGeometry args={[new THREE.BoxGeometry(PANEL_W, PANEL_H, PANEL_D)]} />
+            <lineBasicMaterial ref={edgeMatRef} color={CYAN} toneMapped={false} transparent />
+          </lineSegments>
+
+          {/* 로딩 화면 (closeup 진입 후 컨텐츠 로드 전까지) */}
+          <group visible={showLoadingScreen}>
+            {/* 쌓인 상자 3개 (와이어프레임) */}
+            <group position={[0, 0.15, PANEL_D / 2 + 0.01]}>
+              {/* 맨 아래 상자 */}
+              <lineSegments position={[0, -0.18, 0]}>
+                <edgesGeometry args={[new THREE.BoxGeometry(0.32, 0.18, 0.001)]} />
+                <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+              </lineSegments>
+              {/* 중간 상자 (살짝 왼쪽으로) */}
+              <lineSegments position={[-0.04, 0, 0]}>
+                <edgesGeometry args={[new THREE.BoxGeometry(0.28, 0.16, 0.001)]} />
+                <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+              </lineSegments>
+              {/* 맨 위 상자 (살짝 오른쪽으로) */}
+              <lineSegments position={[0.05, 0.16, 0]}>
+                <edgesGeometry args={[new THREE.BoxGeometry(0.24, 0.14, 0.001)]} />
+                <lineBasicMaterial color={CYAN} toneMapped={false} transparent opacity={0.9} />
+              </lineSegments>
+            </group>
+
+            {/* 로딩 텍스트 */}
+            <Text
+              font={R3F_FONTS.pixelKrSmall}
+              position={[0, -0.25, PANEL_D / 2 + 0.01]}
+              fontSize={0.07}
+              color={CYAN}
+              anchorX="center"
+              anchorY="middle"
+            >
+              {'> 레포 리스트 불러오는중...'}
+            </Text>
+          </group>
         </group>
-      </group>
 
-      <group visible={showLabel}>
-        <RepoListLabel position={[0, 0, 0]} labelName="내 레포 목록" active={showLabel} showPressE={isInZone} />
-      </group>
+        <group visible={showLabel}>
+          <RepoListLabel position={[0, 0, 0]} labelName="내 레포 목록" active={showLabel} showPressE={isInZone} />
+        </group>
 
-      {mode === 'closeup' && repos && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
-    </group>
+        {mode === 'closeup' && repos && <RepoListCloseupBox repos={repos} isContentLoaded={isContentLoaded} />}
+      </group>
+      <CollisionBox
+        position={[finalPosition[0] + REPO_LIST_COLLISION_OFFSET_X, finalPosition[1], finalPosition[2]]}
+        size={REPO_LIST_COLLISION_SIZE}
+      />
+    </>
   );
 }

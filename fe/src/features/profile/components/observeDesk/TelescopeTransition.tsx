@@ -1,54 +1,54 @@
-// src/features/profile/components/observe-desk/TelescopeTransition.tsx
+// src/features/profile/components/observeDesk/TelescopeTransition.tsx
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTelescopeInteractionStore } from '../../stores/telescopeInteractionStore';
 
-const TRANSITION_MS = 1200;
+const FADE_BLACK_MS = 1400; // focusing + zooming 동안 점진적으로
+const HOLD_MS = 200;        // 완전 검은 화면 잠깐 유지
 
-/**
- * 망원경 진입 전환 오버레이.
- *
- * mode === 'transitioning' 되면 화면을 어둡게 페이드한 뒤 /explorer로 라우팅.
- * R3F Canvas 바깥(DOM)에서 동작해야 하므로 ProfilePage 최상단 div 내부에 마운트합니다.
- *
- * TODO: 추후 오러리 회전 + 별 스파클 등 화려한 전환 효과로 교체.
- */
 export default function TelescopeTransition() {
-  const mode = useTelescopeInteractionStore((s) => s.mode);
+  const phase = useTelescopeInteractionStore((s) => s.transitionPhase);
   const cancel = useTelescopeInteractionStore((s) => s.cancelTransition);
   const navigate = useNavigate();
-  const [opacity, setOpacity] = useState(0);
+  const [vignette, setVignette] = useState(0); // 0~1
 
+  // focusing/zooming 동안 비네트 강도 0 → 1
   useEffect(() => {
-    if (mode !== 'transitioning') {
-      setOpacity(0);
-      return;
+    if (phase === 'focusing') {
+      const raf = requestAnimationFrame(() => setVignette(0.6));
+      return () => cancelAnimationFrame(raf);
     }
+    if (phase === 'zooming') {
+      setVignette(1);
+    }
+    if (phase === 'circleExpand') {
+      // 줌인 완료 → 잠깐 검은 화면 유지 후 navigate
+      const t = window.setTimeout(() => {
+        try {
+          sessionStorage.setItem('telescope-transition', '1');
+        } catch { }
+        navigate('/explorer');
+        cancel();
+      }, HOLD_MS);
+      return () => window.clearTimeout(t);
+    }
+    if (phase === 'none') {
+      setVignette(0);
+    }
+  }, [phase, navigate, cancel]);
 
-    // 다음 프레임에 opacity 1 — CSS transition 트리거
-    const raf = requestAnimationFrame(() => setOpacity(1));
-
-    const t = window.setTimeout(() => {
-      navigate('/explorer');
-      // navigate 직후 mode 초기화 — ProfilePage 언마운트 시 상태가 남지 않도록
-      cancel();
-    }, TRANSITION_MS);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(t);
-    };
-  }, [mode, navigate, cancel]);
+  if (phase === 'none') return null;
 
   return (
     <div
       className="pointer-events-none fixed inset-0 z-[100]"
-      style={{
-        opacity,
-        background: 'radial-gradient(circle at center, #1a0a3a 0%, #000010 70%, #000000 100%)',
-        transition: `opacity ${TRANSITION_MS}ms ease-in-out`,
-      }}
       aria-hidden
+      style={{
+        // 가운데는 투명 → 가장자리는 검정. vignette 강도에 따라 안쪽 반경이 좁아짐
+        background: `radial-gradient(circle at center, transparent ${(1 - vignette) * 50
+          }%, rgba(0,0,0,${vignette}) 100%)`,
+        transition: `background ${FADE_BLACK_MS}ms ease-in-out`,
+      }}
     />
   );
 }

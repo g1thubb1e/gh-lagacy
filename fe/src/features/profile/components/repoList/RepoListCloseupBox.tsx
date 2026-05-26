@@ -1,6 +1,5 @@
 import { Html } from '@react-three/drei';
 import { useRepoListInteractionStore } from '../../stores/repoListInteractionStore';
-import { useDevControls } from '../../../../hooks/useDevControls';
 
 import type { Repository } from '../../types/profile';
 
@@ -22,6 +21,9 @@ const LANG_COLORS: Record<string, string> = {
   C: '#555555',
 };
 
+const BOX_POS: [number, number, number] = [0.03, 0, 0.05];
+const BOX_SCALE = 1;
+
 function formatRelative(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -35,20 +37,13 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
   const exitCloseup = useRepoListInteractionStore((s) => s.exitCloseup);
   const visible = isContentLoaded;
 
-  const dev = useDevControls('RepoList CloseupBox', {
-    boxX: { value: 0.03, min: -5, max: 5, step: 0.1 },
-    boxY: { value: 0, min: -3, max: 3, step: 0.1 },
-    boxZ: { value: 0.05, min: -3, max: 3, step: 0.01 }, // 패널 바로 앞
-    scale: { value: 1, min: 0.001, max: 2, step: 0.0001 },
-  });
-
   return (
     <Html
       transform
       distanceFactor={1}
-      position={[dev.boxX, dev.boxY, dev.boxZ]}
+      position={BOX_POS}
       rotation={[0, 0.5, 0]}
-      scale={dev.scale}
+      scale={BOX_SCALE}
       occlude={false}
       style={{ pointerEvents: visible ? 'auto' : 'none' }}
     >
@@ -61,29 +56,24 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
           boxShadow: '0 0 28px rgba(0, 255, 255, 0.25)',
         }}
       >
-        {/* 넓은 클릭 영역을 가진 투명 버튼 래퍼 */}
         <button
           type="button"
           onClick={exitCloseup}
           className="absolute top-0 right-0 w-14 h-14 cursor-pointer group z-10"
           aria-label="close"
         >
-          {/* 시각적인 X 아이콘 */}
           <div className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center text-cyan-400 group-hover:text-cyan-100 group-hover:scale-125 transition-all duration-200 text-3xl">
             <span className="leading-none">×</span>
           </div>
         </button>
 
-        {/* 헤더 */}
         <div className="text-[11px] tracking-wider opacity-70 mb-1">GITHUB PROFILE</div>
         <div className="text-[18px] mb-1 tracking-wider">
           REPOSITORIES <span className="text-[13px] opacity-60">({repos.length}개)</span>
         </div>
 
-        {/* 구분선 */}
         <div className="border-t border-cyan-400/30 mb-3" />
 
-        {/* 스크롤 가능한 리스트 */}
         <div
           className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1 min-h-0"
           style={{
@@ -124,7 +114,6 @@ export default function RepoListCloseupBox({ repos, isContentLoaded }: RepoListC
           ))}
         </div>
 
-        {/* 푸터 힌트 */}
         <div className="mt-4 pt-3 border-t border-cyan-400/20 text-[9px] opacity-40 text-center tracking-wider">
           [E] / [ESC] TO CLOSE · CLICK TO OPEN ON GITHUB
         </div>

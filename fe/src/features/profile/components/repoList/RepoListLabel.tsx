@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { R3F_FONTS } from '../../../../constants/font';
-import { useDevControls } from '../../../../hooks/useDevControls';
 
 interface RepoListLabelProps {
   position: [number, number, number];
@@ -13,20 +12,14 @@ interface RepoListLabelProps {
 }
 
 const CYAN = '#00ffff';
+const LABEL_ROT: [number, number, number] = [0, -2.7, 0];
+const PRESS_E_OFFSET_X = -0.65;
+const PRESS_E_OFFSET_Y = 1.05;
+const PRESS_E_BOX_SIZE = 0.28;
+const PRESS_E_FONT_SIZE = 0.22;
+const PRESS_E_KEY_FONT = 0.2;
 
 export default function RepoListLabel({ position, showPressE }: RepoListLabelProps) {
-  const dev = useDevControls('RepoListLabel', {
-    labelRotX: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotY: { value: -2.7, min: -Math.PI, max: Math.PI, step: 0.01 },
-    labelRotZ: { value: 0, min: -Math.PI, max: Math.PI, step: 0.01 },
-    pressEOffsetX: { value: -0.65, min: -2, max: 2, step: 0.05 },
-    pressEOffsetY: { value: 1.05, min: -2, max: 2, step: 0.05 },
-  });
-
-  const PRESS_E_BOX_SIZE = 0.28;
-  const PRESS_E_FONT_SIZE = 0.22;
-  const PRESS_E_KEY_FONT = 0.2;
-
   const typingProgress = useRef(0);
   const textRef = useRef<any>(null);
   const boxGroupRef = useRef<THREE.Group>(null);
@@ -50,14 +43,12 @@ export default function RepoListLabel({ position, showPressE }: RepoListLabelPro
     if (typingProgress.current < 1) {
       typingProgress.current = Math.min(typingProgress.current + delta * 3, 1);
 
-      // 0 ~ 0.7 구간: '> press' 텍스트 타이핑 (클리핑 해제)
       if (textRef.current) {
         const textProgress = Math.min(typingProgress.current / 0.7, 1);
         textRef.current.clipRect = [0, -1, textProgress * 1.5, 1];
         textRef.current.sync?.();
       }
 
-      // 0.6 이후: 'E' 박스 즉시 표시
       if (boxGroupRef.current) {
         boxGroupRef.current.scale.setScalar(typingProgress.current >= 0.6 ? 1 : 0);
       }
@@ -65,9 +56,8 @@ export default function RepoListLabel({ position, showPressE }: RepoListLabelPro
   });
 
   return (
-    <group position={position} rotation={[dev.labelRotX, dev.labelRotY, dev.labelRotZ]}>
-      {/* Press E */}
-      <group position={[dev.pressEOffsetX, dev.pressEOffsetY, 0]} visible={!!showPressE}>
+    <group position={position} rotation={LABEL_ROT}>
+      <group position={[PRESS_E_OFFSET_X, PRESS_E_OFFSET_Y, 0]} visible={!!showPressE}>
         <Text
           ref={textRef}
           font={R3F_FONTS.pixelKrSmall}
