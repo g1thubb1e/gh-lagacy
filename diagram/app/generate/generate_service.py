@@ -340,6 +340,10 @@ async def _generate_single_graph(parsed, audit, model, explanation, file_tree,
                 "costSummary": create_cost_summary(
                     kind="actual", model=model, usage=usage, approximate=False),
                 "createdAt": _now_iso()})
+        if graph is None:
+            validation_feedback = None
+            previous_graph = raw_output
+            continue
         issues = validate_diagram_graph(graph, file_tree_lookup)
         feedback = None if not issues else format_graph_validation_feedback(issues)
         audit["graphAttempts"] = [*audit.get("graphAttempts", []), {
