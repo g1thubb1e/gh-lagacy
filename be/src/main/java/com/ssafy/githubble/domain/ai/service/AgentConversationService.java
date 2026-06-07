@@ -64,6 +64,7 @@ public class AgentConversationService {
         List<MessageResponse> messages = messageRepository
                 .findAllByConversationConversationIdAndAppuserIdOrderByCreatedAtAsc(conversation.getConversationId(), appuserId)
                 .stream()
+                .filter(message -> message.getRole() != AgentMessageRole.SYSTEM)
                 .map(MessageResponse::from)
                 .toList();
         return new ConversationDetailResponse(toResponse(conversation), messages);

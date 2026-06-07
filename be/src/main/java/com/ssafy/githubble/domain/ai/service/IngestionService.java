@@ -80,7 +80,8 @@ public class IngestionService {
             try {
                 embeddingStore.removeAll(MetadataFilterBuilder.metadataKey("archId").isEqualTo(archId));
             } catch (Exception ce) {
-                log.warn("Compensation removeAll failed for archId={}", archId, ce);
+                log.warn("ai.ingestion.event event=compensation_remove_all_failed archId={} errorType={}",
+                        archId, ce.getClass().getName());
                 e.addSuppressed(ce);
             }
             throw new BusinessException(ErrorCode.FAIL, "Ingestion failed for archId=" + archId);
@@ -318,6 +319,24 @@ public class IngestionService {
                     "description", nullSafe(e.getDescription())
             ));
             segments.add(TextSegment.from(text, Metadata.from(edgeMeta)));
+        }
+
+        // 대표 파일 내용 임베딩 (선택)
+        if (req.fileContents() != null && !req.fileContents().isEmpty()) {
+            for (var fc : req.fileContents()) {
+                String refId = archId + ":file:" + sha1(fc.path());
+                String text = "[FILE] " + nullSafe(fc.label()) + " - " + nullSafe(fc.path()) + "\n"
+                        + nullSafe(fc.content());
+                Map<String, Object> fileMeta = new HashMap<>(Map.of(
+                        "archId", archId,
+                        "kind", "file",
+                        "refId", refId,
+                        "label", nullSafe(fc.label()),
+                        "path", nullSafe(fc.path())
+                ));
+                segments.add(TextSegment.from(text, Metadata.from(fileMeta)));
+            }
+            log.info("추가된 대표 파일 임베딩: archId={}, count={}", archId, req.fileContents().size());
         }
 
         if (!segments.isEmpty()) {

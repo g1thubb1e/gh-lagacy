@@ -22,6 +22,7 @@ async def _count_prompt_input_tokens(
     username: str,
     repo: str,
     stage: str,
+    generation_run_id: str | None = None,
     reasoning_effort: str | None = None,
     prefer_exact_input_token_count: bool = True,
 ) -> tuple[int, bool]:
@@ -42,6 +43,7 @@ async def _count_prompt_input_tokens(
             "generate.cost.input_token_count_fallback",
             username=username,
             repo=repo,
+            generation_run_id=generation_run_id,
             model=model,
             stage=stage,
             reason="OpenAI input token count failed; using local conservative estimate without changing generation flow.",
@@ -56,6 +58,7 @@ async def estimate_generation_cost(
     readme: str,
     username: str,
     repo: str,
+    generation_run_id: str | None = None,
     prefer_exact_input_token_count: bool = True,
 ) -> dict[str, object]:
     explanation_count, explanation_used_fallback = await _count_prompt_input_tokens(
@@ -67,6 +70,7 @@ async def estimate_generation_cost(
         },
         username=username,
         repo=repo,
+        generation_run_id=generation_run_id,
         stage="explanation",
         reasoning_effort="medium",
         prefer_exact_input_token_count=prefer_exact_input_token_count,
@@ -84,6 +88,7 @@ async def estimate_generation_cost(
         },
         username=username,
         repo=repo,
+        generation_run_id=generation_run_id,
         stage="graph_static",
         reasoning_effort="low",
         prefer_exact_input_token_count=prefer_exact_input_token_count,

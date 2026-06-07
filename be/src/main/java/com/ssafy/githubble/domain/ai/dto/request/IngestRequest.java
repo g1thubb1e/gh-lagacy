@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.List;
+
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record IngestRequest(
         @NotBlank
@@ -23,5 +25,14 @@ public record IngestRequest(
         @NotNull
         @Valid
         @Schema(description = "필수. Neo4j와 embedding 저장소에 적재할 아키텍처 그래프 페이로드입니다.", requiredMode = Schema.RequiredMode.REQUIRED)
-        GraphPayload graph
-) {}
+        GraphPayload graph,
+
+        @Schema(description = "선택. 대표 파일 내용 목록입니다. 각 항목은 path(파일 경로), content(파일 내용), label(노드 레이블)을 포함합니다.", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        List<FileContentEntry> fileContents
+) {
+    public record FileContentEntry(
+            String path,
+            String content,
+            String label
+    ) {}
+}

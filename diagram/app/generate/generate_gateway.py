@@ -80,6 +80,22 @@ class GitHubService:
             stargazer_count = None
         return data.get("default_branch") or "main", bool(data.get("private")), stargazer_count
 
+    def get_file_content(self, username: str, repo: str, path: str, ref: str) -> str | None:
+        try:
+            url = f"https://api.github.com/repos/{username}/{repo}/contents/{path}"
+            if ref:
+                url += f"?ref={ref}"
+            data = _fetch_json(url, self._get_headers(), f"File not found: {path}")
+            content = data.get("content")
+            if not isinstance(content, str) or not content:
+                return None
+            encoding = data.get("encoding")
+            if encoding == "base64":
+                return base64.b64decode(content).decode("utf-8")
+            return content
+        except ValueError:
+            return None
+
     def get_commit_tree_sha(self, username: str, repo: str, commit_sha: str) -> str:
         data = _fetch_json(
             f"https://api.github.com/repos/{username}/{repo}/git/commits/{commit_sha}",

@@ -52,6 +52,7 @@ Rules:
 - Include a technology only when the file tree, README, or explanation provides direct evidence. Use an empty array when there is no clear evidence.
 - Keep groups single-level only.
 - Use repo-relative file paths only when they exactly exist in the provided file tree.
+- Include in "representativeFiles" one concrete source file path (from the file tree) that best represents each node's implementation. Prefer main source files over tests, configs, or docs.
 - The "type" field must stay freeform and repo-specific.
 - Make the "type" field short but informative, because it may be shown as secondary detail in the rendered node.
 - The optional "shape" field is only a rendering hint. Use it sparingly.

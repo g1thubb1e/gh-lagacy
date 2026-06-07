@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -28,6 +29,7 @@ public class GraphPayload {
 
     @Getter
     @Setter
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public static class NodeDto {
         private String id;
         private String groupId;
@@ -36,6 +38,7 @@ public class GraphPayload {
         private String description;
         private String path;
         private String shape;
+        private List<String> representativeFiles;
     }
 
     @Getter

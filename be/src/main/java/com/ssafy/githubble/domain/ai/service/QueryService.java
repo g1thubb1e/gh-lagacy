@@ -10,10 +10,6 @@ import com.ssafy.githubble.domain.ai.component.SourceAnalysisAssistant;
 import com.ssafy.githubble.domain.ai.component.SourceTool;
 import com.ssafy.githubble.domain.ai.component.StreamingGraphRagAssistant;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphResult;
-import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.chat.StreamingChatModel;
-import dev.langchain4j.service.AiServices;
 import com.ssafy.githubble.domain.ai.component.retrieve.GraphRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.HybridRetriever;
 import com.ssafy.githubble.domain.ai.component.retrieve.VectorRetriever;
@@ -29,8 +25,10 @@ import com.ssafy.githubble.domain.github.repository.GitHubRepositoryRepository;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.code.SuccessCode;
+import com.ssafy.githubble.global.util.LogSanitizer;
 import com.ssafy.githubble.neo4j.entity.Architecture;
 import com.ssafy.githubble.neo4j.repository.ArchitectureRepository;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.AiServices;
 import lombok.RequiredArgsConstructor;
@@ -128,7 +126,8 @@ public class QueryService {
             conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, meta.answer(), null);
         } catch (RuntimeException e) {
             String fallback = "답변 생성 중 오류가 발생했습니다.";
-            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, fallback, e.getMessage());
+            conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT, fallback,
+                    "errorType=" + e.getClass().getName());
             throw e;
         }
 
@@ -156,7 +155,7 @@ public class QueryService {
     public QueryResponse answer(String question, String archId, boolean testMode) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = routingService.classify(question);
-        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+        logAiQueryStarted("query_started", intent, resolvedArchId, question, null);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
@@ -170,14 +169,8 @@ public class QueryService {
         if (testMode) {
             rawAnswer = TEST_ANSWER;
         } else {
-            String[] parts = resolvedArchId.split("__", 2);
-            String owner = parts[0];
-            String repo = parts.length > 1 ? parts[1] : "";
-            SourceTool sourceTool = new SourceTool(1L, owner, repo,
-                    gitHubRepositoryParseService, sourceAnalysisAssistant);
             GraphRagAssistant toolAssistant = AiServices.builder(GraphRagAssistant.class)
                     .chatModel(chatLanguageModel)
-                    .tools(sourceTool)
                     .build();
             rawAnswer = toolAssistant.ask(wrappedContext, question);
         }
@@ -200,7 +193,7 @@ public class QueryService {
     public QueryResponse answerVector(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = QueryIntent.FALLBACK;
-        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+        logAiQueryStarted("query_started", intent, resolvedArchId, question, null);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
@@ -210,14 +203,8 @@ public class QueryService {
         log.info("Context 조립 완료: intent={}, archId={}, contextChars={}, truncated={}",
                 intent, resolvedArchId, ctx.rawContext().length(), truncated);
 
-        String[] parts = resolvedArchId.split("__", 2);
-        String owner = parts[0];
-        String repo = parts.length > 1 ? parts[1] : "";
-        SourceTool sourceTool = new SourceTool(1L, owner, repo,
-                gitHubRepositoryParseService, sourceAnalysisAssistant);
         GraphRagAssistant toolAssistant = AiServices.builder(GraphRagAssistant.class)
                 .chatModel(chatLanguageModel)
-                .tools(sourceTool)
                 .build();
         String rawAnswer = toolAssistant.ask(wrappedContext, question);
         NodeMetaResult meta = extractNodeMeta(rawAnswer);
@@ -235,7 +222,7 @@ public class QueryService {
     public QueryResponse retrieve(String question, String archId) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = classifier.classify(question);
-        log.info("Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+        logAiQueryStarted("query_started", intent, resolvedArchId, question, null);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
 
@@ -252,7 +239,7 @@ public class QueryService {
     public Flux<ServerSentEvent<String>> answerFlux(String question, String archId, boolean testMode, Long appuserId) {
         String resolvedArchId = resolveArchId(archId);
         QueryIntent intent = testMode ? QueryIntent.FALLBACK : routingService.classify(question);
-        log.info("SSE Query intent={} archId={} question='{}'", intent, resolvedArchId, question);
+        logAiQueryStarted("stream_query_started", intent, resolvedArchId, question, appuserId);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, question);
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
@@ -304,8 +291,8 @@ public class QueryService {
                             ? "답변 생성 중 오류가 발생했습니다."
                             : answerBuffer + "\n\n[ERROR] 답변 생성 중 오류가 발생했습니다.";
                     conversationService.saveMessage(prepared.conversation(), AgentMessageRole.ASSISTANT,
-                            fallback, throwable.getMessage());
-                    return toApiResultErrorEvent(throwable.getMessage());
+                            fallback, "errorType=" + throwable.getClass().getName());
+                    return toApiResultErrorEvent();
                 });
     }
 
@@ -322,13 +309,19 @@ public class QueryService {
         String owner = parts[0];
         String repo = parts.length > 1 ? parts[1] : "";
 
-        SourceTool sourceTool = new SourceTool(1L, owner, repo,
-                gitHubRepositoryParseService, sourceAnalysisAssistant);
-
-        StreamingGraphRagAssistant toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
-                .streamingChatModel(streamingChatModel)
-                .tools(sourceTool)
-                .build();
+        StreamingGraphRagAssistant toolAssistant;
+        if (appuserId == null) {
+            toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
+                    .streamingChatModel(streamingChatModel)
+                    .build();
+        } else {
+            SourceTool sourceTool = new SourceTool(appuserId, owner, repo,
+                    gitHubRepositoryParseService, sourceAnalysisAssistant);
+            toolAssistant = AiServices.builder(StreamingGraphRagAssistant.class)
+                    .streamingChatModel(streamingChatModel)
+                    .tools(sourceTool)
+                    .build();
+        }
 
         StringBuilder buffer = new StringBuilder();
         int[] emittedUpTo = {0};
@@ -358,7 +351,7 @@ public class QueryService {
                         }
                     })
                     .onError(e -> {
-                        log.error("SSE 스트리밍 오류", e);
+                        log.error("ai.query.event event=stream_failed errorType={}", e.getClass().getName());
                         if (!sink.isCancelled()) {
                             sink.next(errorEventFactory.apply(e));
                             sink.complete();
@@ -367,7 +360,7 @@ public class QueryService {
                     .start();
         })
         .onErrorResume(e -> {
-            log.error("SSE 스트리밍 오류", e);
+            log.error("ai.query.event event=stream_failed errorType={}", e.getClass().getName());
             return Flux.just(errorEventFactory.apply(e));
         })
         .subscribeOn(Schedulers.boundedElastic());
@@ -396,7 +389,7 @@ public class QueryService {
         );
         conversationService.saveMessage(conversation, AgentMessageRole.USER, request.getQuestion(), null);
         QueryIntent intent = routingService.classify(request.getQuestion());
-        log.info("Conversation query intent={} archId={} question='{}'", intent, resolvedArchId, request.getQuestion());
+        logAiQueryStarted("conversation_query_started", intent, resolvedArchId, request.getQuestion(), appuserId);
 
         ContextResult ctx = buildContext(intent, resolvedArchId, request.getQuestion());
         int tokenBudget = isLargeIntent(intent) ? maxTokensLarge : maxTokens;
@@ -475,11 +468,11 @@ public class QueryService {
         }
     }
 
-    private ServerSentEvent<String> toApiResultErrorEvent(String errorMessage) {
+    private ServerSentEvent<String> toApiResultErrorEvent() {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("status", ErrorCode.INTERNAL_SERVER_ERROR.name());
-            payload.put("message", errorMessage != null ? errorMessage : ErrorCode.INTERNAL_SERVER_ERROR.getMessage());
+            payload.put("message", ErrorCode.INTERNAL_SERVER_ERROR.getMessage());
             payload.put("data", Map.of("type", "error"));
             return ServerSentEvent.<String>builder()
                     .event("error")
@@ -491,6 +484,13 @@ public class QueryService {
                     .data("{\"status\":\"INTERNAL_SERVER_ERROR\",\"message\":\"서버 내부 오류가 발생했습니다.\",\"data\":null}")
                     .build();
         }
+    }
+
+    private void logAiQueryStarted(String event, QueryIntent intent, String resolvedArchId, String question, Long appuserId) {
+        LogSanitizer.TextSummary questionSummary = LogSanitizer.summarizeText(question);
+        log.info("ai.query.event event={} intent={} archId={} appuserId={} questionLength={} questionHash={}",
+                event, intent, resolvedArchId, appuserId == null ? "-" : appuserId,
+                questionSummary.length(), questionSummary.hash());
     }
 
     // ── archId 해석 ──────────────────────────────────────────────────────────
@@ -648,7 +648,7 @@ public class QueryService {
         try {
             rawContext = objectMapper.writeValueAsString(Map.of("graph", graph));
         } catch (JsonProcessingException e) {
-            log.warn("JSON 직렬화 실패", e);
+            log.warn("ai.context.event event=json_serialize_failed errorType={}", e.getClass().getName());
             rawContext = "";
         }
         return new ContextResult(rawContext, sources);
@@ -704,7 +704,7 @@ public class QueryService {
         try {
             rawContext = objectMapper.writeValueAsString(Map.of("graph", graph));
         } catch (JsonProcessingException e) {
-            log.warn("JSON 직렬화 실패", e);
+            log.warn("ai.context.event event=json_serialize_failed errorType={}", e.getClass().getName());
             rawContext = "";
         }
         return new ContextResult(rawContext, sources);
@@ -764,7 +764,9 @@ public class QueryService {
             List<String> keyNodes = (List<String>) map.getOrDefault("keyNodes", List.of());
             return new NodeMetaResult(cleanAnswer, topNode, keyNodes);
         } catch (JsonProcessingException e) {
-            log.warn("node-meta 파싱 실패: {}", m.group(1));
+            LogSanitizer.TextSummary nodeMetaSummary = LogSanitizer.summarizeText(m.group(1));
+            log.warn("ai.query.event event=node_meta_parse_failed nodeMetaLength={} nodeMetaHash={} errorType={}",
+                    nodeMetaSummary.length(), nodeMetaSummary.hash(), e.getClass().getName());
             return new NodeMetaResult(cleanAnswer, null, List.of());
         }
     }
@@ -782,11 +784,11 @@ public class QueryService {
             Integer graphScore = parseScore(rawGraph);
             Integer vectorScore = parseScore(rawVector);
             if (graphScore < 1) {
-                log.warn("graph RAG judge 점수 파싱 실패 - raw='{}'", rawGraph);
+                logJudgeParseFailed("graph_answer_judge", rawGraph);
                 graphScore = null;
             }
             if (vectorScore < 1) {
-                log.warn("vector RAG judge 점수 파싱 실패 - raw='{}'", rawVector);
+                logJudgeParseFailed("vector_answer_judge", rawVector);
                 vectorScore = null;
             }
             qaEvalRepository.save(
@@ -799,7 +801,7 @@ public class QueryService {
             );
             log.info("QA eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
         } catch (Exception e) {
-            log.warn("QA eval 저장 실패: {}", e.getMessage());
+            log.warn("ai.eval.event event=qa_eval_save_failed errorType={}", e.getClass().getName());
         }
     }
 
@@ -812,7 +814,9 @@ public class QueryService {
         int sepIdx = afterHeader.indexOf("---");
         if (sepIdx < 0) return afterHeader.strip();
         String result = afterHeader.substring(0, sepIdx).strip();
-        log.info("Judge 대상 추출: judgeTarget='{}'", result);
+        LogSanitizer.TextSummary targetSummary = LogSanitizer.summarizeText(result);
+        log.info("ai.eval.event event=judge_target_extracted targetLength={} targetHash={}",
+                targetSummary.length(), targetSummary.hash());
         return result;
     }
 
@@ -831,11 +835,11 @@ public class QueryService {
             Integer graphScore = parseScore(rawGraph);
             Integer vectorScore = parseScore(rawVector);
             if (graphScore < 1) {
-                log.warn("graph RAG judge 점수 파싱 실패 - raw='{}'", rawGraph);
+                logJudgeParseFailed("graph_answer_judge", rawGraph);
                 graphScore = null;
             }
             if (vectorScore < 1) {
-                log.warn("vector RAG judge 점수 파싱 실패 - raw='{}'", rawVector);
+                logJudgeParseFailed("vector_answer_judge", rawVector);
                 vectorScore = null;
             }
             qaEvalRepository.save(
@@ -848,8 +852,14 @@ public class QueryService {
             );
             log.info("RAG eval 저장 완료: archId={}, graphScore={}, vectorScore={}", resolvedArchId, graphScore, vectorScore);
         } catch (Exception e) {
-            log.warn("RAG eval 저장 실패: {}", e.getMessage());
+            log.warn("ai.eval.event event=rag_eval_save_failed errorType={}", e.getClass().getName());
         }
+    }
+
+    private void logJudgeParseFailed(String event, String rawJudgeResponse) {
+        LogSanitizer.TextSummary rawSummary = LogSanitizer.summarizeText(rawJudgeResponse);
+        log.warn("ai.eval.event event={} status=parse_failed rawLength={} rawHash={}",
+                event, rawSummary.length(), rawSummary.hash());
     }
 
     private int parseScore(String raw) {

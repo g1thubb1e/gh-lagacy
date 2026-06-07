@@ -1,5 +1,6 @@
 package com.ssafy.githubble.domain.ai.component.retrieve;
 
+import com.ssafy.githubble.global.util.LogSanitizer;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.model.embedding.EmbeddingModel;
@@ -52,7 +53,8 @@ public class VectorRetriever {
                 .filter(m -> m.score() >= minScore)
                 .toList();
         log.info("Vector search: kind={}, archId={}, hits={}", kind, archId, matches.size());
-        log.debug("Vector search query='{}'", query);
+        LogSanitizer.TextSummary querySummary = LogSanitizer.summarizeText(query);
+        log.debug("Vector search queryLength={} queryHash={}", querySummary.length(), querySummary.hash());
 
         return matches.stream()
                 .map(m -> toGraphResult(kind, m))

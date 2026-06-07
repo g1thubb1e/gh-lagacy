@@ -4,6 +4,7 @@ import com.ssafy.githubble.domain.github.dto.response.*;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryParseService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryService;
 import com.ssafy.githubble.domain.github.service.GitHubRepositoryGenerationService;
+import com.ssafy.githubble.global.code.ErrorCode;
 import com.ssafy.githubble.global.code.SuccessCode;
 import com.ssafy.githubble.global.dto.ApiResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +26,7 @@ import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/v1/github")
 @Tag(name = "GitHub Repository", description = "로그인 사용자의 GitHub 권한으로 저장소 메타데이터와 구조를 파싱하는 API")
 @SecurityRequirement(name = "cookieAuth")
@@ -32,6 +35,7 @@ public class GitHubRepositoryController {
     private final GitHubRepositoryService gitHubRepositoryService;
     private final GitHubRepositoryParseService gitHubRepositoryParseService;
     private final GitHubRepositoryGenerationService gitHubRepositoryGenerationService;
+    private final com.ssafy.githubble.global.etc.JobManager jobManager;
 
     @Operation(
             summary = "레포지토리 생성 작업 SSE 구독",
@@ -101,8 +105,8 @@ public class GitHubRepositoryController {
     }
 
     @Operation(
-            summary = "GitHub 저장소 파싱 결과 조회(시연까지는 POST parse와 동일)",
-            description = "owner/repo를 입력받아 로그인 사용자의 GitHub access token으로 public 저장소 메타데이터, 언어, 트리, README, 설정 파일 목록을 수집합니다. 발표 전 FE 연동을 위한 임시 구현으로, 기존 POST parse와 동일한 파싱 로직을 재사용합니다."
+            summary = "GitHub 저장소 파싱 결과 조회(DB 캐시 우선)",
+            description = "owner/repo를 입력받아 저장된 파싱 캐시가 있으면 DB에서 반환하고, 없으면 GitHub API로 파싱하여 캐시에 저장 후 반환합니다."
     )
     @GetMapping("/{owner}/{repo}/parse-result")
     public ResponseEntity<ApiResult<ParsedRepositoryResponse>> getParsedRepository(
@@ -111,7 +115,16 @@ public class GitHubRepositoryController {
             @PathVariable String repo
     ) {
         Long appuserId = (Long) httpServletRequest.getAttribute("appuserId");
-        ParsedRepositoryResponse response = gitHubRepositoryParseService.parse(appuserId, owner, repo);
+        String jobId = owner + "/" + repo;
+        ParsedRepositoryResponse response;
+        if (gitHubRepositoryParseService.hasFreshParseCache(owner, repo)) {
+            response = gitHubRepositoryParseService.getParsedFromCache(owner, repo);
+        } else if (jobManager.isRunning(jobId)) {
+            log.warn("parse-result request skipped: generation is already running for owner={} repo={}", owner, repo);
+            return ApiResult.error(ErrorCode.FAIL);
+        } else {
+            response = gitHubRepositoryParseService.parse(appuserId, owner, repo);
+        }
         return ApiResult.success(SuccessCode.SUCCESS, response);
     }
 

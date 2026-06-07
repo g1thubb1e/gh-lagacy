@@ -56,7 +56,7 @@ def post_generated_diagram_json(payload: dict[str, Any]) -> dict[str, Any]:
         "status": "success" if response.ok else "failed",
         "url": ingest_url,
         "status_code": response.status_code,
-        "response_text": response.text,
+        "response_body_length": len(response.text or ""),
     }
     if not response.ok:
         result["error"] = f"Ingest request failed with HTTP {response.status_code}."

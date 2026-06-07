@@ -19,6 +19,8 @@ spec:
           ports:
             - containerPort: 8000
           env:
+            - name: OPENAI_MODEL
+              value: "deepseek/deepseek-v4-flash"
             - name: OPENAI_BASE_URL
               valueFrom:
                 secretKeyRef:

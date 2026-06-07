@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
 import java.util.concurrent.TimeoutException;
 
 @Slf4j
@@ -18,33 +17,34 @@ import java.util.concurrent.TimeoutException;
 public class AiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex) {
-        List<String> errors = ex.getBindingResult().getFieldErrors().stream()
-                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
-                .toList();
-        log.warn("Validation failed: {}", errors);
-        return ApiResult.error(errors.toString());
+        int fieldErrorCount = ex.getBindingResult().getFieldErrorCount();
+        int globalErrorCount = ex.getBindingResult().getGlobalErrorCount();
+        log.warn("ai.exception.event event=validation_failed fieldErrorCount={} globalErrorCount={} errorType={}",
+                fieldErrorCount, globalErrorCount, ex.getClass().getName());
+        return ApiResult.error(ErrorCode.INVALID_INPUT);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> handleResponseStatus(ResponseStatusException ex) {
-        log.warn("ResponseStatusException: {} {}", ex.getStatusCode(), ex.getReason());
+        log.warn("ai.exception.event event=response_status status={} errorType={}",
+                ex.getStatusCode(), ex.getClass().getName());
 
-        return ApiResult.error(ex.getReason() != null ? ex.getReason() : ex.getMessage());
+        return ApiResult.error(ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
     @ExceptionHandler(TimeoutException.class)
     public ResponseEntity<?> handleTimeout(TimeoutException ex) {
-        log.error("LLM/Embedding timeout: {}", ex.getMessage());
+        log.error("ai.exception.event event=timeout errorType={}", ex.getClass().getName());
 
-        return ApiResult.error(ErrorCode.AI_TIMEOUT, ex.getMessage());
+        return ApiResult.error(ErrorCode.AI_TIMEOUT);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGeneral(Exception ex) {
         if (isTimeoutCause(ex)) {
-            return handleTimeout(new TimeoutException(ex.getMessage()));
+            return handleTimeout(new TimeoutException());
         }
-        log.error("Unexpected error: {}", ex.getMessage(), ex);
+        log.error("ai.exception.event event=unexpected errorType={}", ex.getClass().getName());
         return ApiResult.error(ErrorCode.INTERNAL_SERVER_ERROR);
     }
 
